@@ -51,6 +51,17 @@ warning          #B45309    Amber — approaching budget (70–90%)
 reimbursed       #7C3AED    Violet — reimbursement badge, partial reimbursement indicator
 ```
 
+### Gain / Loss (Net Worth tab)
+
+How net worth, an account or a position did over a window — the chart line, the headline change, row changes, mover chips. Market colours, kept apart from `income`/`expense`, which mean money into and out of the household:
+
+```
+gain             #03AF37    Market green — up over the window (midpoint of Robinhood's #00C805 and `income`'s #059669)
+loss             #FF5000    Robinhood red — down over the window
+```
+
+Bright by design, so below AA as small text on white: every use pairs the colour with a caret, arrow or sign, so the colour is never the only cue. Money in and out of a position or an account takes them too, as Robinhood colours it: a buy or a deposit in `gain`, a sell or a withdrawal in `loss` — in a position's activity table, as its chart's trade dots, and as the Investments chart's deposit and withdrawal dots.
+
 ### Text
 
 ```

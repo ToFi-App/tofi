@@ -20,7 +20,8 @@ function Leg({ item, direction, isMasked, onPress }: { item: FeedItem; direction
   return (
     <Pressable onPress={onPress} className="flex-row items-center gap-2 py-1.5">
       <Text className="font-sans text-xs text-textMuted" style={{ width: 64 }}>
-        {formatDayLabel(item.date, Date.now())}
+        {/* Short: the column is 64pt, too narrow for the weekday spelled out. */}
+        {formatDayLabel(item.date, Date.now(), 'short')}
       </Text>
       <Text className="flex-1 font-sans text-xs text-textSecondary" numberOfLines={1}>
         {item.merchantName}

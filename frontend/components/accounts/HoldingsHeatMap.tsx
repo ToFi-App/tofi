@@ -28,16 +28,14 @@ const SLIVER_TINT = 0.48
 // movement" (finviz), which vs-cost or stale-price tints would falsely imply. Layout
 // comes from lib/accounts/treemap so it's testable.
 //
-// No legend: the holding rows below group under coloured asset-class headers, which explain the
-// tile colours, and a tapped tile highlights the row that names it (selection is the caller's).
+// No legend of its own: the allocation bar above it names the class colours. A tapped tile opens
+// its position's page, as its row does — the only way to identify a tile too small to carry a label.
 export function HoldingsHeatMap({
   holdings,
-  selectedId,
-  onSelect,
+  onOpen,
 }: {
   holdings: Holding[]
-  selectedId: string | null
-  onSelect: (securityId: string | null) => void
+  onOpen: (securityId: string) => void
 }) {
   const [width, setWidth] = useState(0)
   const allocation = computeAllocation(holdings)
@@ -78,8 +76,7 @@ export function HoldingsHeatMap({
             title={item.label}
             share={`${(item.weight * 100).toFixed(item.weight >= 0.1 ? 0 : 1)}%`}
             logoUri={holding ? securityLogoUrl(holding) : null}
-            isSelected={item.securityId === selectedId}
-            onPress={() => onSelect(item.securityId === selectedId ? null : item.securityId)}
+            onPress={() => onOpen(item.securityId)}
           />
         )
       })}

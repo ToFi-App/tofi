@@ -1,10 +1,10 @@
 import { memo, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, Text, View, type ViewStyle } from 'react-native'
-import { LinearGradient } from 'expo-linear-gradient'
 import { Ionicons } from '@expo/vector-icons'
 import { runOnJS, useAnimatedReaction, type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
-import { colors, hexToRgba, pageBackdrop } from '@/constants/theme'
+import { colors, pageBackdrop } from '@/constants/theme'
 import { CollapsingBar } from '@/components/ui/CollapsingBar'
+import { BarEdgeFade } from '@/components/ui/BarEdgeFade'
 import { HeroSurfaceContext } from '@/components/ui/HeroGlass'
 import { DayShade } from '@/components/transactions/DayShade'
 import { monthLabel, type YearMonth } from '@/lib/transactions/filterByMonth'
@@ -17,8 +17,6 @@ const TOP_ROW = 40
 const GAP = 6
 const STRIP = 58
 const PADDING_BOTTOM = 8
-/** How far below the bar the list fades out, rather than being cut off at its edge. */
-const EDGE_FADE = 28
 /** The strip's side padding, so the first and last days don't sit flush on the screen's edges. */
 const STRIP_INSET = 16
 
@@ -122,11 +120,7 @@ export function CollapsedCalendarBar({
         style,
       ]}
     >
-      <LinearGradient
-        pointerEvents="none"
-        colors={[pageBackdrop.stops[0], hexToRgba(pageBackdrop.stops[0], 0)]}
-        style={{ position: 'absolute', top: CALENDAR_BAR_HEIGHT, left: 0, right: 0, height: EDGE_FADE }}
-      />
+      <BarEdgeFade top={CALENDAR_BAR_HEIGHT} />
       <HeroSurfaceContext.Provider value="plain">
         <View className="flex-row items-center justify-between px-5" style={{ height: TOP_ROW }}>
           <Pressable

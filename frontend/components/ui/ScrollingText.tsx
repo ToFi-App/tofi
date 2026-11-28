@@ -45,6 +45,10 @@ interface ScrollingTextProps {
  * One line of text that scrolls sideways rather than being cut off, fading at whichever end has
  * more to see — the cue that it scrolls at all. Text that fits draws no fade.
  *
+ * The app's one treatment for a name or label too long for its line — account and position rows,
+ * mover tiles, sheet titles. Where text can outgrow its space, use this rather than an ellipsis
+ * (numberOfLines), so long names read the same everywhere.
+ *
 
  * The fade is an overlay painted in `fadeColor`, not a mask: masking the text would need a native
  * module, which means a new build and App Store review rather than an over-the-air update.

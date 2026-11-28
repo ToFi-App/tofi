@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { combineHistoryPoints, holdingRangeChange, mergeHoldings, uniqueSplits } from './portfolio'
+import { combineHistoryPoints, holdingRangeChange, mergeHoldings, poolRangeChanges, uniqueSplits } from './portfolio'
 import type { Holding, InvestmentActivity } from '@/types/domain'
 
 const holding = (overrides: Partial<Holding>): Holding =>
@@ -128,5 +128,46 @@ describe('uniqueSplits', () => {
   it('keeps each split once when every account carried a copy', () => {
     const split = { symbol: 'AAA', exDate: '2026-03-18', oldRate: 4, newRate: 1 }
     expect(uniqueSplits([split, split, split, { ...split, symbol: 'BBB' }])).toHaveLength(2)
+  })
+})
+
+describe('poolRangeChanges', () => {
+  it('adds the gains and measures them against the combined starting base', () => {
+    // One account made $100 on $1,000, the other $50 on $250: $150 on $1,250 together.
+    const pooled = poolRangeChanges([
+      { gain: 100, pct: 0.1, base: 1000 },
+      { gain: 50, pct: 0.2, base: 250 },
+    ])
+    expect(pooled?.gain).toBe(150)
+    expect(pooled?.pct).toBeCloseTo(150 / 1250)
+  })
+
+  it('is unknown when any account\'s share of the position is', () => {
+    expect(poolRangeChanges([{ gain: 100, pct: 0.1, base: 1000 }, null])).toBeNull()
+  })
+
+  it('is unknown with nothing to pool', () => {
+    expect(poolRangeChanges([])).toBeNull()
+  })
+
+  it('keeps the gain but drops the percentage when there is no base to measure from', () => {
+    const pooled = poolRangeChanges([{ gain: 30, pct: null, base: 0 }])
+    expect(pooled).toEqual({ gain: 30, pct: null, base: 0 })
+  })
+})
+
+describe('holdingRangeChange base', () => {
+  it('reports the base its percentage is measured against', () => {
+    const closes = { AAA: [{ date: '2025-12-31', close: 80 }] }
+    const change = holdingRangeChange({
+      holding: holding({}),
+      activity: [],
+      closes,
+      splits: [],
+      start: '2026-01-01',
+      today: '2026-10-31',
+    })
+    expect(change?.base).toBeDefined()
+    expect(change!.gain / change!.base!).toBeCloseTo(change!.pct!)
   })
 })

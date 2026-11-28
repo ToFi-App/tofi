@@ -30,6 +30,11 @@ export default function HoldingScreen() {
     )
     return [...new Set(holders.map((a) => a.itemId))]
   }, [shownAccounts, portfolio.holdingsByAccount, securityId])
+  // Its share of what's in view: the one account it was opened from, or everything.
+  const portfolioShare = useMemo(() => {
+    const total = holdings.reduce((sum, h) => sum + Math.max(0, h.institutionValue ?? 0), 0)
+    return holding && total > 0 ? Math.max(0, holding.institutionValue ?? 0) / total : null
+  }, [holdings, holding])
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: pageBackdrop.stops[0] }} edges={['top']}>
@@ -50,6 +55,7 @@ export default function HoldingScreen() {
             earliest={investmentHistory.priceEarliest}
             today={investmentHistory.today}
             isMasked={isMasked}
+            portfolioShare={portfolioShare}
             info={
               <FreshnessInfo
                 itemIds={itemIds}

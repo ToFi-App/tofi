@@ -37,3 +37,20 @@ export function dayTotals(items: FeedItem[]): DayTotals {
   }
   return totals
 }
+
+/**
+ * One day's IN/OUT for a list that is only transfers — an investment account's money moved in and
+ * out. dayTotals leaves transfers out by design (moving money isn't spending or income), so over
+ * such a list every day reads $0.00; here they are the point, so every row adds in by its sign.
+ * Pending rows stay apart, as in dayTotals. Only for lists of transfers: on any other feed it would
+ * count money twice.
+ */
+export function dayTransferTotals(items: FeedItem[]): DayTotals {
+  const totals: DayTotals = { income: 0, expense: 0, pendingIncome: 0, pendingExpense: 0 }
+  for (const item of items) {
+    const magnitude = Math.abs(item.amount)
+    if (item.amount < 0) totals[item.pending ? 'pendingIncome' : 'income'] += magnitude
+    else totals[item.pending ? 'pendingExpense' : 'expense'] += magnitude
+  }
+  return totals
+}

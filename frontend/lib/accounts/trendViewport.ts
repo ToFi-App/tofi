@@ -100,7 +100,8 @@ export function futureBuffer(spanDays: number): number {
   return Math.max(2, Math.round(spanDays * 0.2))
 }
 
-function isoOf(day: number): string {
+/** The YYYY-MM-DD key for a day number: dayOf's inverse. */
+export function isoOf(day: number): string {
   return new Date(day * MS_PER_DAY).toISOString().slice(0, 10)
 }
 

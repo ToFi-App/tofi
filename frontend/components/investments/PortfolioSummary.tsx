@@ -1,16 +1,15 @@
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { borderRadius, colors, shadow } from '@/constants/theme'
+import { colors } from '@/constants/theme'
 import { AccountGlyph } from '@/components/accounts/AccountGlyph'
-import { HoldingRows, SharePill, type HoldingChange } from '@/components/accounts/HoldingRows'
-import { assetClass, formatGainPct, performanceColor } from '@/lib/accounts/holdings'
+import { LIST_MARK_SIZE } from '@/components/networth/ListCard'
+import { GroupCard } from '@/components/networth/GroupCard'
+import { HoldingRows, type HoldingChange } from '@/components/accounts/HoldingRows'
+import { ChangeLabel } from '@/components/networth/ChangeLabel'
+import { assetClass, formatGainPct } from '@/lib/accounts/holdings'
 import { formatMaskableAmount } from '@/lib/format/money'
 import type { Holding } from '@/types/domain'
-
-function percent(share: number): string {
-  return share > 0 && share < 0.005 ? '<1%' : `${Math.round(share * 100)}%`
-}
 
 export interface AccountSummaryRow {
   accountId: string
@@ -23,27 +22,32 @@ export interface AccountSummaryRow {
   holdings: Holding[]
 }
 
-interface AccountListProps {
+/**
+ * Every account behind the portfolio, largest first, each its own card closed to one line — its
+ * logo, name, value and how it did — and each opening in place onto its own positions, then a link
+ * to the account's own view. How an account is doing comes first; what's inside it is the second
+ * look, one tap down, without leaving the page. Each header is plain white, the account's share of
+ * the whole beside its name and how many positions it holds under it.
+ */
+export function AccountList({
+  rows,
+  isMasked,
+  changeFor,
+  weightOf,
+  onOpenHolding,
+  onOpenAccount,
+}: {
   rows: AccountSummaryRow[]
   isMasked: boolean
-  /** Each position's change over the chart's window, read against its account's own trades; absent
-   *  in breakdown, where rows read total return. */
+  /** Each position's change over the chart's window, read against its own account's trades. */
   changeFor?: (holding: Holding, accountId: string) => HoldingChange | null
-  selectedHoldingId: string | null
-  onSelectHolding: (securityId: string | null) => void
+  /** Each position's share of the whole portfolio: the allocation view's reading, in place of a change. */
+  weightOf?: (holding: Holding) => number
   /** Opens a position as held in that one account, so its page reads only that account's shares and trades. */
   onOpenHolding: (securityId: string, accountId: string) => void
   onOpenAccount: (accountId: string) => void
-}
-
-/**
- * The accounts, each closed to one line — value, how it did, its share of the whole — and each
- * opening in place onto its positions. How an account is doing comes first; what's inside it is
- * the second look, one tap down, without leaving the page.
- */
-export function AccountList({ rows, isMasked, changeFor, selectedHoldingId, onSelectHolding, onOpenHolding, onOpenAccount }: AccountListProps) {
+}) {
   const [openIds, setOpenIds] = useState<Set<string>>(() => new Set())
-  const total = rows.reduce((sum, row) => sum + Math.max(0, row.value), 0)
   const toggle = (accountId: string) =>
     setOpenIds((current) => {
       const next = new Set(current)
@@ -51,88 +55,90 @@ export function AccountList({ rows, isMasked, changeFor, selectedHoldingId, onSe
       else next.add(accountId)
       return next
     })
+  const total = rows.reduce((sum, row) => sum + Math.max(0, row.value), 0)
 
   return (
-    <View className="gap-3">
-      <Text className="font-sansSemi text-md text-textPrimary">Accounts</Text>
+    <View className="gap-4">
       {rows.map((row) => {
         const { gain } = row
         const isOpen = openIds.has(row.accountId)
-        const tone = gain ? (gain.pct != null ? performanceColor(gain.pct).base : gain.gain >= 0 ? colors.income : colors.expense) : colors.textSecondary
+        const count = row.holdings.length
         return (
-          // Each account its own card, so where one ends and the next begins is never in doubt.
-          <View key={row.accountId} style={[shadow.sm, { borderRadius: borderRadius.xl, backgroundColor: colors.surface }]} className="px-4">
-            <Pressable
-              onPress={() => toggle(row.accountId)}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: isOpen }}
-              accessibilityLabel={`${row.name}, ${isOpen ? 'hide' : 'show'} positions`}
-              className="flex-row items-center gap-3 py-3"
-            >
-              <AccountGlyph logo={row.logo} icon={row.icon} size={32} />
-              {/* Two lines like a position row — name over a subtitle — so account and positions read
-                  as one list at two depths. */}
-              <View className="flex-1">
-                <View className="flex-row items-center gap-1.5">
-                  <Text className="shrink font-sansSemi text-base text-textPrimary" numberOfLines={1}>
-                    {row.name}
+          <GroupCard
+            key={row.accountId}
+            mark={<AccountGlyph logo={row.logo} icon={row.icon} size={LIST_MARK_SIZE} background={colors.surface} />}
+            color={colors.surface}
+            bandOpacity={0}
+            title={row.name}
+            titleAccessory={<SharePill share={total > 0 ? Math.max(0, row.value) / total : 0} />}
+            subtitle={`${count} ${count === 1 ? 'position' : 'positions'}`}
+            onPress={() => toggle(row.accountId)}
+            accessibilityLabel={`${row.name}, ${formatMaskableAmount(row.value, isMasked)}, ${isOpen ? 'hide' : 'show'} positions`}
+            accessibilityState={{ expanded: isOpen }}
+            right={
+              <>
+                <View className="items-end gap-0.5">
+                  <Text className="font-sansSemi text-sm text-textPrimary" style={{ fontVariant: ['tabular-nums'] }}>
+                    {formatMaskableAmount(row.value, isMasked)}
                   </Text>
-                  <SharePill share={total > 0 ? Math.max(0, row.value) / total : 0} />
+                  {gain && gain.gain !== 0 ? (
+                    <ChangeLabel
+                      change={gain.gain}
+                      text={gain.pct != null ? formatGainPct(gain.pct) : formatMaskableAmount(Math.abs(gain.gain), isMasked)}
+                      size="xs"
+                    />
+                  ) : null}
                 </View>
-                <Text className="mt-0.5 font-sans text-sm text-textSecondary">
-                  {row.holdings.length} {row.holdings.length === 1 ? 'position' : 'positions'}
-                </Text>
-              </View>
-              <View className="items-end gap-0.5">
-                <Text className="font-sansSemi text-base text-textPrimary">{formatMaskableAmount(row.value, isMasked)}</Text>
-                {gain && gain.gain !== 0 ? (
-                  <Text className="font-sansMed text-xs" style={{ color: tone }}>
-                    {gain.gain > 0 ? '+' : '−'}
-                    {formatMaskableAmount(Math.abs(gain.gain), isMasked)}
-                    {gain.pct != null ? ` (${formatGainPct(gain.pct)})` : ''}
-                  </Text>
-                ) : null}
-              </View>
-              <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textSecondary} />
-            </Pressable>
-
+                <Ionicons name={isOpen ? 'chevron-down' : 'chevron-forward'} size={13} color={colors.textMuted} />
+              </>
+            }
+          >
             {isOpen ? (
-              // Inside the account's card, a rule below its heading.
-              <View className="border-t" style={{ borderTopColor: colors.border }}>
-                {row.holdings.length > 0 ? (
+              // A rule under the header: with no band of its own, it would run into the first position.
+              <View style={{ borderTopWidth: 1, borderColor: colors.primaryHairline }}>
+                {count > 0 ? (
                   <HoldingRows
                     holdings={row.holdings}
                     isMasked={isMasked}
-                    selectedId={selectedHoldingId}
-                    onSelect={onSelectHolding}
                     onOpen={(securityId) => onOpenHolding(securityId, row.accountId)}
-                    flat
                     changeFor={changeFor ? (holding) => changeFor(holding, row.accountId) : undefined}
+                    weightOf={weightOf}
                   />
                 ) : (
-                  <Text className="py-4 font-sansMed text-sm text-textSecondary">No positions</Text>
+                  <Text className="px-4 py-3.5 font-sansMed text-sm text-textSecondary">No positions</Text>
                 )}
                 <Pressable
                   onPress={() => onOpenAccount(row.accountId)}
                   accessibilityRole="button"
-                  className="flex-row items-center justify-between border-t py-2.5"
-                  style={{ borderTopColor: colors.border }}
+                  accessibilityLabel={`View ${row.name}`}
+                  className="flex-row items-center justify-between px-4 py-3"
+                  style={{ borderTopWidth: 1, borderColor: colors.primaryHairline }}
                 >
                   <Text className="font-sansSemi text-base text-primary">View account</Text>
                   <Ionicons name="chevron-forward" size={16} color={colors.primary} />
                 </Pressable>
               </View>
             ) : null}
-          </View>
+          </GroupCard>
         )
       })}
     </View>
   )
 }
 
+/** An account's share of the whole portfolio, as a quiet pill beside its name. */
+function SharePill({ share }: { share: number }) {
+  return (
+    <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: colors.surfaceRaised }}>
+      <Text className="font-sansSemi text-xs text-textPrimary">{percent(share)}</Text>
+    </View>
+  )
+}
+
 /**
- * What the portfolio is made of, by asset class: one bar cut into each class's share in the holdings
- * map's own colours, and the classes named under it with their shares, largest first.
+ * What the portfolio is made of, by asset class: one bar cut into each class's share in the asset
+ * classes' own colours, and the classes named under it with their shares, largest first. The
+ * colours say what a holding is, never how it did, so nothing here is green or red.
  */
 export function AssetAllocation({ holdings }: { holdings: Holding[] }) {
   const byClass = new Map<string, { cls: ReturnType<typeof assetClass>; value: number }>()
@@ -164,4 +170,8 @@ export function AssetAllocation({ holdings }: { holdings: Holding[] }) {
       </View>
     </View>
   )
+}
+
+function percent(share: number): string {
+  return share > 0 && share < 0.005 ? '<1%' : `${Math.round(share * 100)}%`
 }
