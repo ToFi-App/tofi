@@ -29,7 +29,7 @@ module.exports = {
         expense: '#E11D48',
         warning: '#B45309',
         reimbursed: '#7C3AED',
-        gain: '#00C805',
+        gain: '#03AF37',
         loss: '#FF5000',
 
         textPrimary: '#1C1C18',

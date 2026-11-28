@@ -56,7 +56,7 @@ reimbursed       #7C3AED    Violet — reimbursement badge, partial reimbursemen
 How net worth, an account or a position did over a window — the chart line, the headline change, row changes, mover chips. Market colours, kept apart from `income`/`expense`, which mean money into and out of the household:
 
 ```
-gain             #00C805    Robinhood green — up over the window
+gain             #03AF37    Market green — up over the window (midpoint of Robinhood's #00C805 and `income`'s #059669)
 loss             #FF5000    Robinhood red — down over the window
 ```
 

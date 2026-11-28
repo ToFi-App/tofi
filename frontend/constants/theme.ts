@@ -28,11 +28,13 @@ export const colors = {
   transfer: '#0E7490',
 
   // How something did on the Net Worth tab — the change of net worth, an account or a position over
-  // a window: Robinhood's green and red, the colours a market chart is read in. Kept apart from
-  // `income`/`expense`, which mean money in and out of the household, not performance. Bright by
-  // design, so below AA as small text on white (about 2.2:1 and 2.9:1): a sign, arrow or
-  // caret always carries the direction too, so the colour is never the only cue.
-  gain: '#00C805',
+  // a window: a market green and Robinhood's red, the colours a market chart is read in. The green is
+  // the midpoint of Robinhood's #00C805 and the app's emerald `income` (#059669): still a pure market
+  // green, a step calmer than the neon. Kept apart from `income`/`expense`, which mean money in and
+  // out of the household, not performance. Bright by design, so below AA as small text on white
+  // (about 2.9:1 and 3.3:1): a sign, arrow or caret always carries the direction too, so the colour
+  // is never the only cue.
+  gain: '#03AF37',
   loss: '#FF5000',
 
   textPrimary: '#1C1C18',
