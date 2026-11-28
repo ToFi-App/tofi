@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Pressable, Text, View, useWindowDimensions } from 'react-native'
+import { Text, View, useWindowDimensions } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { colors, hexToRgba, spacing } from '@/constants/theme'
 import { TrendChart, trendIsUp } from '@/components/visualizations/TrendChart'
@@ -7,9 +7,9 @@ import { RangeTabs } from '@/components/networth/RangeTabs'
 import { INVESTMENT_RANGES } from '@/components/accounts/InvestmentHistoryChart'
 import { useTrendViewport } from '@/hooks/useTrendViewport'
 import { markerRadius } from '@/lib/charts/markers'
-import { haptics } from '@/lib/ui/haptics'
 import { averageCost, changeColor, formatGainPct, formatShares, holdingGain, holdingGainPct, holdingLabel } from '@/lib/accounts/holdings'
 import { SectionTitle } from '@/components/networth/ListCard'
+import { ShowAllRow } from '@/components/ui/ShowAllRow'
 import { bucketOf, formatTrendLabel, type Granularity, type TrendRange } from '@/lib/accounts/netWorthHistory'
 import { dayOf, isoOf, rangeViewport, viewportBuckets, visiblePoints } from '@/lib/accounts/trendViewport'
 import { holdingRangeChange } from '@/lib/investments/portfolio'
@@ -242,21 +242,7 @@ export function HoldingDetail({ holding, inputs, earliest, today, isMasked, port
             {trades.map((trade, index) => (
               <TradeLine key={trade.id} trade={trade} isFirst={index === 0} />
             ))}
-            {hiddenTrades > 0 ? (
-              <Pressable
-                onPress={() => {
-                  haptics.tap()
-                  setShowAllTrades(true)
-                }}
-                accessibilityRole="button"
-                accessibilityLabel="Show all trades"
-                className="flex-row items-center justify-center gap-1 py-3"
-                style={{ borderTopWidth: 1, borderColor: colors.primaryHairline }}
-              >
-                <Text className="font-sansSemi text-sm text-primary">Show all trades</Text>
-                <Ionicons name="chevron-down" size={14} color={colors.primary} />
-              </Pressable>
-            ) : null}
+            {hiddenTrades > 0 ? <ShowAllRow label="Show all trades" onPress={() => setShowAllTrades(true)} /> : null}
           </View>
         </View>
       ) : null}

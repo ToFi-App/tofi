@@ -2,7 +2,7 @@ import { memo } from 'react'
 import { Text, View } from 'react-native'
 import { formatAmount } from '@/lib/format/money'
 import { formatDayLabel } from '@/lib/format/date'
-import { dayTotals } from '@/lib/transactions/dayTotals'
+import { dayTotals, type DayTotals } from '@/lib/transactions/dayTotals'
 import type { FeedItem } from '@/lib/transactions/resolveFeed'
 
 interface DayGroupHeaderProps {
@@ -11,6 +11,12 @@ interface DayGroupHeaderProps {
   items: FeedItem[]
   /** Container classes, so a sticky SectionList header and a card header can share the markup. */
   className?: string
+  /**
+   * How the day's figures are reckoned, dayTotals unless a list says otherwise: a list of nothing
+   * but transfers passes dayTransferTotals, or every day reads $0.00. A module-level function, so
+   * the memo holds.
+   */
+  totalsFor?: (items: FeedItem[]) => DayTotals
 }
 
 /**
@@ -30,8 +36,8 @@ interface DayGroupHeaderProps {
  * regular weight, textMuted — since it's provisional; it used to be medium weight and so read
  * louder than the real OUT beside it.
  */
-function DayGroupHeaderComponent({ date, items, className }: DayGroupHeaderProps) {
-  const { income, expense, pendingIncome, pendingExpense } = dayTotals(items)
+function DayGroupHeaderComponent({ date, items, className, totalsFor = dayTotals }: DayGroupHeaderProps) {
+  const { income, expense, pendingIncome, pendingExpense } = totalsFor(items)
   // Rounded to the cent so a hold and its reversal cancel to exactly zero, not 1e-16.
   const pendingNet = Math.round((pendingExpense - pendingIncome) * 100) / 100
   const hasTotals = income > 0 || expense > 0 || pendingNet !== 0

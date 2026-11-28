@@ -99,13 +99,13 @@ export function GroupCard({
             accessibilityRole="button"
             accessibilityLabel={accessibilityLabel}
             accessibilityState={accessibilityState}
-            className="flex-row items-center gap-2.5 px-4 py-3"
+            className="flex-row items-center gap-2.5 px-4 py-2.5"
             style={{ backgroundColor: band }}
           >
             {header}
           </Pressable>
         ) : (
-          <View className="flex-row items-center gap-2.5 px-4 py-3" style={{ backgroundColor: band }}>
+          <View className="flex-row items-center gap-2.5 px-4 py-2.5" style={{ backgroundColor: band }}>
             {header}
           </View>
         )}

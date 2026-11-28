@@ -1,8 +1,11 @@
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const FULL_DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 export const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 /**
- * The short form day headers use: "7/10 Fri" this year, "11/27/2024 Wed" in any other.
+ * The form day headers use: "7/10 Friday" this year, "11/27/2024 Wednesday" in any other — the
+ * weekday spelled out, since a header has the room and "Thu" reads as a code. A column too narrow
+ * for it (a transfer pair's date) passes 'short' for "7/10 Fri".
  *
  * The year is conditional rather than always-on because most of a feed is the current year, where
  * the year is noise — but a feed can span several years at once (Apple Cash history reaches back
@@ -14,14 +17,14 @@ export const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Au
  * the LOCAL calendar — which year it is for the reader — while the key itself is parsed as UTC, the
  * same split formatAsOfDate makes and for the same reason.
  */
-export function formatDayLabel(dateKey: string, now: number): string {
+export function formatDayLabel(dateKey: string, now: number, weekday: 'long' | 'short' = 'long'): string {
   const date = new Date(`${dateKey}T00:00:00Z`)
   if (Number.isNaN(date.getTime())) return dateKey
 
   const year = date.getUTCFullYear()
   const label = `${date.getUTCMonth() + 1}/${date.getUTCDate()}`
   const suffix = year === new Date(now).getFullYear() ? '' : `/${year}`
-  return `${label}${suffix} ${DAY_NAMES[date.getUTCDay()]}`
+  return `${label}${suffix} ${(weekday === 'long' ? FULL_DAY_NAMES : DAY_NAMES)[date.getUTCDay()]}`
 }
 
 /**

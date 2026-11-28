@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayTotals } from './dayTotals'
+import { dayTotals, dayTransferTotals } from './dayTotals'
 import type { FeedItem } from './resolveFeed'
 
 function item(overrides: Partial<FeedItem> & { id: string }): FeedItem {
@@ -102,5 +102,35 @@ describe('dayTotals', () => {
         }),
       ]),
     ).toEqual({ income: 0, expense: 0, pendingIncome: 0, pendingExpense: 0 })
+  })
+})
+
+describe('dayTransferTotals', () => {
+  // Stored sign: positive is money out, negative money in.
+  const transfer = (id: string, amount: number, extra: Partial<FeedItem> = {}) =>
+    item({ id, amount, transferId: `t-${id}`, transferKind: 'account_transfer', ...extra })
+
+  it('adds up transfers that dayTotals leaves out', () => {
+    const items = [transfer('a', -500), transfer('b', -400)]
+    expect(dayTotals(items).income).toBe(0)
+    expect(dayTransferTotals(items)).toEqual({ income: 900, expense: 0, pendingIncome: 0, pendingExpense: 0 })
+  })
+
+  it('splits money in from money out', () => {
+    expect(dayTransferTotals([transfer('a', -250), transfer('b', 100)])).toEqual({
+      income: 250,
+      expense: 100,
+      pendingIncome: 0,
+      pendingExpense: 0,
+    })
+  })
+
+  it('keeps pending transfers apart from settled ones', () => {
+    expect(dayTransferTotals([transfer('a', -300, { pending: true }), transfer('b', -50)])).toEqual({
+      income: 50,
+      expense: 0,
+      pendingIncome: 300,
+      pendingExpense: 0,
+    })
   })
 })

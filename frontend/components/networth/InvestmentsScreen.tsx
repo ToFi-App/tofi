@@ -26,6 +26,7 @@ import { ChangeLabel } from '@/components/networth/ChangeLabel'
 import { SectionTitle } from '@/components/networth/ListCard'
 import { ScrollingText } from '@/components/ui/ScrollingText'
 import { GroupCard } from '@/components/networth/GroupCard'
+import { ShowAllRow } from '@/components/ui/ShowAllRow'
 import { RANGE_LABELS } from '@/components/networth/RangeTabs'
 import { DayGroupHeader } from '@/components/transactions/DayGroupHeader'
 import { TransactionRow } from '@/components/transactions/TransactionRow'
@@ -43,6 +44,7 @@ import { securityLogoUrl } from '@/lib/investments/securityLogo'
 import { markerRadius } from '@/lib/charts/markers'
 import { formatAmount, formatMaskableAmount } from '@/lib/format/money'
 import { groupByDay } from '@/lib/transactions/groupByDay'
+import { dayTransferTotals } from '@/lib/transactions/dayTotals'
 import type { FeedItem } from '@/lib/transactions/resolveFeed'
 import type { Category, Holding } from '@/types/domain'
 import { TabBarSpacer } from '@/components/navigation/FloatingTabs'
@@ -95,6 +97,8 @@ export function InvestmentsScreen() {
   const [view, setView] = useState<InvestmentView>('trend')
   // Whether the page has scrolled under the pinned tabs, which fade it out only then.
   const [isScrolled, setIsScrolled] = useState(false)
+  // The latest days of transfers first, the rest one tap away, like a position's trades.
+  const [showAllTransfers, setShowAllTransfers] = useState(false)
   const isTrend = view === 'trend'
   // A holding's own page, pushed on this tab's stack: it slides in, and swipes back. Opened with the
   // picked account — or from inside one account's card — it's scoped to that account, so a security
@@ -231,8 +235,8 @@ export function InvestmentsScreen() {
   }, [holdings])
 
   const days = useMemo(() => groupByDay(items), [items])
-  const shownDays = days.slice(0, TRANSFER_DAY_LIMIT)
-  const hiddenCount = days.slice(TRANSFER_DAY_LIMIT).reduce((sum, day) => sum + day.items.length, 0)
+  const shownDays = showAllTransfers ? days : days.slice(0, TRANSFER_DAY_LIMIT)
+  const hasHiddenTransfers = shownDays.length < days.length
 
   const header = (
     <NetWorthHeader
@@ -400,21 +404,24 @@ export function InvestmentsScreen() {
         {/* Money moved in and out of the account. One account only: across all of them the list is
             mostly transfers between them, which say nothing about performance. */}
         {selectedAccount && items.length > 0 ? (
-          <View className="px-5">
-            <View className="mb-1 mt-8 flex-row items-baseline justify-between">
-              <SectionTitle title="Transfers" />
-              {principal !== null ? (
-                <Text className="font-sansSemi text-base text-textSecondary">
-                  {formatMaskableAmount(Math.abs(principal), isMasked)} {principal < 0 ? 'out' : 'in'}
-                </Text>
-              ) : null}
-            </View>
-            <InvestmentTransferDays shownDays={shownDays} categoryById={categoryById} />
-            {hiddenCount > 0 ? (
-              <Text className="py-3 text-center font-sans text-xs text-textMuted">
-                {hiddenCount} older {hiddenCount === 1 ? 'transfer' : 'transfers'} not shown
-              </Text>
-            ) : null}
+          // A card like the lists above it: the name and the net in or out on its header, each day's
+          // transfers inside, split by hairlines.
+          <View className="mt-7 px-5">
+            <GroupCard
+              icon="swap-horizontal"
+              color={colors.primary}
+              title="Transfers"
+              right={
+                principal !== null ? (
+                  <Text className="font-sansSemi text-sm text-textPrimary" style={{ fontVariant: ['tabular-nums'] }}>
+                    {formatMaskableAmount(Math.abs(principal), isMasked)} {principal < 0 ? 'out' : 'in'}
+                  </Text>
+                ) : undefined
+              }
+            >
+              <InvestmentTransferDays shownDays={shownDays} categoryById={categoryById} />
+              {hasHiddenTransfers ? <ShowAllRow label="Show all transfers" onPress={() => setShowAllTransfers(true)} /> : null}
+            </GroupCard>
           </View>
         ) : null}
         <TabBarSpacer />
@@ -474,13 +481,29 @@ function InvestmentTransferDays({
   const { openTransaction } = useTransactionEditorActions()
   return (
     <>
-      {shownDays.map((day) => (
+      {shownDays.map((day, index) => (
         <View key={day.date}>
-          <DayGroupHeader date={day.date} items={day.items} />
-          {day.items.map((item) => {
+          {/* Each day is a block: a hairline above it (but the first, under the card's header), the
+              date with more room over it than under, and no rule between the date and its first
+              transfer, so it reads as the head of the rows below rather than one more row. No tint:
+              a teal band here ran into the header's. Its figures add the transfers up: dayTotals
+              leaves transfers out, so here every day would read $0.00. */}
+          <View className="px-4" style={index > 0 ? { borderTopWidth: 1, borderColor: colors.primaryHairline } : undefined}>
+            <DayGroupHeader
+              date={day.date}
+              items={day.items}
+              totalsFor={dayTransferTotals}
+              className="flex-row items-center justify-between pb-1 pt-4"
+            />
+          </View>
+          {day.items.map((item, itemIndex) => {
             const category = item.categoryId ? categoryById.get(item.categoryId) : undefined
             return (
-              <View key={item.id} className="border-t" style={{ borderColor: colors.border }}>
+              <View
+                key={item.id}
+                className="px-4"
+                style={itemIndex > 0 ? { borderTopWidth: 1, borderColor: colors.primaryHairline } : undefined}
+              >
                 <TransactionRow
                   item={item}
                   categoryName={category?.name ?? 'Uncategorized'}

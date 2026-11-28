@@ -7,25 +7,29 @@ describe('formatDayLabel', () => {
   const NOW = Date.UTC(2026, 6, 15)
 
   it('omits the year for a date in the current year', () => {
-    expect(formatDayLabel('2026-07-10', NOW)).toBe('7/10 Fri')
+    expect(formatDayLabel('2026-07-10', NOW)).toBe('7/10 Friday')
   })
 
   it('shows the year for a date in an earlier year', () => {
     // Apple Cash history reaches back years, and without the year this is indistinguishable from
     // the same calendar day in any other year.
-    expect(formatDayLabel('2024-11-27', NOW)).toBe('11/27/2024 Wed')
+    expect(formatDayLabel('2024-11-27', NOW)).toBe('11/27/2024 Wednesday')
   })
 
   it('shows the year for a date in a later year', () => {
-    expect(formatDayLabel('2027-01-01', NOW)).toBe('1/1/2027 Fri')
+    expect(formatDayLabel('2027-01-01', NOW)).toBe('1/1/2027 Friday')
   })
 
   it('does not shift the day for a timezone behind UTC', () => {
-    expect(formatDayLabel('2026-01-01', NOW)).toBe('1/1 Thu')
+    expect(formatDayLabel('2026-01-01', NOW)).toBe('1/1 Thursday')
   })
 
   it('returns an unparseable key untouched', () => {
     expect(formatDayLabel('not-a-date', NOW)).toBe('not-a-date')
+  })
+
+  it('abbreviates the weekday where a narrow column asks for it', () => {
+    expect(formatDayLabel('2026-07-10', NOW, 'short')).toBe('7/10 Fri')
   })
 })
 

@@ -18,9 +18,10 @@ export const LIST_MARK_SIZE = 28
  */
 export const DETAIL_LINE_HEIGHT = 15
 
-// A row's padding above and below, and its gap from mark to name: the Overview's account rows'
-// measurements from before the redesign — padding half the mark, so a row breathes around it.
-const ROW_PADDING = 14
+// A row's padding above and below, and its gap from mark to name. 10pt makes a 48pt row around the
+// 28pt mark — tighter than main's 14, so a card of accounts stays compact — the same height as a
+// GroupCard's header, so header and rows read as one rhythm.
+const ROW_PADDING = 10
 const MARK_GAP = 12
 
 // The mark and name together take at most this share of the row, so a long name starts fading well
