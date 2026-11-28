@@ -13,6 +13,7 @@ import { LoadingScreen } from '@/components/ui/LoadingScreen'
 import { colors } from '@/constants/theme'
 import { FloatingTabs } from '@/components/navigation/FloatingTabs'
 import { requestHomeTop } from '@/hooks/useHomeTabReselect'
+import { setNetWorthScope } from '@/hooks/useNetWorthScope'
 import { haptics } from '@/lib/ui/haptics'
 
 // Rendered (not called) inside the authed layout so its data hooks never run logged-out.
@@ -76,6 +77,11 @@ export default function TabsLayout() {
   const onHomeReselect = () => {
     if (HOME_PATHS.has(pathname)) requestHomeTop()
   }
+  // Net Worth tapped again on its own screen: back to its starting view, the Overview. On a
+  // position's page iOS pops back to that screen first, so that tap leaves the view as it was.
+  const onNetWorthReselect = () => {
+    if (pathname === '/net-worth') setNetWorthScope('overview')
+  }
 
   // The provider wraps the watcher as well as the screens: it is a feed consumer too, and one
   // of the six independent copies of the feed this replaced.
@@ -125,7 +131,7 @@ export default function TabsLayout() {
           <Trigger.Label>Calendar</Trigger.Label>
           {tabIcon('calendar')}
         </Trigger>
-        <Trigger name="net-worth">
+        <Trigger name="net-worth" listeners={{ tabPress: onNetWorthReselect }}>
           <Trigger.Label>Net Worth</Trigger.Label>
           {tabIcon('wallet')}
         </Trigger>
@@ -141,7 +147,7 @@ export default function TabsLayout() {
           tabs={[
             { name: '(home)', href: '/', label: 'Home', icon: 'home', onReselect: onHomeReselect },
             { name: 'calendar', href: '/calendar', label: 'Calendar', icon: 'calendar' },
-            { name: 'net-worth', href: '/net-worth', label: 'Net Worth', icon: 'wallet' },
+            { name: 'net-worth', href: '/net-worth', label: 'Net Worth', icon: 'wallet', onReselect: onNetWorthReselect },
             { name: 'settings', href: '/settings', label: 'Settings', icon: 'settings' },
           ]}
         />

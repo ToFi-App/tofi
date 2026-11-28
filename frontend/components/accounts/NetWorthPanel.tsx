@@ -1,9 +1,8 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { Text, View } from 'react-native'
 import { spacing } from '@/constants/theme'
 import {
   computeFullTrend,
-  formatTrendLabel,
   overlayAccountHistories,
   trendNetWorth,
   type Granularity,
@@ -11,11 +10,10 @@ import {
 } from '@/lib/accounts/netWorthHistory'
 import { dayOf, viewportBuckets, visiblePoints } from '@/lib/accounts/trendViewport'
 import { useNetWorthTrendInputs } from '@/hooks/useNetWorthTrendInputs'
-import { TrendChart } from '@/components/visualizations/TrendChart'
+import { TrendChart, trendIsUp } from '@/components/visualizations/TrendChart'
 import { useTrendViewport } from '@/hooks/useTrendViewport'
-import { RANGE_LABELS, RangeTabs } from '@/components/networth/RangeTabs'
+import { RangeTabs } from '@/components/networth/RangeTabs'
 import { BalanceHeadline } from '@/components/networth/BalanceHeadline'
-import { SectionTitle } from '@/components/networth/ListCard'
 import type { FeedItem } from '@/lib/transactions/resolveFeed'
 import type { Account } from '@/types/domain'
 import { TAB_CHART_HEIGHT } from '@/components/networth/chartLayout'
@@ -42,8 +40,6 @@ interface NetWorthPanelProps {
   /** The feed is still loading: the chart says so rather than "No history yet". */
   isHistoryLoading: boolean
   isMasked: boolean
-  /** The tab's header (NetWorthHeader), above the figure. */
-  header?: ReactNode
   /**
    * Investment accounts' rebuilt daily values (useInvestmentHistories), by account id. Their bands
    * take these in place of the walk's, which can't see the market (overlayAccountHistories).
@@ -68,7 +64,6 @@ export function NetWorthPanel({
   isLoading,
   isHistoryLoading,
   isMasked,
-  header,
   investmentHistories,
 }: NetWorthPanelProps) {
   const { linkedAccountIds, anchors, expectedSign } = useNetWorthTrendInputs(accounts, feed)
@@ -114,13 +109,6 @@ export function NetWorthPanel({
   // The point in view: today's figure until a point on the chart is read.
   const headline = reading?.netWorth ?? netWorth
 
-  // What the change is measured over: the window's name, or the day being read off the chart.
-  const caption = selectedIndex != null && accountPoints[readIndex]
-    ? formatTrendLabel(accountPoints[readIndex].start, granularity, 'long')
-    : activeRange
-      ? RANGE_LABELS[activeRange]
-      : undefined
-
   return (
     // Edge to edge: the negative margin cancels the screen's side padding, so the chart and the
     // range tabs run the full width of the screen. It's the top of the page itself, not a card on it.
@@ -129,24 +117,16 @@ export function NetWorthPanel({
       style={{ marginHorizontal: -spacing[5] }}
       onLayout={(e) => setPanelWidth(e.nativeEvent.layout.width)}
     >
-      {header}
-
-      <View className="mt-6">
+      <View>
         <BalanceHeadline
-          label="Your net worth"
           value={headline}
           isLoading={isLoading}
           change={reading ? { amount: headlineChange, pct: headlinePct } : null}
-          caption={caption}
           isMasked={isMasked}
         />
       </View>
 
-      <View className="mt-7 px-5">
-        <SectionTitle title="Trend" />
-      </View>
-
-      <View className="mt-2" style={{ height: TAB_CHART_HEIGHT }}>
+      <View className="mt-6" style={{ height: TAB_CHART_HEIGHT }}>
         {points.length === 0 || panelWidth === 0 ? (
           <View className="flex-1 items-center justify-center">
             <Text className="font-sans text-sm text-textMuted">{isHistoryLoading ? 'Loading history…' : 'No history yet'}</Text>
@@ -171,7 +151,7 @@ export function NetWorthPanel({
         )}
       </View>
 
-      <RangeTabs ranges={TREND_RANGES} value={activeRange} onChange={chooseRange} />
+      <RangeTabs ranges={TREND_RANGES} value={activeRange} onChange={chooseRange} isUp={trendIsUp(linePoints, baseline)} />
     </View>
   )
 }

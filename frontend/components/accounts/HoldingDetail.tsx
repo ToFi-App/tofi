@@ -1,20 +1,21 @@
-import { useEffect, useMemo, type ReactNode } from 'react'
-import { Text, View, useWindowDimensions } from 'react-native'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Pressable, Text, View, useWindowDimensions } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { colors, hexToRgba, spacing } from '@/constants/theme'
-import { TrendChart } from '@/components/visualizations/TrendChart'
+import { TrendChart, trendIsUp } from '@/components/visualizations/TrendChart'
 import { RangeTabs } from '@/components/networth/RangeTabs'
 import { INVESTMENT_RANGES } from '@/components/accounts/InvestmentHistoryChart'
 import { useTrendViewport } from '@/hooks/useTrendViewport'
 import { markerRadius } from '@/lib/charts/markers'
+import { haptics } from '@/lib/ui/haptics'
 import { averageCost, changeColor, formatGainPct, formatShares, holdingGain, holdingGainPct, holdingLabel } from '@/lib/accounts/holdings'
-import { ChangeLabel } from '@/components/networth/ChangeLabel'
-import { ListCard, ListCardValue, SectionTitle } from '@/components/networth/ListCard'
+import { SectionTitle } from '@/components/networth/ListCard'
 import { bucketOf, formatTrendLabel, type Granularity, type TrendRange } from '@/lib/accounts/netWorthHistory'
-import { dayOf, viewportBuckets, visiblePoints } from '@/lib/accounts/trendViewport'
+import { dayOf, isoOf, rangeViewport, viewportBuckets, visiblePoints } from '@/lib/accounts/trendViewport'
+import { holdingRangeChange } from '@/lib/investments/portfolio'
 import { formatAmount, formatMaskableAmount } from '@/lib/format/money'
 import { fillCalendarDays, holdingSymbol } from '@/lib/investments/accountHistory'
-import { buildSecurityHistory, tradeMarkers, tradeTable } from '@/lib/investments/securityHistory'
+import { buildSecurityHistory, tradeMarkers, tradeTable, type TradeRow as Trade } from '@/lib/investments/securityHistory'
 import type { DailyClose, Holding, InvestmentActivity, Split } from '@/types/domain'
 
 const GRANULARITY: Granularity = 'day'
@@ -23,6 +24,15 @@ const CHART_H = 220
 /** Trades shown; the newest are the ones a page like this is read for. */
 const TRADE_LIMIT = 20
 
+// The trades table's columns, main's proportions: what it was, when, then the two figures right-aligned
+// so their digits line up down the column.
+const COLUMNS = {
+  kind: { flex: 0.8 },
+  date: { flex: 1.6 },
+  quantity: { flex: 0.9, textAlign: 'right' as const },
+  price: { flex: 1.2, textAlign: 'right' as const },
+}
+
 
 interface HoldingDetailProps {
   holding: Holding
@@ -30,6 +40,8 @@ interface HoldingDetailProps {
   earliest: string
   today: string
   isMasked: boolean
+  /** The position's share of what's in view — its account's holdings, or every account's; null when unknown. */
+  portfolioShare?: number | null
   /** Shown at the end of the price-change line: the ⓘ for how current the figures are. */
   info?: ReactNode
 }
@@ -45,7 +57,7 @@ interface HoldingDetailProps {
  * Prices are public, so the price figures ignore the hide toggle; everything about the position
  * honours it.
  */
-export function HoldingDetail({ holding, inputs, earliest, today, isMasked, info }: HoldingDetailProps) {
+export function HoldingDetail({ holding, inputs, earliest, today, isMasked, portfolioShare = null, info }: HoldingDetailProps) {
   const { width: windowW } = useWindowDimensions()
   const symbol = holdingSymbol(holding)
   const activity = useMemo(
@@ -98,43 +110,56 @@ export function HoldingDetail({ holding, inputs, earliest, today, isMasked, info
     const largest = Math.max(0, ...dayMarkers.map((m) => m.quantity))
     return dayMarkers.map((m) => ({
       index: m.index,
-      // Trades are the user's own moves, not the market's, so they take the brand teal and grey rather
-      // than the line's gain or loss colour.
-      color: m.kind === 'buy' ? colors.primary : colors.textSecondary,
+      // Robinhood's trade colours, as in the table below: buys gain green, sells loss red.
+      color: m.kind === 'buy' ? colors.gain : colors.loss,
       radius: markerRadius(m.quantity, largest),
       label: m.label,
     }))
   }, [series, visible])
 
+  // The position's change over the past week, read as the chart's 1W window and the Investments
+  // view's rows read it: from that window's first day, with the trades since undone, so money put in
+  // or taken out isn't counted as a gain (holdingRangeChange).
+  const weekChange = useMemo(() => {
+    if (!inputs) return null
+    const todayDay = dayOf(today)
+    const start = isoOf(rangeViewport('1W', todayDay, dayOf(earliest), todayDay).startDay)
+    return holdingRangeChange({ holding, activity, closes: inputs.closes, splits: inputs.splits, start, today })
+  }, [inputs, holding, activity, earliest, today])
   const totalGain = holdingGain(holding)
   const totalPct = holdingGainPct(holding)
   const avg = averageCost(holding)
   const allTrades = useMemo(() => tradeTable(activity), [activity])
-  const trades = allTrades.slice(0, TRADE_LIMIT)
+  // The latest trades first, so a position traded often doesn't open on a page-long table; the rest
+  // are already loaded and one tap away.
+  const [showAllTrades, setShowAllTrades] = useState(false)
+  const trades = showAllTrades ? allTrades : allTrades.slice(0, TRADE_LIMIT)
   const hiddenTrades = allTrades.length - trades.length
 
   return (
     <View>
-      <View className="items-start gap-1 pb-2">
+      {/* Main's heading: the security's name, its price large, and how the price moved over the
+          chart's window — only the colour is the branch's, gain green or loss red. */}
+      <View className="items-start pb-2">
         <Text className="font-sansMed text-sm text-textSecondary" numberOfLines={1}>
-          {holdingLabel(holding)}
-        </Text>
-        <Text className="font-display text-xl text-textPrimary" style={{ letterSpacing: -0.4 }} numberOfLines={2}>
           {holding.name ?? holdingLabel(holding)}
         </Text>
-        <Text className="mt-1 font-display text-2xl text-textPrimary" style={{ letterSpacing: -0.6, fontVariant: ['tabular-nums'] }}>
+        <Text className="font-display text-2xl text-textPrimary">
           {formatAmount(reading?.price ?? holding.institutionPrice ?? 0)}
         </Text>
         {hasChange || info ? (
-          <View className="mt-1 flex-row items-center gap-2">
+          <View className="mt-1 flex-row items-center gap-1.5">
             {hasChange ? (
-              // Price changes are public, so the chip ignores the hide toggle.
-              <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: hexToRgba(changeColor(priceChange), 0.12) }}>
-                <ChangeLabel
-                  change={priceChange}
-                  text={`${formatAmount(Math.abs(priceChange))}${pricePct != null ? ` (${formatGainPct(pricePct)})` : ''}`}
-                />
-              </View>
+              // Price changes are public, so the line ignores the hide toggle.
+              <>
+                {priceChange !== 0 ? (
+                  <Ionicons name={priceChange > 0 ? 'caret-up' : 'caret-down'} size={14} color={changeColor(priceChange)} />
+                ) : null}
+                <Text className="font-sansSemi text-base" style={{ color: changeColor(priceChange) }}>
+                  {formatAmount(Math.abs(priceChange))}
+                  {pricePct != null ? ` (${formatGainPct(pricePct)})` : ''}
+                </Text>
+              </>
             ) : null}
             {info}
           </View>
@@ -143,7 +168,7 @@ export function HoldingDetail({ holding, inputs, earliest, today, isMasked, info
 
       {series ? (
         // Edge to edge, like the account's chart: the negative margin cancels the page's padding.
-        <View className="mb-6 mt-3" style={{ marginHorizontal: -spacing[5] }}>
+        <View className="mb-6 mt-2" style={{ marginHorizontal: -spacing[5] }}>
           <View style={{ height: CHART_H }}>
             {visible.length > 0 ? (
               <TrendChart
@@ -171,7 +196,7 @@ export function HoldingDetail({ holding, inputs, earliest, today, isMasked, info
               </View>
             )}
           </View>
-          <RangeTabs ranges={INVESTMENT_RANGES} value={activeRange} onChange={chooseRange} />
+          <RangeTabs ranges={INVESTMENT_RANGES} value={activeRange} onChange={chooseRange} isUp={trendIsUp(linePoints, opening?.price ?? 0)} />
         </View>
       ) : (
         <Text className="py-4 font-sans text-xs leading-5 text-textMuted">
@@ -180,70 +205,131 @@ export function HoldingDetail({ holding, inputs, earliest, today, isMasked, info
       )}
 
       <SectionTitle title="Your position" />
-      {/* Two columns of label and figure, each pair on one line with a hairline under it. */}
-      <View className="mt-1 flex-row flex-wrap" style={{ columnGap: 20 }}>
+      {/* Laid out as Robinhood does: what's held as a grid of four, each figure under its label, then
+          the returns as full-width rows, label at the left and figure at the right. Labels dark and
+          regular, figures semibold, so weight rather than a faded grey sets them apart. */}
+      <View className="mt-2 flex-row flex-wrap">
         <Stat label="Shares" value={formatShares(holding.quantity)} />
-        <Stat label="Value" value={formatMaskableAmount(holding.institutionValue ?? 0, isMasked)} />
-        <Stat label="Avg cost" value={avg != null ? formatAmount(avg) : '—'} />
-        <Stat
-          label="Total return"
-          value={
-            totalGain != null
-              ? `${totalGain >= 0 ? '+' : '−'}${formatMaskableAmount(Math.abs(totalGain), isMasked)}`
-              : '—'
-          }
-          color={totalGain != null ? changeColor(totalGain) : undefined}
-        />
-        {totalPct != null ? <Stat label="Return" value={formatGainPct(totalPct)} color={changeColor(totalGain)} /> : null}
+        <Stat label="Market value" value={formatMaskableAmount(holding.institutionValue ?? 0, isMasked)} />
+        <Stat label="Average cost" value={avg != null ? formatAmount(avg) : '—'} />
+        <Stat label="Share of portfolio" value={portfolioShare != null ? formatShare(portfolioShare) : '—'} />
+      </View>
+      <View className="mt-2">
+        <ReturnRow label="1-week return" gain={weekChange?.gain ?? null} pct={weekChange?.pct ?? null} isMasked={isMasked} />
+        <ReturnRow label="Total return" gain={totalGain} pct={totalPct} isMasked={isMasked} />
       </View>
 
       {trades.length > 0 ? (
         <View className="mt-8 gap-3">
-          <SectionTitle title="Activity" />
+          <SectionTitle
+            title="Activity"
+            right={
+              <Text className="font-sans text-sm text-textSecondary">
+                {allTrades.length} {allTrades.length === 1 ? 'trade' : 'trades'}
+              </Text>
+            }
+          />
+          {/* Main's columns straight on the page, no card around them: dark headers over a hairline,
+              each trade a row under the next, figures in even-width digits so they line up without a
+              monospace face. */}
           <View>
-            {trades.map((trade) => {
-              const isBuy = trade.kind === 'buy'
-              const tone = isBuy ? colors.primary : colors.textSecondary
-              return (
-                <View key={trade.id} className="pb-2">
-                  <ListCard
-                    mark={
-                      <View className="items-center justify-center rounded-full" style={{ width: 36, height: 36, backgroundColor: hexToRgba(tone, 0.1) }}>
-                        <Ionicons name={isBuy ? 'add' : 'remove'} size={18} color={tone} />
-                      </View>
-                    }
-                    title={isBuy ? 'Buy' : 'Sell'}
-                    subtitle={`${formatShares(trade.quantity)} shares at ${formatAmount(trade.price)}`}
-                    right={
-                      <>
-                        <ListCardValue>{formatMaskableAmount(trade.quantity * trade.price, isMasked)}</ListCardValue>
-                        <Text className="font-sans text-xs text-textSecondary">{formatTrendLabel(trade.date, 'day', 'short')}</Text>
-                      </>
-                    }
-                  />
-                </View>
-              )
-            })}
+            <View className="flex-row pb-2" style={{ borderBottomWidth: 1, borderColor: colors.primaryHairline }}>
+              <Text className="font-sansSemi text-xs text-textPrimary" style={COLUMNS.kind}>Type</Text>
+              <Text className="font-sansSemi text-xs text-textPrimary" style={COLUMNS.date}>Date</Text>
+              <Text className="font-sansSemi text-xs text-textPrimary" style={COLUMNS.quantity}>Shares</Text>
+              <Text className="font-sansSemi text-xs text-textPrimary" style={COLUMNS.price}>Price</Text>
+            </View>
+            {trades.map((trade, index) => (
+              <TradeLine key={trade.id} trade={trade} isFirst={index === 0} />
+            ))}
+            {hiddenTrades > 0 ? (
+              <Pressable
+                onPress={() => {
+                  haptics.tap()
+                  setShowAllTrades(true)
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Show all trades"
+                className="flex-row items-center justify-center gap-1 py-3"
+                style={{ borderTopWidth: 1, borderColor: colors.primaryHairline }}
+              >
+                <Text className="font-sansSemi text-sm text-primary">Show all trades</Text>
+                <Ionicons name="chevron-down" size={14} color={colors.primary} />
+              </Pressable>
+            ) : null}
           </View>
-          {hiddenTrades > 0 ? (
-            <Text className="py-1 text-center font-sans text-xs text-textMuted">
-              {hiddenTrades} older {hiddenTrades === 1 ? 'trade' : 'trades'} not shown
-            </Text>
-          ) : null}
         </View>
       ) : null}
     </View>
   )
 }
 
-function Stat({ label, value, color }: { label: string; value: string; color?: string }) {
+/**
+ * One trade as a row of the table: a small pill for which way the shares went, then the date, the
+ * shares and the price each. Buys take gain green and sells loss red, as Robinhood colours trades and
+ * as the chart's trade dots do. A share price discloses no balance, so it shows even with amounts
+ * hidden.
+ */
+function TradeLine({ trade, isFirst }: { trade: Trade; isFirst: boolean }) {
+  const isBuy = trade.kind === 'buy'
+  const tone = isBuy ? colors.gain : colors.loss
   return (
     <View
-      className="flex-row items-baseline justify-between gap-2 py-3"
-      style={{ width: '47%', flexGrow: 1, borderBottomWidth: 1, borderColor: colors.border }}
+      className="flex-row items-center py-3"
+      style={isFirst ? undefined : { borderTopWidth: 1, borderColor: colors.primaryHairline }}
     >
-      <Text className="font-sans text-sm text-textSecondary">{label}</Text>
-      <Text className="font-sansSemi text-sm" style={{ color: color ?? colors.textPrimary, fontVariant: ['tabular-nums'] }} numberOfLines={1}>
+      <View style={COLUMNS.kind}>
+        <View className="self-start rounded-full px-2 py-0.5" style={{ backgroundColor: hexToRgba(tone, 0.12) }}>
+          <Text className="font-sansSemi text-xs" style={{ color: tone }}>
+            {isBuy ? 'Buy' : 'Sell'}
+          </Text>
+        </View>
+      </View>
+      <Text className="font-sans text-sm text-textPrimary" style={COLUMNS.date} numberOfLines={1}>
+        {formatTrendLabel(trade.date, 'day', 'long')}
+      </Text>
+      <Text className="font-sans text-sm text-textPrimary" style={[COLUMNS.quantity, { fontVariant: ['tabular-nums'] }]} numberOfLines={1}>
+        {formatShares(trade.quantity)}
+      </Text>
+      <Text className="font-sansMed text-sm text-textPrimary" style={[COLUMNS.price, { fontVariant: ['tabular-nums'] }]} numberOfLines={1}>
+        {formatAmount(trade.price)}
+      </Text>
+    </View>
+  )
+}
+
+/** A share of the whole as "18.42%", Robinhood's two places; a sliver reads "<0.01%". */
+function formatShare(share: number): string {
+  return share > 0 && share < 0.0001 ? '<0.01%' : `${(share * 100).toFixed(2)}%`
+}
+
+/**
+ * One return as a full-width row: its label at the left, and at the right the amount in semibold with
+ * the percentage after it in regular, both in gain green or loss red. The amount honours the hide
+ * toggle; the percentage discloses no balance, so it doesn't.
+ */
+function ReturnRow({ label, gain, pct, isMasked }: { label: string; gain: number | null; pct: number | null; isMasked: boolean }) {
+  const color = gain != null ? changeColor(gain) : colors.textPrimary
+  return (
+    <View className="flex-row items-baseline justify-between gap-3 py-2.5">
+      <Text className="font-sans text-sm text-textPrimary">{label}</Text>
+      {gain == null ? (
+        <Text className="font-sansSemi text-base text-textPrimary">—</Text>
+      ) : (
+        <Text style={{ color, fontVariant: ['tabular-nums'] }} numberOfLines={1}>
+          <Text className="font-sansSemi text-base">{`${gain >= 0 ? '+' : '−'}${formatMaskableAmount(Math.abs(gain), isMasked)}`}</Text>
+          {pct != null ? <Text className="font-sans text-base">{` (${formatGainPct(pct)})`}</Text> : null}
+        </Text>
+      )}
+    </View>
+  )
+}
+
+function Stat({ label, value, color }: { label: string; value: string; color?: string }) {
+  return (
+    <View className="w-1/2 py-2 pr-3">
+      <Text className="font-sans text-xs text-textPrimary">{label}</Text>
+      <Text className="font-sansSemi text-base" style={{ color: color ?? colors.textPrimary, fontVariant: ['tabular-nums'] }} numberOfLines={1}>
         {value}
       </Text>
     </View>

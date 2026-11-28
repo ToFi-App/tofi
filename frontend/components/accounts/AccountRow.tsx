@@ -1,18 +1,17 @@
 import { Image, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { colors, hexToRgba } from '@/constants/theme'
+import { colors } from '@/constants/theme'
 import { FINANCEKIT_ITEM_ID } from '@/lib/financekit/mergeAccounts'
 import { formatAmount, formatMaskableAmount } from '@/lib/format/money'
-import { AccountGlyph } from '@/components/accounts/AccountGlyph'
-import { ListCard, ListCardValue } from '@/components/networth/ListCard'
+import { LIST_MARK_SIZE, ListCard, ListCardValue } from '@/components/networth/ListCard'
 
 interface AccountRowProps {
   name: string
-  /** The line under the name: the institution, or what the account is ("On hand"). */
-  subtitle?: string | null
   balance: number
   variant: 'cash' | 'credit' | 'investment' | 'cashOnHand'
   limit?: number | null
+  /** The first row in its card draws no rule above it: the card's header band sits there. */
+  isFirst?: boolean
   isMasked: boolean
   /** Base64 PNG institution logo; replaces the generic variant icon when present. */
   logo?: string | null
@@ -102,9 +101,6 @@ const HIGH_UTILIZATION = 0.3
 // The fallback glyph's box in the account picker and other compact lists.
 const ICON_SIZE = 28
 
-/** A row's mark on the Net Worth tab: a logo, or the fallback glyph in a circle. */
-const ROW_MARK_SIZE = 36
-
 function UtilizationLine({ balance, limit, isMasked }: { balance: number; limit: number; isMasked: boolean }) {
   const used = Math.max(0, balance) / limit
   const fill = used >= HIGH_UTILIZATION ? colors.expense : colors.primary
@@ -122,15 +118,17 @@ function UtilizationLine({ balance, limit, isMasked }: { balance: number; limit:
 }
 
 /**
- * One account on the Net Worth tab's Overview: its mark, its name over its institution, and its
- * balance on the right — a credit card's with how much of its limit is used under it.
+ * One account on the Net Worth tab's Overview: its mark — the institution's logo, square as the bank
+ * draws it, or the fallback glyph on a pale teal tile (AccountIcon) — its name, and its balance on
+ * the right, red for what's owed, with a credit card's share of its limit used under it. No tint
+ * under a finger: the row opens or lifts to reorder, and either says it was touched.
  */
 export function AccountRow({
   name,
-  subtitle,
   balance,
   variant,
   limit,
+  isFirst,
   isMasked,
   logo,
   itemId,
@@ -141,13 +139,13 @@ export function AccountRow({
 }: AccountRowProps) {
   // Charge cards report no preset limit as 0, which would read as "0% of $0.00".
   const hasLimit = variant === 'credit' && limit != null && limit > 0
-  const icon = accountFallbackIcon(variant, itemId)
 
   return (
     <ListCard
-      mark={<AccountGlyph logo={logo} icon={icon} size={ROW_MARK_SIZE} background={hexToRgba(icon.color, 0.1)} />}
+      mark={<AccountIcon logo={logo} variant={variant} itemId={itemId} size={LIST_MARK_SIZE} />}
       title={name}
-      subtitle={subtitle}
+      isFirst={isFirst}
+      showsPressed={false}
       accessibilityLabel={`${name}, ${formatMaskableAmount(balance, isMasked)}`}
       onPress={onPress}
       onLongPress={onLongPress}
@@ -155,7 +153,9 @@ export function AccountRow({
       delayLongPress={delayLongPress}
       right={
         <>
-          <ListCardValue>{formatMaskableAmount(balance, isMasked)}</ListCardValue>
+          <ListCardValue color={variant === 'credit' ? colors.expense : colors.textPrimary}>
+            {formatMaskableAmount(balance, isMasked)}
+          </ListCardValue>
           {hasLimit ? <UtilizationLine balance={balance} limit={limit!} isMasked={isMasked} /> : null}
         </>
       }

@@ -102,7 +102,7 @@ export function InvestmentHistoryChart({
         )}
       </View>
 
-      <RangeTabs ranges={INVESTMENT_RANGES} value={activeRange} onChange={onRangeChange} />
+      <RangeTabs ranges={INVESTMENT_RANGES} value={activeRange} onChange={onRangeChange} isUp={isUp} />
 
       <View className="mt-3 px-5">
         {tradesUnavailable ? (

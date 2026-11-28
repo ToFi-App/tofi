@@ -12,7 +12,7 @@ import { usePlaidCredentials } from '@/hooks/usePlaidCredentials'
 import { useAddAccountFlow } from '@/hooks/useAddAccountFlow'
 import { AccountRow } from '@/components/accounts/AccountRow'
 import { NetWorthPanel } from '@/components/accounts/NetWorthPanel'
-import { AccountGroup, RowGap } from '@/components/networth/AccountGroup'
+import { AccountGroup } from '@/components/networth/AccountGroup'
 import { HeaderIconButton, NetWorthHeader } from '@/components/networth/NetWorthHeader'
 import { SectionTitle } from '@/components/networth/ListCard'
 import { ReorderableList } from '@/components/accounts/ReorderableList'
@@ -44,6 +44,8 @@ export function NetWorthScreen() {
   // A lifted row and a scrolling page are the same downward drag, so the page stops while
   // a row is in the air.
   const [isDragging, setIsDragging] = useState(false)
+  // Whether the page has scrolled under the pinned tabs, which fade it out only then.
+  const [isScrolled, setIsScrolled] = useState(false)
   const { isMasked } = useAmountsMasked()
   const { feed, categoryById, isLoading: feedIsLoading, refresh } = useTransactionFeed()
   // Also refetches accounts.list inside, which is where every balance on this screen lives.
@@ -141,7 +143,25 @@ export function NetWorthScreen() {
         contentContainerClassName="gap-6 px-5 pb-4 pt-3"
         refreshControl={refreshControl}
         scrollEnabled={!isDragging}
+        // The view tabs stay at the top as the page scrolls.
+        stickyHeaderIndices={[0]}
+        onScroll={(e) => setIsScrolled(e.nativeEvent.contentOffset.y > 0)}
+        scrollEventThrottle={16}
       >
+        {/* Edge to edge, past the page's side padding, so the pinned row covers what scrolls under it.
+            Pulled up 16pt against the page's 24pt gap, so the balance sits 8pt under the tabs, as on
+            Investments. */}
+        <View className="-mx-5 -mb-4">
+          <NetWorthHeader
+            isScrolled={isScrolled}
+            actions={
+              <HeaderIconButton onPress={addAccount.beginAddAccount} accessibilityLabel="Add account" disabled={isConnecting}>
+                <Ionicons name="add" size={19} color={colors.textPrimary} />
+              </HeaderIconButton>
+            }
+          />
+        </View>
+
         {error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
 
         {/* A failed reorder has already been rolled back to the server's order in the cache,
@@ -200,17 +220,6 @@ export function NetWorthScreen() {
           isHistoryLoading={accounts.isLoading || feedIsLoading}
           isMasked={isMasked}
           investmentHistories={rebuiltSeries}
-          header={
-            <NetWorthHeader
-              totals={{ overview: accounts.isLoading ? null : netWorth, investments: investmentAccounts.length > 0 ? investmentsValue : null }}
-              isMasked={isMasked}
-              actions={
-                <HeaderIconButton onPress={addAccount.beginAddAccount} accessibilityLabel="Add account" disabled={isConnecting}>
-                  <Ionicons name="add" size={19} color={colors.textPrimary} />
-                </HeaderIconButton>
-              }
-            />
-          }
         />
 
         {/* Every account, grouped by the kind of money it holds. Cash is always rendered: its
@@ -218,6 +227,7 @@ export function NetWorthScreen() {
         <View className="gap-4">
           <SectionTitle title="Your accounts" />
           <AccountGroup
+            kind="cash"
             title="Cash"
             total={totalAssets - investmentsValue}
             isMasked={isMasked}
@@ -231,24 +241,22 @@ export function NetWorthScreen() {
                 onDragStateChange={setIsDragging}
                 onReorder={(next) => accountOrder.setOrder(next.map((a) => a.account_id))}
                 renderItem={(account, { handlers }) => (
-                  <RowGap>
-                    <AccountRow
-                      name={account.name}
-                      subtitle={account.institutionName}
-                      balance={account.balances?.current ?? 0}
-                      variant="cash"
-                      logo={account.institutionLogo}
-                      itemId={account.itemId}
-                      isMasked={isMasked}
-                      onPress={() => setDetailTarget(account)}
-                      {...handlers}
-                    />
-                  </RowGap>
+                  <AccountRow
+                    isFirst={account === cashAccounts[0]}
+                    name={account.name}
+                    balance={account.balances?.current ?? 0}
+                    variant="cash"
+                    logo={account.institutionLogo}
+                    itemId={account.itemId}
+                    isMasked={isMasked}
+                    onPress={() => setDetailTarget(account)}
+                    {...handlers}
+                  />
                 )}
               />
               <AccountRow
+                isFirst={cashAccounts.length === 0}
                 name="Cash"
-                subtitle="On hand"
                 balance={cashOnHand}
                 variant="cashOnHand"
                 isMasked={isMasked}
@@ -259,6 +267,7 @@ export function NetWorthScreen() {
 
           {investmentAccounts.length > 0 ? (
             <AccountGroup
+              kind="investments"
               title="Investments"
               total={investmentsValue}
               isMasked={isMasked}
@@ -271,23 +280,21 @@ export function NetWorthScreen() {
                 onDragStateChange={setIsDragging}
                 onReorder={(next) => accountOrder.setOrder(next.map((a) => a.account_id))}
                 renderItem={(account, { handlers }) => (
-                  <RowGap>
-                    <AccountRow
-                      name={account.name}
-                      subtitle={account.institutionName}
-                      balance={account.balances?.current ?? 0}
-                      variant="investment"
-                      logo={account.institutionLogo}
-                      itemId={account.itemId}
-                      isMasked={isMasked}
-                      // Straight to the account's performance: the Investments view, filtered to it.
-                      onPress={() => {
-                        setInvestmentAccountFilter(account.account_id)
-                        setNetWorthScope('investments')
-                      }}
-                      {...handlers}
-                    />
-                  </RowGap>
+                  <AccountRow
+                    isFirst={account === investmentAccounts[0]}
+                    name={account.name}
+                    balance={account.balances?.current ?? 0}
+                    variant="investment"
+                    logo={account.institutionLogo}
+                    itemId={account.itemId}
+                    isMasked={isMasked}
+                    // Straight to the account's performance: the Investments view, filtered to it.
+                    onPress={() => {
+                      setInvestmentAccountFilter(account.account_id)
+                      setNetWorthScope('investments')
+                    }}
+                    {...handlers}
+                  />
                 )}
               />
             </AccountGroup>
@@ -295,6 +302,7 @@ export function NetWorthScreen() {
 
           {creditAccounts.length > 0 ? (
             <AccountGroup
+              kind="credit"
               title="Credit"
               total={totalLiabilities}
               isMasked={isMasked}
@@ -307,20 +315,18 @@ export function NetWorthScreen() {
                 onDragStateChange={setIsDragging}
                 onReorder={(next) => accountOrder.setOrder(next.map((a) => a.account_id))}
                 renderItem={(account, { handlers }) => (
-                  <RowGap>
-                    <AccountRow
-                      name={account.name}
-                      subtitle={account.institutionName}
-                      balance={account.balances?.current ?? 0}
-                      variant="credit"
-                      limit={account.balances?.limit ?? null}
-                      logo={account.institutionLogo}
-                      itemId={account.itemId}
-                      isMasked={isMasked}
-                      onPress={() => setDetailTarget(account)}
-                      {...handlers}
-                    />
-                  </RowGap>
+                  <AccountRow
+                    isFirst={account === creditAccounts[0]}
+                    name={account.name}
+                    balance={account.balances?.current ?? 0}
+                    variant="credit"
+                    limit={account.balances?.limit ?? null}
+                    logo={account.institutionLogo}
+                    itemId={account.itemId}
+                    isMasked={isMasked}
+                    onPress={() => setDetailTarget(account)}
+                    {...handlers}
+                  />
                 )}
               />
             </AccountGroup>

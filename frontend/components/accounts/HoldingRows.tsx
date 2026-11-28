@@ -1,6 +1,6 @@
 import { View } from 'react-native'
 import { colors } from '@/constants/theme'
-import { ListCard, ListCardValue } from '@/components/networth/ListCard'
+import { LIST_MARK_SIZE, ListCard, ListCardValue, useListCardGap } from '@/components/networth/ListCard'
 import { ChangeLabel } from '@/components/networth/ChangeLabel'
 import {
   assetClass,
@@ -19,9 +19,6 @@ import type { Holding } from '@/types/domain'
 
 /** A change in a holding's value: dollars, and the share of where it started. */
 export type HoldingChange = { gain: number; pct: number | null }
-
-/** The holding's mark beside its row: its logo, or a monogram in its asset class's colour. */
-const MARK_SIZE = 36
 
 interface HoldingRowsProps {
   holdings: Holding[]
@@ -45,9 +42,10 @@ interface HoldingRowsProps {
  * it still answers "how is this doing".
  */
 export function HoldingRows({ holdings, isMasked, onOpen, changeFor, weightOf }: HoldingRowsProps) {
+  const gap = useListCardGap()
   return (
     <View>
-      {sortHoldingsByValue(holdings).map((holding) => {
+      {sortHoldingsByValue(holdings).map((holding, index) => {
         const label = holdingLabel(holding)
         const cls = assetClass(holding.type)
         const change = changeFor ? changeFor(holding) : undefined
@@ -56,9 +54,10 @@ export function HoldingRows({ holdings, isMasked, onOpen, changeFor, weightOf }:
         const value = holding.institutionValue != null ? formatMaskableAmount(holding.institutionValue, isMasked) : '—'
         const shares = holding.type === 'cash' ? 'Cash' : `${formatShares(holding.quantity)} shares`
         return (
-          <View key={holding.securityId} className="pb-2">
+          <View key={holding.securityId} className={gap}>
             <ListCard
-              mark={<SecurityMark uri={securityLogoUrl(holding)} monogram={monogramText(label)} color={cls.color} size={MARK_SIZE} />}
+              isFirst={index === 0}
+              mark={<SecurityMark uri={securityLogoUrl(holding)} monogram={monogramText(label)} color={cls.color} size={LIST_MARK_SIZE} />}
               title={label}
               subtitle={holding.ticker && holding.name ? holding.name : shares}
               accessibilityLabel={`${label}, ${value}`}

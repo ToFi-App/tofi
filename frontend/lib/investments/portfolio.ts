@@ -130,6 +130,9 @@ function isTrade(row: InvestmentActivity): boolean {
   return subtype === 'buy' || subtype === 'sell'
 }
 
+/** A position's gain over a window, as a share of `base`: what it was worth then plus what was put in since. */
+export type RangeChange = { gain: number; pct: number | null; base: number }
+
 /**
  * A position's gain over the chart's window, the way a brokerage would count it: today's value,
  * less what the position was worth when the window opened, less the money put into it (buys) or
@@ -153,7 +156,7 @@ export function holdingRangeChange(input: {
   splits: Split[]
   start: string
   today: string
-}): { gain: number; pct: number | null } | null {
+}): RangeChange | null {
   const { holding, activity, closes, splits, start, today } = input
   const price = holding.institutionPrice
   if (price == null) return null
@@ -162,7 +165,7 @@ export function holdingRangeChange(input: {
   if (activity.length === 0) {
     if (holding.costBasis == null || holding.costBasis <= 0) return null
     const gain = valueNow - holding.costBasis
-    return { gain: Math.round(gain * 100) / 100, pct: gain / holding.costBasis }
+    return { gain: Math.round(gain * 100) / 100, pct: gain / holding.costBasis, base: holding.costBasis }
   }
 
   const symbol = holdingSymbol(holding)
@@ -187,7 +190,7 @@ export function holdingRangeChange(input: {
   // money sold out and bought back in once per round trip.
   if (sharesAtStart === 0 && holding.costBasis != null && holding.costBasis > 0) {
     const gain = valueNow - holding.costBasis
-    return { gain: Math.round(gain * 100) / 100, pct: gain / holding.costBasis }
+    return { gain: Math.round(gain * 100) / 100, pct: gain / holding.costBasis, base: holding.costBasis }
   }
 
   let valueAtStart = 0
@@ -204,5 +207,21 @@ export function holdingRangeChange(input: {
 
   const gain = valueNow - valueAtStart - netCashIn
   const base = valueAtStart + bought
-  return { gain: Math.round(gain * 100) / 100, pct: base > 0 ? gain / base : null }
+  return { gain: Math.round(gain * 100) / 100, pct: base > 0 ? gain / base : null, base }
+}
+
+/**
+ * One position's change over a window across the accounts holding it: each account's share is read
+ * against its own trades (holdingRangeChange), then the gains add and are measured against the
+ * bases together. Unknown when any share is — a partial sum would print a move the user didn't make.
+ */
+export function poolRangeChanges(changes: Array<RangeChange | null>): RangeChange | null {
+  if (changes.length === 0 || changes.some((c) => c == null)) return null
+  let gain = 0
+  let base = 0
+  for (const change of changes as RangeChange[]) {
+    gain += change.gain
+    base += change.base
+  }
+  return { gain: Math.round(gain * 100) / 100, pct: base > 0 ? gain / base : null, base }
 }

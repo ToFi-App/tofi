@@ -14,28 +14,27 @@ export const RANGE_LABELS: Record<TrendRange, string> = {
   ALL: 'All time',
 }
 
-/** The underline under the chosen range. */
-const UNDERLINE_W = 16
-
 /**
- * The Net Worth tab's chart ranges: a row of plain words between two hairlines, the chosen one in
- * the brand colour with a short underline. Quieter than pills, so the chart above stays the thing
- * being read. Null selects none (a window moved by hand).
+ * The Net Worth tab's chart ranges, as a row of words with the chosen one in a filled pill, all in
+ * the chart line's colour: gain green when the window ended up, loss red when it ended down. The row
+ * reads as part of the chart it steers, and says which way the window went at a glance. No rules
+ * above or below. Null selects none (a window moved by hand).
  */
 export function RangeTabs({
   ranges,
   value,
   onChange,
+  isUp,
 }: {
   ranges: TrendRange[]
   value: TrendRange | null
   onChange: (range: TrendRange) => void
+  /** Which way the chart's window went, as its line is coloured (trendIsUp). */
+  isUp: boolean
 }) {
+  const color = isUp ? colors.gain : colors.loss
   return (
-    <View
-      className="flex-row px-3"
-      style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border }}
-    >
+    <View className="flex-row px-3 py-1.5">
       {ranges.map((range) => {
         const isSelected = range === value
         return (
@@ -49,22 +48,13 @@ export function RangeTabs({
             accessibilityLabel={RANGE_LABELS[range]}
             accessibilityState={{ selected: isSelected }}
             className="flex-1 items-center justify-center"
-            style={{ height: 46, gap: 6 }}
+            style={{ height: 40 }}
           >
-            <Text
-              className={isSelected ? 'font-sansSemi text-sm' : 'font-sansMed text-sm'}
-              style={{ color: isSelected ? colors.primary : colors.textSecondary }}
-            >
-              {range === 'ALL' ? 'All' : range}
-            </Text>
-            <View
-              style={{
-                width: UNDERLINE_W,
-                height: 2,
-                borderRadius: 1,
-                backgroundColor: isSelected ? colors.primary : 'transparent',
-              }}
-            />
+            <View className="rounded-full px-3 py-1.5" style={isSelected ? { backgroundColor: color } : undefined}>
+              <Text className="font-sansSemi text-sm" style={{ color: isSelected ? colors.surface : color }}>
+                {range === 'ALL' ? 'All' : range}
+              </Text>
+            </View>
           </Pressable>
         )
       })}

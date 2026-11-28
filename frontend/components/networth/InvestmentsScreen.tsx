@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
-import { colors, hexToRgba, pageBackdrop } from '@/constants/theme'
+import { borderRadius, colors, flowColors, pageBackdrop, shadow } from '@/constants/theme'
 import { useTransactionFeed } from '@/hooks/useTransactionFeed'
 import { usePullToRefresh } from '@/hooks/usePullToRefresh'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
@@ -13,9 +13,10 @@ import { useTrendViewport } from '@/hooks/useTrendViewport'
 import { HoldingRows, type HoldingChange } from '@/components/accounts/HoldingRows'
 import { accountFallbackIcon } from '@/components/accounts/AccountRow'
 import { SecurityMark } from '@/components/accounts/SecurityMark'
-import { AccountList, AllocationDonut, type AccountSummaryRow } from '@/components/investments/PortfolioSummary'
+import { AccountList, AssetAllocation, type AccountSummaryRow } from '@/components/investments/PortfolioSummary'
 import { FreshnessInfo } from '@/components/investments/FreshnessInfo'
 import { InvestmentHistoryChart } from '@/components/accounts/InvestmentHistoryChart'
+import { HoldingsHeatMap } from '@/components/accounts/HoldingsHeatMap'
 import { AccountsFilterDropdown } from '@/components/ui/AccountsFilterDropdown'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { IconSwitch, type IconSwitchOption } from '@/components/ui/IconSwitch'
@@ -23,6 +24,8 @@ import { NetWorthHeader } from '@/components/networth/NetWorthHeader'
 import { BalanceHeadline } from '@/components/networth/BalanceHeadline'
 import { ChangeLabel } from '@/components/networth/ChangeLabel'
 import { SectionTitle } from '@/components/networth/ListCard'
+import { ScrollingText } from '@/components/ui/ScrollingText'
+import { GroupCard } from '@/components/networth/GroupCard'
 import { RANGE_LABELS } from '@/components/networth/RangeTabs'
 import { DayGroupHeader } from '@/components/transactions/DayGroupHeader'
 import { TransactionRow } from '@/components/transactions/TransactionRow'
@@ -30,13 +33,12 @@ import {
   TransactionEditorErrorBanner,
   useTransactionEditorActions,
 } from '@/components/transactions/TransactionEditorProvider'
-import { assetClass, changeColor, formatGainPct, holdingLabel, holdingsPricedAsOf, monogramText } from '@/lib/accounts/holdings'
+import { assetClass, formatGainPct, holdingLabel, holdingsPricedAsOf, monogramText } from '@/lib/accounts/holdings'
 import { investmentHeadlineGain, netPrincipal } from '@/lib/accounts/principal'
-import { computeNetWorthTotals } from '@/lib/accounts/netWorth'
-import { bucketOf, formatTrendLabel, type Granularity, type TrendRange } from '@/lib/accounts/netWorthHistory'
+import { bucketOf, type Granularity, type TrendRange } from '@/lib/accounts/netWorthHistory'
 import { dayOf, viewportBuckets, visiblePoints } from '@/lib/accounts/trendViewport'
 import { cashFlowMarkers, fillCalendarDays, rangeGain, windowReading } from '@/lib/investments/accountHistory'
-import { holdingRangeChange } from '@/lib/investments/portfolio'
+import { holdingRangeChange, poolRangeChanges, type RangeChange } from '@/lib/investments/portfolio'
 import { securityLogoUrl } from '@/lib/investments/securityLogo'
 import { markerRadius } from '@/lib/charts/markers'
 import { formatAmount, formatMaskableAmount } from '@/lib/format/money'
@@ -87,28 +89,19 @@ export function InvestmentsScreen() {
   const items = useMemo(() => feed.filter((item) => item.accountId != null && shownIds.has(item.accountId)), [feed, shownIds])
   const principal = useMemo(() => netPrincipal(items), [items])
   const totalGain = useMemo(() => investmentHeadlineGain(balance, principal, holdings), [balance, principal, holdings])
-  // The switcher's totals: net worth on the same live balances the Overview shows, and every
-  // investment account together whatever the filter here.
-  const switcherTotals = useMemo(() => {
-    const invested = investmentAccounts.reduce((sum, a) => sum + (a.balances?.current ?? 0), 0)
-    return {
-      overview: portfolio.liveAccounts ? computeNetWorthTotals(portfolio.liveAccounts, feed).netWorth : null,
-      investments: investmentAccounts.length > 0 ? invested : null,
-    }
-  }, [portfolio.liveAccounts, investmentAccounts, feed])
 
   const shownItemIds = useMemo(() => [...new Set(shownAccounts.map((a) => a.itemId))], [shownAccounts])
 
   const [view, setView] = useState<InvestmentView>('trend')
+  // Whether the page has scrolled under the pinned tabs, which fade it out only then.
+  const [isScrolled, setIsScrolled] = useState(false)
   const isTrend = view === 'trend'
   // A holding's own page, pushed on this tab's stack: it slides in, and swipes back. Opened with the
-  // picked account it's scoped to that account, so a security held in two accounts shows only that
-  // account's shares and trades; across every account, the security merged into one position.
-  const openHolding = (securityId: string) =>
-    router.push({
-      pathname: '/(tabs)/net-worth/holding',
-      params: { securityId, accountId: selectedAccount?.account_id ?? '' },
-    })
+  // picked account — or from inside one account's card — it's scoped to that account, so a security
+  // held in two accounts shows only that account's shares and trades; otherwise the security merged
+  // into one position.
+  const openHolding = (securityId: string, accountId = selectedAccount?.account_id ?? '') =>
+    router.push({ pathname: '/(tabs)/net-worth/holding', params: { securityId, accountId } })
 
   const history = investmentHistory.history
   const trendPoints = useMemo(
@@ -125,8 +118,8 @@ export function InvestmentsScreen() {
   const visible = useMemo(() => visiblePoints(trendPoints, GRANULARITY, viewport), [trendPoints, viewport])
   const slots = useMemo(() => viewportBuckets(viewport, GRANULARITY), [viewport])
   const linePoints = useMemo(() => visible.map((p) => ({ value: p.value })), [visible])
-  // Deposits and withdrawals as dots on the line, read from each account's own activity. Money moved
-  // in or out isn't performance, so the dots take the brand teal and grey, not gain or loss. Across
+  // Deposits and withdrawals as dots on the line, read from each account's own activity: money in gain
+  // green and money out loss red, the same colours a position's chart gives its buys and sells. Across
   // several accounts each dot names its account — "to Individual", "from ROTH IRA" — so a transfer
   // between two of them reads as the pair it is rather than two unexplained dots.
   const flowMarkers = useMemo(() => {
@@ -142,7 +135,7 @@ export function InvestmentsScreen() {
       const where = named ? ` ${f.kind === 'deposit' ? 'TO' : 'FROM'} ${f.account.name.toUpperCase()}` : ''
       return {
         index: f.index,
-        color: f.kind === 'deposit' ? colors.primary : colors.textSecondary,
+        color: f.kind === 'deposit' ? colors.gain : colors.loss,
         radius: markerRadius(f.amount, largest),
         label: `${word}${amount}${where}`,
       }
@@ -179,7 +172,7 @@ export function InvestmentsScreen() {
   const changeFor = useMemo(
     () =>
       windowStart
-        ? (holding: Holding, accountId: string): HoldingChange | null => {
+        ? (holding: Holding, accountId: string): RangeChange | null => {
             const inputs = histories.get(accountId)?.inputs
             if (!inputs) return null
             return holdingRangeChange({
@@ -194,36 +187,44 @@ export function InvestmentsScreen() {
         : undefined,
     [windowStart, histories, investmentHistory.today],
   )
-  // The window's biggest moves, up or down, among the positions in view: each security once, read in
-  // the account holding most of it. Cash doesn't move.
+  // A row's change over the chart's window. The rows merge a security across the accounts in view,
+  // so each account's share is read against its own trades and the shares pooled.
+  const positionChange = useMemo(
+    () =>
+      changeFor
+        ? (merged: Holding): HoldingChange | null =>
+            poolRangeChanges(
+              shownAccounts.flatMap((account) => {
+                const own = holdingsByAccount.get(account.account_id)?.find((h) => h.securityId === merged.securityId)
+                return own ? [changeFor(own, account.account_id)] : []
+              }),
+            )
+        : undefined,
+    [changeFor, shownAccounts, holdingsByAccount],
+  )
+  // The window's biggest moves, up or down, among the positions in view: each security once, pooled
+  // across accounts like its row, so a mover's chip and its row agree. Cash doesn't move.
   const movers = useMemo<Mover[]>(() => {
-    if (!changeFor) return []
-    const best = new Map<string, Mover>()
-    for (const account of shownAccounts) {
-      for (const holding of holdingsByAccount.get(account.account_id) ?? []) {
-        if (holding.type === 'cash') continue
-        const change = changeFor(holding, account.account_id)
-        if (!change || change.pct == null) continue
-        const held = best.get(holding.securityId)
-        if (held && (held.holding.institutionValue ?? 0) >= (holding.institutionValue ?? 0)) continue
-        best.set(holding.securityId, { holding, change: { gain: change.gain, pct: change.pct } })
-      }
+    if (!positionChange) return []
+    const moved: Mover[] = []
+    for (const holding of holdings) {
+      if (holding.type === 'cash') continue
+      const change = positionChange(holding)
+      if (!change || change.pct == null) continue
+      moved.push({ holding, change: { gain: change.gain, pct: change.pct } })
     }
-    return [...best.values()].sort((a, b) => Math.abs(b.change.pct) - Math.abs(a.change.pct)).slice(0, MOVER_COUNT)
-  }, [changeFor, shownAccounts, holdingsByAccount])
+    return moved.sort((a, b) => Math.abs(b.change.pct) - Math.abs(a.change.pct)).slice(0, MOVER_COUNT)
+  }, [positionChange, holdings])
   const windowUp = ((visible.length >= 2 ? rangeGain(visible, visible[0].date)?.gain : 0) ?? 0) >= 0
   // Trend reads the chart's window, like Net Worth; breakdown reads the whole history, what trend
   // shows on ALL. Both fall back to total return until the line exists.
   const shown = isTrend
     ? (reading?.gain ?? totalGain)
     : ((historyStart && trendPoints.length >= 2 ? rangeGain(trendPoints, historyStart) : null) ?? totalGain)
-  const caption = !isTrend
-    ? RANGE_LABELS.ALL
-    : selectedIndex != null && visible[selectedIndex]
-      ? formatTrendLabel(visible[selectedIndex].date, GRANULARITY, 'long')
-      : activeRange
-        ? RANGE_LABELS[activeRange]
-        : undefined
+  // The headline names its window only where nothing else on screen does: "All time" on Allocation,
+  // which has no chart. On Trend the range tabs name the window, and the chart labels the day being
+  // read right over its cursor, so the headline says neither again.
+  const headlineCaption = isTrend ? undefined : RANGE_LABELS.ALL
   const weightOf = useMemo(() => {
     const total = holdings.reduce((sum, h) => sum + Math.max(0, h.institutionValue ?? 0), 0)
     return (holding: Holding) => (total > 0 ? Math.max(0, holding.institutionValue ?? 0) / total : 0)
@@ -235,8 +236,7 @@ export function InvestmentsScreen() {
 
   const header = (
     <NetWorthHeader
-      totals={switcherTotals}
-      isMasked={isMasked}
+      isScrolled={isScrolled}
       actions={
         investmentAccounts.length > 0 ? (
           <View className="items-center justify-center" style={{ width: 44, height: 44 }}>
@@ -261,7 +261,7 @@ export function InvestmentsScreen() {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: pageBackdrop.stops[0] }} edges={['top']}>
         <PageBackdrop />
-        {/* The switcher stays reachable with nothing to show, or the tab would strand you here. */}
+        {/* The tabs stay reachable with nothing to show, or the view would strand you here. */}
         <View className="pt-3">{header}</View>
         <EmptyState message="Link a brokerage or retirement account to see your investments here." />
       </SafeAreaView>
@@ -271,29 +271,32 @@ export function InvestmentsScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: pageBackdrop.stops[0] }} edges={['top']}>
       <PageBackdrop />
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerClassName="pb-10 pt-3" refreshControl={refreshControl}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerClassName="pb-10 pt-3"
+        refreshControl={refreshControl}
+        // The view tabs stay at the top as the page scrolls.
+        stickyHeaderIndices={[0]}
+        onScroll={(e) => setIsScrolled(e.nativeEvent.contentOffset.y > 0)}
+        scrollEventThrottle={16}
+      >
         {header}
 
         <View className="px-5">
           <TransactionEditorErrorBanner />
         </View>
 
-        <View className="mt-6">
+        {/* 8pt under the tabs, as on the Overview. */}
+        <View className="mt-2">
           <BalanceHeadline
-            label={selectedAccount ? selectedAccount.name : 'Your portfolio'}
+            label={selectedAccount?.name}
             value={isTrend && reading ? reading.value : balance}
             change={shown ? { amount: shown.gain, pct: shown.pct } : null}
-            caption={shown ? caption : undefined}
+            caption={shown ? headlineCaption : undefined}
             isMasked={isMasked}
             info={hasHoldings ? <FreshnessInfo itemIds={shownItemIds} pricedAsOf={holdingsPricedAsOf(holdings)} /> : undefined}
-          />
-        </View>
-
-        {/* Trend or Allocation, as a small icon switch beside the section's name. */}
-        <View className="mt-7 px-5">
-          <SectionTitle
-            title={isTrend ? 'Trending' : 'Allocation'}
-            right={hasHoldings ? <IconSwitch options={VIEW_OPTIONS} value={view} onChange={setView} size="sm" /> : undefined}
+            // Trend or Allocation, as a small icon switch at the end of the change line.
+            accessory={hasHoldings ? <IconSwitch options={VIEW_OPTIONS} value={view} onChange={setView} size="sm" /> : undefined}
           />
         </View>
 
@@ -312,7 +315,7 @@ export function InvestmentsScreen() {
         ) : (
           <>
             {isTrend ? (
-              <View className="mt-2">
+              <View className="mt-6">
                 {history ? (
                   <InvestmentHistoryChart
                     history={history}
@@ -343,20 +346,17 @@ export function InvestmentsScreen() {
                 )}
               </View>
             ) : (
-              <View className="mt-5 px-5 pb-1">
-                <AllocationDonut holdings={holdings} />
+              // Allocation: the classes as one bar, then each holding sized by what it's worth.
+              <View className="mt-5 gap-5 px-5 pb-1">
+                <AssetAllocation holdings={holdings} />
+                <HoldingsHeatMap holdings={holdings} onOpen={(securityId) => openHolding(securityId)} />
               </View>
             )}
 
             <View className="mt-6 gap-7 px-5">
-              <SummaryStrip totalGain={totalGain} principal={principal} isMasked={isMasked} />
-
               {isTrend && movers.length > 0 ? (
                 <View className="gap-3">
-                  <SectionTitle
-                    title="Top movers"
-                    right={caption ? <Text className="font-sans text-xs text-textSecondary">{caption}</Text> : undefined}
-                  />
+                  <SectionTitle title="Top movers" />
                   <View className="flex-row gap-2.5">
                     {movers.map((mover) => (
                       <MoverTile key={mover.holding.securityId} mover={mover} isMasked={isMasked} onPress={() => openHolding(mover.holding.securityId)} />
@@ -365,31 +365,34 @@ export function InvestmentsScreen() {
                 </View>
               ) : null}
 
-              <View className="gap-3">
-                <SectionTitle
-                  title={isTrend ? 'Your positions' : 'Your assets'}
-                  right={
-                    <Text className="font-sans text-xs text-textSecondary">
-                      {!isTrend ? 'Share of portfolio' : changeFor && shownAccounts.length === 1 ? caption : 'Total return'}
-                    </Text>
-                  }
-                />
-                <HoldingRows
-                  holdings={holdings}
-                  isMasked={isMasked}
-                  onOpen={openHolding}
-                  // One account in view, picked or the only one: its own trades read its positions.
-                  changeFor={isTrend && changeFor && shownAccounts.length === 1 ? (holding) => changeFor(holding, shownAccounts[0].account_id) : undefined}
-                  weightOf={isTrend ? undefined : weightOf}
-                />
-              </View>
-
+              {/* Across every account, each account is its own card with its positions folded under
+                  it; one account in view, its positions are the list. */}
               {isAll ? (
-                <View className="gap-3">
-                  <SectionTitle title="Accounts" />
-                  <AccountList rows={accountSummaries} isMasked={isMasked} onOpenAccount={setFilterId} />
-                </View>
-              ) : null}
+                <AccountList
+                  rows={accountSummaries}
+                  isMasked={isMasked}
+                  changeFor={isTrend ? changeFor : undefined}
+                  weightOf={isTrend ? undefined : weightOf}
+                  onOpenHolding={openHolding}
+                  onOpenAccount={setFilterId}
+                />
+              ) : (
+                <GroupCard
+                  icon="list"
+                  color={flowColors.invested}
+                  title={isTrend ? 'Positions' : 'Assets'}
+                  // The rows' changes follow the chart's range, which the range tabs already name.
+                  right={isTrend ? undefined : <Text className="font-sans text-xs text-textSecondary">Share of portfolio</Text>}
+                >
+                  <HoldingRows
+                    holdings={holdings}
+                    isMasked={isMasked}
+                    onOpen={openHolding}
+                    changeFor={isTrend ? positionChange : undefined}
+                    weightOf={isTrend ? undefined : weightOf}
+                  />
+                </GroupCard>
+              )}
             </View>
           </>
         )}
@@ -421,80 +424,38 @@ export function InvestmentsScreen() {
 }
 
 /**
- * The portfolio's two lifetime figures side by side in one rimmed strip: what it has made — total
- * return, in gain green or loss red — and what was put in, net of withdrawals.
- */
-function SummaryStrip({
-  totalGain,
-  principal,
-  isMasked,
-}: {
-  totalGain: { gain: number; pct: number | null } | null
-  principal: number | null
-  isMasked: boolean
-}) {
-  if (!totalGain && principal == null) return null
-  return (
-    <View
-      className="flex-row"
-      style={{ borderRadius: 12, borderWidth: 1, borderColor: colors.borderCard, backgroundColor: colors.surfaceRow }}
-    >
-      <View className="flex-1 gap-1 px-3.5 py-3" style={{ borderRightWidth: 1, borderColor: colors.borderCard }}>
-        <Text className="font-sans text-xs text-textSecondary">Total return</Text>
-        {totalGain ? (
-          <>
-            <Text className="font-sansSemi text-base text-textPrimary" style={{ fontVariant: ['tabular-nums'] }}>
-              {`${totalGain.gain >= 0 ? '+' : '−'}${formatMaskableAmount(Math.abs(totalGain.gain), isMasked)}`}
-            </Text>
-            {totalGain.pct != null ? <ChangeLabel change={totalGain.gain} text={`${formatGainPct(totalGain.pct)} all time`} size="xs" /> : null}
-          </>
-        ) : (
-          <Text className="font-sansSemi text-base text-textMuted">—</Text>
-        )}
-      </View>
-      <View className="flex-1 gap-1 px-3.5 py-3">
-        <Text className="font-sans text-xs text-textSecondary">Put in</Text>
-        <Text className="font-sansSemi text-base text-textPrimary" style={{ fontVariant: ['tabular-nums'] }}>
-          {principal != null ? formatMaskableAmount(principal, isMasked) : '—'}
-        </Text>
-        <Text className="font-sans text-xs text-textSecondary">Net of withdrawals</Text>
-      </View>
-    </View>
-  )
-}
-
-/**
- * One of the window's biggest movers: its mark, symbol and name, then its value and a chip with how
- * far it moved, tinted gain green or loss red. Opens the holding's own page.
+ * One of the window's biggest movers, a white tile on the card shadow: its mark and symbol, then its
+ * value and how far it moved, the change alone carrying gain green or loss red. No rim, no rules and
+ * no fill: space splits what it is from how it did. Opens the holding's own page.
  */
 function MoverTile({ mover, isMasked, onPress }: { mover: Mover; isMasked: boolean; onPress: () => void }) {
   const { holding, change } = mover
   const label = holdingLabel(holding)
-  const tone = changeColor(change.gain)
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${label}, ${formatGainPct(change.pct)}`}
-      className="flex-1 items-center"
-      style={{ borderRadius: 12, borderWidth: 1, borderColor: colors.borderCard, backgroundColor: colors.surfaceRow }}
+      className="flex-1"
+      style={[shadow.sm, { borderRadius: borderRadius.md, backgroundColor: colors.surface }]}
     >
-      <View className="items-center gap-1.5 px-2 pb-3 pt-3.5">
-        <SecurityMark uri={securityLogoUrl(holding)} monogram={monogramText(label)} color={assetClass(holding.type).color} size={36} />
-        <Text className="font-sansSemi text-amount text-textPrimary" numberOfLines={1}>
-          {label}
-        </Text>
-        {holding.name ? (
-          <Text className="font-sans text-xs text-textSecondary" numberOfLines={1}>
-            {holding.name}
+      {/* Grows to fill the tile, so a row of tiles keeps one height, but from its content's size:
+          flex-1 would start it at zero, and the tile collapses whenever the page re-measures. */}
+      <View className="grow">
+        <View className="items-center gap-1.5 px-2 pb-3 pt-3.5">
+          <SecurityMark uri={securityLogoUrl(holding)} monogram={monogramText(label)} color={assetClass(holding.type).color} size={36} />
+          {/* A long symbol scrolls and fades like a list row's name (ScrollingText), never cut off.
+              Stretched to the tile's width: left to size to its text it'd never be narrower than it. */}
+          <View className="self-stretch">
+            <ScrollingText align="center" className="font-sansSemi text-amount text-textPrimary" pressProps={{ onPress }} fadeColor={colors.surface}>
+              {label}
+            </ScrollingText>
+          </View>
+        </View>
+        <View className="items-center gap-1 pb-3.5 pt-1">
+          <Text className="font-sansSemi text-amount text-textPrimary" style={{ fontVariant: ['tabular-nums'] }} numberOfLines={1}>
+            {holding.institutionValue != null ? formatMaskableAmount(holding.institutionValue, isMasked) : '—'}
           </Text>
-        ) : null}
-      </View>
-      <View className="w-full items-center gap-1.5 pb-3 pt-2.5" style={{ borderTopWidth: 1, borderColor: colors.borderCard }}>
-        <Text className="font-sansSemi text-amount text-textPrimary" style={{ fontVariant: ['tabular-nums'] }} numberOfLines={1}>
-          {holding.institutionValue != null ? formatMaskableAmount(holding.institutionValue, isMasked) : '—'}
-        </Text>
-        <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: hexToRgba(tone, 0.12) }}>
           <ChangeLabel change={change.gain} text={formatGainPct(change.pct)} size="xs" />
         </View>
       </View>

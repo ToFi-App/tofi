@@ -79,6 +79,15 @@ const TAP_SLOP = 8
 const SCRUB_HOLD_MS = 250
 
 /**
+ * Whether a line ended its window at or above where it opened: the stock-chart convention for
+ * colouring it gain green rather than loss red. Exported so what sits with the chart — its range
+ * pills — takes the same colour the line does.
+ */
+export function trendIsUp(points: Array<{ value: number }>, baseline: number): boolean {
+  return (points[points.length - 1]?.value ?? 0) >= baseline
+}
+
+/**
  * Full-bleed, axis-free trend chart — net worth, an account's value: the line alone, point to point
  * like a market chart, in gain green when the period is up (loss red when down), scaled to its own
  * low and high the way a stock chart is, so its movement fills the space. A day's size is read by tapping it — the headline shows its change — rather than drawn
@@ -251,7 +260,7 @@ export function TrendChart({
 
   // Stock-chart convention: green when the period ended above where it opened, red below.
   const latest = pixelPts[pixelPts.length - 1]
-  const isUp = isUpOverride ?? (points[points.length - 1]?.value ?? 0) >= baseline
+  const isUp = isUpOverride ?? trendIsUp(points, baseline)
   const lineColor = isUp ? colors.gain : colors.loss
 
   return (
