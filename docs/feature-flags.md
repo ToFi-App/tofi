@@ -39,7 +39,7 @@ there.
 
 | Key | What it gates | Added |
 | --- | --- | --- |
-| _none yet_ | | |
+| `whats-new` | The What's New sheet shown once after an update (`components/whatsNew/WhatsNewSheet.tsx`). Content is in `lib/whatsNew/releases.ts`. | 2026-11-30 |
 
 ## How it's wired
 

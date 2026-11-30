@@ -28,6 +28,9 @@ import { api, createApiClient } from '@/lib/api/client'
 // launches the app headless for a background wake — not just when the UI mounts.
 import { registerBudgetAlertTask } from '@/lib/background/budgetAlertTask'
 import { colors } from '@/constants/theme'
+// Side-effect import: it records whether this is the first launch before the fresh-install purge
+// writes the install marker, so What's New can skip new users.
+import '@/lib/whatsNew/seen'
 
 SplashScreen.preventAutoHideAsync()
 

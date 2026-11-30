@@ -11,3 +11,5 @@ export const AMOUNTS_MASKED_KEY = 'amountsMasked'
 export const SPENDING_CHART_VIEW_KEY = 'spendingChartView'
 /** Set once the user has opened the Calendar "+" menu, which clears its new-feature dot for good. */
 export const GROUPS_MENU_SEEN_KEY = 'groupsMenuSeen'
+/** The id of the last What's New release the user closed (lib/whatsNew). */
+export const WHATS_NEW_SEEN_KEY = 'whatsNewSeenId'
