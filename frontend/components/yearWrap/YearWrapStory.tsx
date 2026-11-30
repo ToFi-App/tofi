@@ -123,7 +123,7 @@ export function YearWrapStoryView({ wrap, onClose, startAt = 0 }: { wrap: YearWr
           ))}
         </View>
         <View pointerEvents="box-none" style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, paddingHorizontal: 4 }}>
-          <Text className="font-display" style={{ color: card.ink, fontSize: 13 }}>{`Your ${wrap.year} in Money`}</Text>
+          <Text className="font-display" style={{ color: card.ink, fontSize: 13 }}>{`Your ${wrap.year} in ToFi`}</Text>
           <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
             <Ionicons name="close" size={24} color={card.ink} />
           </Pressable>

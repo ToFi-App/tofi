@@ -4,7 +4,7 @@ import type { FeedItem } from '@/lib/transactions/resolveFeed'
 import type { Category } from '@/types/domain'
 
 /**
- * The year-end recap ("Your 2026 in Money"), worked out on the device from the cached feed. The
+ * The year-end recap ("Your 2026 in ToFi"), worked out on the device from the cached feed. The
  * transactions never leave the phone for this, same as everywhere else in the app.
  *
  * Spending is counted by the app's own rules, the ones every monthly total uses: aggregateMonth

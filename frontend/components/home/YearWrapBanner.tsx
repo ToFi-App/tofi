@@ -31,7 +31,7 @@ export function YearWrapBanner() {
           setOpen(true)
         }}
         accessibilityRole="button"
-        accessibilityLabel={`Your ${year} in Money. Open your year in review`}
+        accessibilityLabel={`Your ${year} in ToFi. Open your year in review`}
         style={({ pressed }) => [{ borderRadius: borderRadius.lg, ...shadow.lift, opacity: pressed ? 0.9 : 1 }]}
       >
         <LinearGradient
@@ -42,7 +42,7 @@ export function YearWrapBanner() {
         >
           <Text style={{ fontSize: 30 }}>✨</Text>
           <View style={{ flex: 1 }}>
-            <Text className="font-display text-md" style={{ color: c.ink }}>{`Your ${year} in Money`}</Text>
+            <Text className="font-display text-md" style={{ color: c.ink }}>{`Your ${year} in ToFi`}</Text>
             <Text className="font-sansMed text-sm" style={{ color: hexToRgba(c.ink, 0.85), marginTop: 2 }}>
               Your year in review is ready
             </Text>

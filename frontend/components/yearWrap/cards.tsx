@@ -690,7 +690,7 @@ function ShareContent({ wrap, masked, onRestart }: { wrap: YearWrap; masked: boo
   rows.push(['Spent', hidden ? '•••••' : dollars(wrap.spent, false)])
 
   const share = () => {
-    const lines = [`My ${wrap.year} in Money: ${wrap.personality.title} ${wrap.personality.emoji}`, ...rows.filter(([k]) => !(hidden && k === 'Spent')).map(([k, v]) => `${k}: ${v}`), 'Made with ToFi']
+    const lines = [`My ${wrap.year} in ToFi: ${wrap.personality.title} ${wrap.personality.emoji}`, ...rows.filter(([k]) => !(hidden && k === 'Spent')).map(([k, v]) => `${k}: ${v}`)]
     void Share.share({ message: lines.join('\n') })
   }
 
@@ -700,7 +700,7 @@ function ShareContent({ wrap, masked, onRestart }: { wrap: YearWrap; masked: boo
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
       <Rise step={0.6}>
         <LinearGradient colors={C.personality.stops as unknown as [string, string]} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={{ width: cardWidth, height: cardWidth * 1.4, borderRadius: 26, padding: 22 }}>
-          <Text className="font-display" style={{ color: C.personality.ink, opacity: 0.85, fontSize: 14, letterSpacing: 1.5 }}>{`MY ${wrap.year} IN MONEY`}</Text>
+          <Text className="font-display" style={{ color: C.personality.ink, opacity: 0.85, fontSize: 14, letterSpacing: 1.5 }}>{`MY ${wrap.year} IN TOFI`}</Text>
           <Text style={{ fontSize: 52, marginTop: 12 }}>{wrap.personality.emoji}</Text>
           <Headline color={C.personality.ink} size={30} style={{ marginTop: 8 }}>{wrap.personality.title}</Headline>
           <View style={{ flex: 1 }} />
