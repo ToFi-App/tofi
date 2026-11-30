@@ -236,8 +236,9 @@ account details open, with the picker pushed inside it as a second view.
   trip.") with a large "Add transactions" button. "Mark resolved" is hidden until the group has
   at least one transaction.
 - **Actions:** "Add transactions" (opens the picker, §4) and "Mark resolved" (or "Reopen" once
-  resolved). The header's "…" button offers Rename (iOS) and Delete group. Changing a group's
-  colour or icon after it's created is not built yet; the API already accepts both.
+  resolved). The header's "…" button offers Rename (iOS), Change colour and Delete group. Change
+  colour opens the same swatches as the New group sheet, applied on tap, with the group's pill as
+  a preview. Changing the icon is not built yet; the API already accepts it.
 - **Opening a group from the transaction editor:** a payback that's in a group through its expense
   shows "Group: <name> ›" under its amount instead of the Group field. Tapping it closes the editor
   and opens the group page. The group page is mounted once for the whole tab tree

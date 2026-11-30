@@ -25,6 +25,7 @@ import {
 } from '@/lib/groups/groups'
 import type { FeedItem } from '@/lib/transactions/resolveFeed'
 import { haptics } from '@/lib/ui/haptics'
+import { ColorSwatches } from './ColorSwatches'
 
 /** How many picker rows to draw before "Show more": a year of feed is thousands of rows. */
 const PICKER_PAGE = 60
@@ -35,7 +36,7 @@ const PICKER_PAGE = 60
  */
 export function GroupSheet({ groupId, onClose }: { groupId: string | null; onClose: () => void }) {
   const sheetScroll = useSheetScroll()
-  const [view, setView] = useState<'detail' | 'pick'>('detail')
+  const [view, setView] = useState<'detail' | 'pick' | 'colour'>('detail')
   // A fresh group (just created from the "+" menu) has nothing to show yet, so its sheet opens
   // straight on the empty state, whose one action is the picker.
   useEffect(() => {
@@ -49,7 +50,9 @@ export function GroupSheet({ groupId, onClose }: { groupId: string | null; onClo
     <BottomSheet visible={group != null} onClose={onClose} contentScroll={sheetScroll}>
       {group ? (
         view === 'detail' ? (
-          <GroupDetail groupId={group.id} onClose={onClose} onAdd={() => setView('pick')} />
+          <GroupDetail groupId={group.id} onClose={onClose} onAdd={() => setView('pick')} onChangeColour={() => setView('colour')} />
+        ) : view === 'colour' ? (
+          <GroupColour groupId={group.id} onClose={onClose} onBack={() => setView('detail')} />
         ) : (
           <GroupPicker groupId={group.id} onClose={onClose} onBack={() => setView('detail')} />
         )
@@ -68,7 +71,7 @@ export function AppGroupSheet() {
   return <GroupSheet groupId={groupId} onClose={close} />
 }
 
-function GroupDetail({ groupId, onClose, onAdd }: { groupId: string; onClose: () => void; onAdd: () => void }) {
+function GroupDetail({ groupId, onClose, onAdd, onChangeColour }: { groupId: string; onClose: () => void; onAdd: () => void; onChangeColour: () => void }) {
   const { feed, categoryById } = useTransactionFeed()
   const groups = useTransactionGroups()
   const { openTransaction } = useTransactionEditorActions()
@@ -133,6 +136,7 @@ function GroupDetail({ groupId, onClose, onAdd }: { groupId: string; onClose: ()
     }
     Alert.alert(group.name, undefined, [
       ...(Platform.OS === 'ios' ? [{ text: 'Rename', onPress: rename }] : []),
+      { text: 'Change colour', onPress: onChangeColour },
       { text: 'Delete group', style: 'destructive' as const, onPress: remove },
       { text: 'Cancel', style: 'cancel' as const },
     ])
@@ -230,6 +234,47 @@ function GroupDetail({ groupId, onClose, onAdd }: { groupId: string; onClose: ()
           </View>
         ) : null}
       </ScrollView>
+    </>
+  )
+}
+
+/**
+ * "Change colour" from the group's menu: the same swatches as the New group sheet, applied on tap,
+ * with the group's pill above them so the choice shows where it will be seen.
+ */
+function GroupColour({ groupId, onClose, onBack }: { groupId: string; onClose: () => void; onBack: () => void }) {
+  const groups = useTransactionGroups()
+  const group = groups.groupById.get(groupId)
+  const [error, setError] = useState<string | null>(null)
+  if (!group) return null
+
+  async function choose(color: string) {
+    if (!group) return
+    setError(null)
+    try {
+      await groups.update({ id: group.id, color })
+    } catch (err) {
+      reportError('group-colour', err)
+      haptics.error()
+      setError("Couldn't change the colour.")
+    }
+  }
+
+  return (
+    <>
+      <SheetHeader title="Group colour" onClose={onClose} onBack={onBack} />
+      <View className="gap-5 px-5 pb-8">
+        {error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
+        <View className="items-center">
+          <View className="flex-row items-center gap-0.5 rounded-full px-2.5 py-1" style={{ backgroundColor: hexToRgba(group.color, 0.14) }}>
+            <Text className="font-sansMed text-sm" numberOfLines={1} style={{ color: group.color }}>
+              Group: {group.name}
+            </Text>
+            <Ionicons name="chevron-forward" size={12} color={group.color} />
+          </View>
+        </View>
+        <ColorSwatches value={group.color} onChange={(color) => void choose(color)} disabled={groups.isSaving} />
+      </View>
     </>
   )
 }
