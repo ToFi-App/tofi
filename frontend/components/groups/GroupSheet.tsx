@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/Button'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { CategoryIcon } from '@/components/categories/CategoryIcon'
 import { DayGroupedTransactions } from '@/components/transactions/DayGroupedTransactions'
-import { useTransactionEditorActions } from '@/components/transactions/TransactionEditorProvider'
+import { useOpenGroup, useTransactionEditorActions } from '@/components/transactions/TransactionEditorProvider'
 import { useTransactionFeed } from '@/hooks/useTransactionFeed'
 import { useTransactionGroups } from '@/hooks/useTransactionGroups'
 import { colors, fontSize, hexToRgba, shadow } from '@/constants/theme'
@@ -56,6 +56,16 @@ export function GroupSheet({ groupId, onClose }: { groupId: string | null; onClo
       ) : null}
     </BottomSheet>
   )
+}
+
+/**
+ * The one group sheet for the whole tab tree, mounted beside the screens in the tabs layout. Any
+ * group pill — on a feed row, on the transaction sheet, on the Calendar's Groups card — opens it
+ * through openGroup, so a group can be reached from every screen a transaction can be opened on.
+ */
+export function AppGroupSheet() {
+  const { groupId, close } = useOpenGroup()
+  return <GroupSheet groupId={groupId} onClose={close} />
 }
 
 function GroupDetail({ groupId, onClose, onAdd }: { groupId: string; onClose: () => void; onAdd: () => void }) {

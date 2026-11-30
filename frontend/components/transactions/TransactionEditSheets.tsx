@@ -9,6 +9,8 @@ import { activeSheetOf, type ActiveSheet } from '@/lib/transfers/transferReturn'
 
 interface TransactionEditSheetsProps {
   editor: TransactionEditor
+  /** The detail sheet's group pill: closes it and opens the group. */
+  onOpenGroup: (groupId: string) => void
 }
 
 /**
@@ -30,7 +32,7 @@ interface TransactionEditSheetsProps {
  * re-seed from their item, and both render null when they have none, so leaving them in the tree
  * costs nothing.
  */
-export function TransactionEditSheets({ editor }: TransactionEditSheetsProps) {
+export function TransactionEditSheets({ editor, onOpenGroup }: TransactionEditSheetsProps) {
   // One tracker for the host, handed to whichever content is showing. Each content still owns its
   // own ScrollView; this is only how the sheet learns whether that scrollable sits at the top.
   const sheetScroll = useSheetScroll()
@@ -69,6 +71,7 @@ export function TransactionEditSheets({ editor }: TransactionEditSheetsProps) {
         onUnmarkTransfer={editor.unmarkTransfer}
         onUnlink={editor.unlink}
         onOpenLink={editor.openLink}
+        onOpenGroup={onOpenGroup}
       />
       <TransferSheet
         sheetScroll={sheetScroll}

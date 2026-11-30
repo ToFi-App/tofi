@@ -41,6 +41,21 @@ export function formatFullDate(dateKey: string): string {
 }
 
 
+/**
+ * A YYYY-MM-DD key as a short date: "Nov 6" this year, "Nov 6, 2025" in any other. For places that
+ * only need to say which day, like a linked transaction's card, where an ISO key read as a code.
+ *
+ * `now` is a parameter, and the current year comes from the local calendar, for the same reasons as
+ * formatDayLabel.
+ */
+export function formatShortDate(dateKey: string, now: number): string {
+  const date = new Date(`${dateKey}T00:00:00Z`)
+  if (Number.isNaN(date.getTime())) return dateKey
+  const year = date.getUTCFullYear()
+  const label = `${MONTH_NAMES[date.getUTCMonth()]} ${date.getUTCDate()}`
+  return year === new Date(now).getFullYear() ? label : `${label}, ${year}`
+}
+
 const MINUTE_MS = 60 * 1000
 const HOUR_MS = 60 * MINUTE_MS
 const DAY_MS = 24 * HOUR_MS

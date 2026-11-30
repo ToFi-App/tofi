@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native'
 import { colors, hexToRgba } from '@/constants/theme'
 import { useTransactionGroups } from '@/hooks/useTransactionGroups'
 import type { MemberRef } from '@/lib/groups/groups'
+import type { TransactionGroup } from '@/types/domain'
 import { haptics } from '@/lib/ui/haptics'
 
 /**
@@ -15,6 +16,20 @@ import { haptics } from '@/lib/ui/haptics'
  * Offers the active groups, plus the transaction's own group if that one is resolved, so it can
  * still be taken out. Renders nothing when there are no groups to offer.
  */
+/**
+ * The group a transaction is in, and whether it's there only through the reimbursement it pays back
+ * (effectiveGroupIdByItemId) rather than a membership of its own — the case with nothing to change
+ * here, where the transaction sheet shows the group as a pill instead of this field.
+ */
+export function useItemGroup(itemId: string | null): { group: TransactionGroup | null; isDerived: boolean } {
+  const groups = useTransactionGroups()
+  const groupId = itemId ? groups.groupIdByItem.get(itemId) ?? null : null
+  const group = groupId ? groups.groupById.get(groupId) ?? null : null
+  if (!group) return { group: null, isDerived: false }
+  const stored = groups.members.some((m) => m.groupId === group.id && (m.plaidTransactionId ?? m.manualTransactionId) === itemId)
+  return { group, isDerived: !stored }
+}
+
 export function GroupField({ itemId, memberRef }: { itemId: string; memberRef: MemberRef }) {
   const groups = useTransactionGroups()
   const [error, setError] = useState<string | null>(null)

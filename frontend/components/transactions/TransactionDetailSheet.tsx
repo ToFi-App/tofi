@@ -18,7 +18,7 @@ import { TRANSFER_TYPES } from '@/lib/transfers/registry'
 import type { FeedItem, FeedLink } from '@/lib/transactions/resolveFeed'
 import type { Category, Subcategory, TransferKind } from '@/types/domain'
 import { SheetHeader } from '@/components/ui/SheetHeader'
-import { GroupField } from '@/components/groups/GroupField'
+import { GroupField, useItemGroup } from '@/components/groups/GroupField'
 import { canJoinGroup, memberRefFor } from '@/lib/groups/groups'
 
 interface TransactionDetailSheetProps {
@@ -37,9 +37,11 @@ interface TransactionDetailSheetProps {
   onUnmarkTransfer: () => void
   onUnlink: (link: FeedLink) => Promise<void>
   onOpenLink: (link: FeedLink) => void
+  /** The group pill under the amount: closes this sheet and opens the group. */
+  onOpenGroup: (groupId: string) => void
 }
 
-export function TransactionDetailSheet({ sheetScroll, item, categories, subcategories, pendingTransfer, isSaving, onClose, onSave, onOpenTransfer, onClearPendingTransfer, onUnmarkTransfer, onUnlink, onOpenLink }: TransactionDetailSheetProps) {
+export function TransactionDetailSheet({ sheetScroll, item, categories, subcategories, pendingTransfer, isSaving, onClose, onSave, onOpenTransfer, onClearPendingTransfer, onUnmarkTransfer, onUnlink, onOpenLink, onOpenGroup }: TransactionDetailSheetProps) {
   const [categoryId, setCategoryId] = useState<string | null>(item?.categoryId ?? null)
   const [subcategoryId, setSubcategoryId] = useState<string | null>(item?.subcategoryId ?? null)
   // Off by default: a one-off recategorization shouldn't quietly become a rule for every future
@@ -50,6 +52,8 @@ export function TransactionDetailSheet({ sheetScroll, item, categories, subcateg
   const [markTransfer, setMarkTransfer] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
   const accountMarks = useAccountMarks()
+  // Above the early return, so the hook order holds while the sheet is empty.
+  const { group, isDerived: isGroupDerived } = useItemGroup(item?.id ?? null)
 
   useEffect(() => {
     setCategoryId(item?.categoryId ?? null)
@@ -65,6 +69,14 @@ export function TransactionDetailSheet({ sheetScroll, item, categories, subcateg
     setMarkTransfer(item?.transferKind != null)
     setPickerOpen(false)
   }, [item?.id])
+
+  // Unlinking from this sheet keeps it open on the same transaction, now no longer reimbursed. The
+  // toggles come back at that point, and must come back off: left seeded "on", saving would read as
+  // "mark it reimbursed" and send the user straight back into the matcher.
+  const isReimbursedNow = item?.reimbursedAmount != null || item?.isReimbursementIncome === true
+  useEffect(() => {
+    setMarkReimbursed(isReimbursedNow)
+  }, [isReimbursedNow])
 
   if (!item) return null
 
@@ -82,6 +94,14 @@ export function TransactionDetailSheet({ sheetScroll, item, categories, subcateg
   const isTransferPending = pendingTransfer != null && pendingTransfer.kind !== 'reimbursement'
   const effectiveMarkReimbursed = markReimbursed || isReimbursementPending
   const effectiveMarkTransfer = markTransfer || isTransferPending
+  // Already linked as a reimbursement: the Reimbursement card at the foot of the sheet says so and
+  // holds the way out (Unlink), so the two "Mark as" toggles would only repeat it — and the transfer
+  // one can't apply while the link stands. They come back once it's unlinked.
+  const isLinkedReimbursement = wasReimbursed && item.links.some((l) => l.kind === 'reimbursement')
+  // A payback in a group wears the group's pill under its amount, in the group's colour, in place
+  // of the reimbursement pill: the group is what it's tied to, and the card below already names the
+  // expense. Tapping it opens the group.
+  const groupPill = item.isReimbursementIncome && group ? group : null
 
   function handleSave() {
     if (!effectiveMarkTransfer && wasTransfer) {
@@ -126,7 +146,21 @@ export function TransactionDetailSheet({ sheetScroll, item, categories, subcateg
             </View>
           ) : null}
 
-          {pillLabel ? (
+          {groupPill ? (
+            <Pressable
+              onPress={() => onOpenGroup(groupPill.id)}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={`Open group ${groupPill.name}`}
+              className="flex-row items-center gap-0.5 rounded-full px-2.5 py-1"
+              style={{ backgroundColor: hexToRgba(groupPill.color, 0.14) }}
+            >
+              <Text className="font-sansMed text-xs" numberOfLines={1} style={{ color: groupPill.color }}>
+                Group: {groupPill.name}
+              </Text>
+              <Ionicons name="chevron-forward" size={11} color={groupPill.color} />
+            </Pressable>
+          ) : pillLabel ? (
             <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: hexToRgba(colors.reimbursed, 0.14) }}>
               <Text className="font-sansMed text-xs" style={{ color: colors.reimbursed }}>{pillLabel}</Text>
             </View>
@@ -205,15 +239,19 @@ export function TransactionDetailSheet({ sheetScroll, item, categories, subcateg
           placeholder={item.merchantName}
         />
 
-        {canJoinGroup(item) ? <GroupField itemId={item.id} memberRef={memberRefFor(item)} /> : null}
+        {/* In a group only through the expense it pays back, there's no membership to change here,
+            and the pill under the amount already names the group. */}
+        {canJoinGroup(item) && !(group && isGroupDerived) ? <GroupField itemId={item.id} memberRef={memberRefFor(item)} /> : null}
 
-        {/* Both sides can start a reimbursement: an income is "this money paid me back", an
-            expense is "this cost got paid back" — the expense side is also where several
-            incomes can be linked against one cost in a single pass. */}
-        <View className="flex-row items-center justify-between py-3">
-          <Text className="flex-1 pr-3 font-sans text-base text-textPrimary">
-            {item.amount > 0 ? 'Mark as Reimbursed' : 'Mark as Reimbursement'}
-          </Text>
+        {isLinkedReimbursement ? null : (
+          <>
+          {/* Both sides can start a reimbursement: an income is "this money paid me back", an
+              expense is "this cost got paid back" — the expense side is also where several
+              incomes can be linked against one cost in a single pass. */}
+          <View className="flex-row items-center justify-between py-3">
+            <Text className="flex-1 pr-3 font-sans text-base text-textPrimary">
+              {item.amount > 0 ? 'Mark as Reimbursed' : 'Mark as Reimbursement'}
+            </Text>
             <Switch
               value={effectiveMarkReimbursed}
               onValueChange={(next) => {
@@ -229,60 +267,62 @@ export function TransactionDetailSheet({ sheetScroll, item, categories, subcateg
             />
           </View>
 
-        {isReimbursementPending && transferType ? (
-          <View className="rounded-lg border px-3 py-3" style={{ borderColor: transferType.color, backgroundColor: hexToRgba(transferType.color, 0.08) }}>
-            <View className="flex-row items-center gap-2">
-              <Ionicons name={transferType.icon} size={14} color={transferType.color} />
-              <Text className="font-sansMed text-sm" style={{ color: transferType.color }}>{transferType.label}</Text>
+          {isReimbursementPending && transferType ? (
+            <View className="rounded-lg border px-3 py-3" style={{ borderColor: transferType.color, backgroundColor: hexToRgba(transferType.color, 0.08) }}>
+              <View className="flex-row items-center gap-2">
+                <Ionicons name={transferType.icon} size={14} color={transferType.color} />
+                <Text className="font-sansMed text-sm" style={{ color: transferType.color }}>{transferType.label}</Text>
+              </View>
+              {pendingTransfer.counterpartItems.length > 0 ? (
+                // A split income names each charge's share of its total, so the summary reads as the
+                // allocation the user just made.
+                pendingTransfer.counterpartItems.map((linked) => (
+                  <Text key={linked.id} className="mt-1 font-sans text-sm text-textSecondary" numberOfLines={1}>
+                    {linked.merchantName} · {pendingTransfer.amounts?.[linked.id] != null
+                    ? `${formatAmount(pendingTransfer.amounts[linked.id])} of ${formatAmount(Math.abs(linked.amount))}`
+                    : formatAmount(Math.abs(linked.amount))}
+                  </Text>
+                ))
+              ) : null}
             </View>
-            {pendingTransfer.counterpartItems.length > 0 ? (
-              // A split income names each charge's share of its total, so the summary reads as the
-              // allocation the user just made.
-              pendingTransfer.counterpartItems.map((linked) => (
-                <Text key={linked.id} className="mt-1 font-sans text-sm text-textSecondary" numberOfLines={1}>
-                  {linked.merchantName} · {pendingTransfer.amounts?.[linked.id] != null
-                  ? `${formatAmount(pendingTransfer.amounts[linked.id])} of ${formatAmount(Math.abs(linked.amount))}`
-                  : formatAmount(Math.abs(linked.amount))}
-                </Text>
-              ))
-            ) : null}
+          ) : null}
+
+          <View className="flex-row items-center justify-between py-3">
+            <Text className="flex-1 pr-3 font-sans text-base text-textPrimary">Mark as Transfer</Text>
+            <Switch
+              value={effectiveMarkTransfer}
+              onValueChange={(next) => {
+                setMarkTransfer(next)
+                if (next) {
+                  setMarkReimbursed(false)
+                  if (isReimbursementPending) onClearPendingTransfer()
+                  if (!isTransferPending) onOpenTransfer()
+                } else {
+                  if (isTransferPending) onClearPendingTransfer()
+                }
+              }}
+            />
           </View>
-        ) : null}
 
-        <View className="flex-row items-center justify-between py-3">
-          <Text className="flex-1 pr-3 font-sans text-base text-textPrimary">Mark as Transfer</Text>
-          <Switch
-            value={effectiveMarkTransfer}
-            onValueChange={(next) => {
-              setMarkTransfer(next)
-              if (next) {
-                setMarkReimbursed(false)
-                if (isReimbursementPending) onClearPendingTransfer()
-                if (!isTransferPending) onOpenTransfer()
-              } else {
-                if (isTransferPending) onClearPendingTransfer()
-              }
-            }}
-          />
-        </View>
-
-        {isTransferPending && transferType ? (
-          <View className="rounded-lg border px-3 py-3" style={{ borderColor: transferType.color, backgroundColor: hexToRgba(transferType.color, 0.08) }}>
-            <View className="flex-row items-center gap-2">
-              <Ionicons name={transferType.icon} size={14} color={transferType.color} />
-              <Text className="font-sansMed text-sm" style={{ color: transferType.color }}>{transferType.label}</Text>
+          {isTransferPending && transferType ? (
+            <View className="rounded-lg border px-3 py-3" style={{ borderColor: transferType.color, backgroundColor: hexToRgba(transferType.color, 0.08) }}>
+              <View className="flex-row items-center gap-2">
+                <Ionicons name={transferType.icon} size={14} color={transferType.color} />
+                <Text className="font-sansMed text-sm" style={{ color: transferType.color }}>{transferType.label}</Text>
+              </View>
+              {pendingTransfer.counterpartItems.length > 0 ? (
+                pendingTransfer.counterpartItems.map((linked) => (
+                  <Text key={linked.id} className="mt-1 font-sans text-sm text-textSecondary" numberOfLines={1}>
+                    Linked to {linked.merchantName} · {formatAmount(Math.abs(linked.amount))}
+                  </Text>
+                ))
+              ) : (
+                <Text className="mt-1 font-sans text-sm text-textMuted">No match selected</Text>
+              )}
             </View>
-            {pendingTransfer.counterpartItems.length > 0 ? (
-              pendingTransfer.counterpartItems.map((linked) => (
-                <Text key={linked.id} className="mt-1 font-sans text-sm text-textSecondary" numberOfLines={1}>
-                  Linked to {linked.merchantName} · {formatAmount(Math.abs(linked.amount))}
-                </Text>
-              ))
-            ) : (
-              <Text className="mt-1 font-sans text-sm text-textMuted">No match selected</Text>
-            )}
-          </View>
-        ) : null}
+          ) : null}
+          </>
+        )}
 
         <LinkedTransactions item={item} onUnlink={onUnlink} onOpen={onOpenLink} />
 

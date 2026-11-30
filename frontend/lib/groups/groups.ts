@@ -123,20 +123,27 @@ export function hideActiveGroupMembers(items: FeedItem[], groups: TransactionGro
 }
 
 /**
- * A new group's colour, chosen for the user: the first category colour no existing group uses,
- * cycling once they're all taken. Drawn from the category palette so a group pill sits in the
- * same family as the category icons beside it, without claiming a semantic colour.
+ * The colours a group can wear, offered as swatches when it's created. Drawn from the category
+ * palette so a group pill sits in the same family as the category icons beside it.
+ *
+ * No violet: it reads as the reimbursement purple, and a group pill sits right where a
+ * reimbursement's pill used to, so a violet group looked like one more reimbursement label.
  */
-const GROUP_PALETTE: readonly string[] = [
-  categoryColors.travel,
-  categoryColors.foodAndDrink,
+export const GROUP_PALETTE: readonly string[] = [
   categoryColors.transport,
+  categoryColors.foodAndDrink,
+  categoryColors.health,
   categoryColors.entertainment,
   categoryColors.services,
   categoryColors.home,
   categoryColors.shopping,
   categoryColors.personalCare,
 ]
+
+/**
+ * The colour a new group starts with: the first palette colour no existing group uses, cycling
+ * once they're all taken. The user can pick another before creating it.
+ */
 
 export function nextGroupColor(groups: TransactionGroup[]): string {
   const used = new Set(groups.map((g) => g.color.toUpperCase()))

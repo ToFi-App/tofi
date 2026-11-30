@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { colors, hexToRgba } from '@/constants/theme'
 import { formatAmount } from '@/lib/format/money'
+import { formatShortDate } from '@/lib/format/date'
 import { useAccountMarks } from '@/hooks/useAccountMarks'
 import { AccountMarkChip } from '@/components/accounts/AccountMarkChip'
 import { TRANSFER_TYPES } from '@/lib/transfers/registry'
@@ -107,7 +108,7 @@ export function LinkedTransactions({ item, onUnlink, onOpen }: LinkedTransaction
 
             <View className="flex-row items-center justify-between gap-3">
               <Text className="shrink font-sansMed text-sm text-textPrimary" numberOfLines={1}>
-                {link.date}
+                {link.date ? formatShortDate(link.date, Date.now()) : null}
                 {coveredPart != null ? (
                   <Text className="font-sansSemi" style={{ color: type.color }}>{`  ·  ${formatAmount(coveredPart)} reimbursed`}</Text>
                 ) : null}
