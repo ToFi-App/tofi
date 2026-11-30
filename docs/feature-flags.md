@@ -39,7 +39,8 @@ there.
 
 | Key | What it gates | Added |
 | --- | --- | --- |
-| `whats-new` | The What's New sheet shown once after an update (`components/whatsNew/WhatsNewSheet.tsx`). Content is in `lib/whatsNew/releases.ts`. | 2026-11-30 |
+| `year-wrap` | The year-end recap, "Your 2026 in ToFi": a banner on Home that opens a full-screen story of the year (`components/home/YearWrapBanner.tsx`, `components/yearWrap/`). Turn it off again after January. | Dec 2026 |
+| `whats-new` | The What's New sheet shown once after an update (`components/whatsNew/WhatsNewSheet.tsx`). Content is in `lib/whatsNew/releases.ts`. | Nov 2026 |
 
 ## How it's wired
 

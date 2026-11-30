@@ -31,6 +31,7 @@ import { BudgetLine } from '@/components/home/BudgetLine'
 import { SavingsRate } from '@/components/home/SavingsRate'
 import { COLLAPSED_BAR_HEIGHT, CollapsedMonthBar } from '@/components/home/CollapsedMonthBar'
 import { CategorySummaryCard } from '@/components/home/CategorySummaryCard'
+import { YearWrapBanner } from '@/components/home/YearWrapBanner'
 import { HomeHeader } from '@/components/home/HomeHeader'
 import { LinearGradient } from 'expo-linear-gradient'
 import { HeroBackground } from '@/components/home/HeroBackground'
@@ -269,6 +270,8 @@ export default function DashboardScreen() {
               {/* The backdrop; it carries the sheet's top corners itself (squaring off with them as the
                   top section collapses), since clipping the sheet would clip its shadow too. */}
               <PageBackdrop variant="sheet" rim cornerStyle={sheetCornerStyle} />
+              {/* The year-end recap's way in, only while its feature flag is on. */}
+              <YearWrapBanner />
               {/* How the month is going: against the budget across the top, then against last month and
                   how much was kept — with the way into where the money went, between accounts too, above. */}
               <View className="gap-3">
