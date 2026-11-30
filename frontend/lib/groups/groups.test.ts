@@ -7,6 +7,7 @@ import {
   memberItemId,
   memberRefFor,
   nextGroupColor,
+  GROUP_PALETTE,
   pickerCandidates,
   summarizeGroup,
   transactionCountLabel,
@@ -185,8 +186,12 @@ describe('groupIdByItemId', () => {
 
 describe('nextGroupColor', () => {
   it('picks the first palette colour not already used', () => {
-    expect(nextGroupColor([])).toBe(categoryColors.travel)
-    expect(nextGroupColor([group('a', null, categoryColors.travel)])).toBe(categoryColors.foodAndDrink)
+    expect(nextGroupColor([])).toBe(categoryColors.transport)
+    expect(nextGroupColor([group('a', null, categoryColors.transport)])).toBe(categoryColors.foodAndDrink)
+  })
+
+  it('never offers violet, which reads as the reimbursement purple', () => {
+    expect(GROUP_PALETTE).not.toContain(categoryColors.travel)
   })
 })
 

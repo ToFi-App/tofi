@@ -8,6 +8,7 @@ import { useBudgetAlerts } from '@/hooks/useBudgetAlerts'
 import { TransactionFeedProvider } from '@/components/transactions/TransactionFeedProvider'
 import { AccountMarksProvider } from '@/hooks/useAccountMarks'
 import { TransactionEditorProvider } from '@/components/transactions/TransactionEditorProvider'
+import { AppGroupSheet } from '@/components/groups/GroupSheet'
 import { useTransactionFeed } from '@/hooks/useTransactionFeed'
 import { LoadingScreen } from '@/components/ui/LoadingScreen'
 import { colors } from '@/constants/theme'
@@ -39,7 +40,14 @@ function BudgetAlertWatcher() {
 function AuthedShell({ children }: { children: React.ReactNode }) {
   const { feed } = useTransactionFeed()
 
-  return <TransactionEditorProvider feed={feed}>{children}</TransactionEditorProvider>
+  // The group sheet sits beside the screens, inside the host, so a group pill on any screen — or on
+  // the transaction sheet — can open it.
+  return (
+    <TransactionEditorProvider feed={feed}>
+      {children}
+      <AppGroupSheet />
+    </TransactionEditorProvider>
+  )
 }
 
 const { Trigger } = NativeTabs

@@ -170,9 +170,11 @@ menu (§4), not from this card.
 **Resolved group: its transactions are back on their own days, each with a group pill.**
 - Every member shows as a normal row on its own date (Trader Joe's on Dec 5, Sam's Zelle on
   Dec 6), with its own amount and category.
-- Next to the category on the row's second line, a small pill in the group colour with the
-  group name and a `›` ("Holiday party ›"). Tapping the pill opens the group page; tapping
-  the rest of the row opens the transaction editor as today.
+- Under the amount, a small pill in the group colour reading "Group: <name> ›" ("Group: Holiday
+  party ›"). Tapping the pill opens the group page; tapping the rest of the row opens the
+  transaction editor as today.
+- A payback that's in the group through the expense it reimbursed shows only the group pill, not
+  the reimbursement pill as well: the purple icon and amount already mark it as a reimbursement.
 - Day IN/OUT and shading count these rows as normal.
 - Reopening the group takes its transactions out of the day cards again and puts it back in the
   Groups card.
@@ -194,9 +196,10 @@ menu (§4), not from this card.
     Opening the menu clears it for good (`useGroupsMenuSeen`, an MMKV preference). The NEW tag
     shows on that first opening only.
   - "New transaction" does what the old pen button did.
-- **New group** (`NewGroupSheet`): from the "+" menu. It asks only for a name
-  (colour and icon picked automatically, changeable later), then opens the new, empty group page
-  (screen 7).
+- **New group** (`NewGroupSheet`): from the "+" menu. It asks for a name and a
+  colour: a row of swatches (`GROUP_PALETTE`, no violet, so a group pill never looks like the
+  reimbursement purple), starting on one picked automatically, so the colour is optional. The icon
+  is picked automatically. Then it opens the new, empty group page (screen 7).
 - **Add transactions** (button on the group page, next to "Mark resolved") opens a full-height
   picker:
   - Recent transactions, newest first, in day cards with a checkbox on each row. Expenses and
@@ -233,8 +236,13 @@ account details open, with the picker pushed inside it as a second view.
   trip.") with a large "Add transactions" button. "Mark resolved" is hidden until the group has
   at least one transaction.
 - **Actions:** "Add transactions" (opens the picker, §4) and "Mark resolved" (or "Reopen" once
-  resolved). The header's "…" button offers Rename (iOS) and Delete group. Changing a group's
-  colour or icon is not built yet; the API already accepts both.
+  resolved). The header's "…" button offers Rename (iOS), Change colour and Delete group. Change
+  colour opens the same swatches as the New group sheet, applied on tap, with the group's pill as
+  a preview. Changing the icon is not built yet; the API already accepts it.
+- **Opening a group from the transaction editor:** a payback that's in a group through its expense
+  shows "Group: <name> ›" under its amount instead of the Group field. Tapping it closes the editor
+  and opens the group page. The group page is mounted once for the whole tab tree
+  (`AppGroupSheet`), so this works from every screen the editor opens on.
 
 ## Edge cases
 

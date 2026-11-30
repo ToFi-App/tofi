@@ -68,7 +68,12 @@ function TransactionRowComponent({
   // record at all, so it says "Investment", otherwise it would grey out with nothing on the row
   // explaining why it stopped counting; muted rather than coloured, since unlike a transfer or a
   // reimbursement this wasn't a link the user made or confirmed, so it shouldn't shout.
-  const reimbursementPill = linkPillLabel(item)
+  const hasGroupPill = Boolean(groupId && groupName && groupColor)
+  // A payback in a group shows just the group's pill: the purple icon and amount already say
+  // "reimbursement", and its group follows from the expense it paid back, so the reimbursement pill
+  // beside it only repeated the same name and squeezed the title to "Reimburs…". Where no group pill
+  // is drawn (inside the group's own sheet), the reimbursement pill still says what it paid back.
+  const reimbursementPill = item.isReimbursementIncome && hasGroupPill ? null : linkPillLabel(item)
   const badge = transferType
     ? {
         label: item.transferSource === 'auto' ? `${transferType.shortLabel} · Auto` : transferType.shortLabel,
@@ -177,10 +182,10 @@ function TransactionRowComponent({
             accessibilityRole="button"
             accessibilityLabel={`Open group ${groupName}`}
             className="flex-row items-center gap-0.5 rounded-full px-2 py-0.5"
-            style={{ backgroundColor: hexToRgba(groupColor, 0.14), maxWidth: 160 }}
+            style={{ backgroundColor: hexToRgba(groupColor, 0.14), maxWidth: 200 }}
           >
             <Text className="shrink font-sansMed text-xs" numberOfLines={1} style={{ color: groupColor }}>
-              {groupName}
+              Group: {groupName}
             </Text>
             <Ionicons name="chevron-forward" size={10} color={groupColor} />
           </Pressable>

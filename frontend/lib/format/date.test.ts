@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDayLabel, formatFullDate, formatRelativeIsoTime, formatRelativeTime } from './date'
+import { formatDayLabel, formatFullDate, formatRelativeIsoTime, formatRelativeTime, formatShortDate } from './date'
 
 describe('formatDayLabel', () => {
   // Mid-year on purpose: a `now` on Jan 1 would make the assertions depend on the runner's
@@ -105,5 +105,21 @@ describe('formatRelativeIsoTime', () => {
 
   it('returns null rather than "Invalid Date" on a value it cannot parse', () => {
     expect(formatRelativeIsoTime('not-a-date', now)).toBeNull()
+  })
+})
+
+describe('formatShortDate', () => {
+  const now = new Date(2026, 10, 30).getTime()
+
+  it('drops the year for this year', () => {
+    expect(formatShortDate('2026-11-06', now)).toBe('Nov 6')
+  })
+
+  it('keeps the year for any other year', () => {
+    expect(formatShortDate('2025-11-06', now)).toBe('Nov 6, 2025')
+  })
+
+  it('returns an unparseable key as-is', () => {
+    expect(formatShortDate('not-a-date', now)).toBe('not-a-date')
   })
 })
