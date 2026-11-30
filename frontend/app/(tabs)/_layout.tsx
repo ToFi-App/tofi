@@ -16,6 +16,7 @@ import { FloatingTabs } from '@/components/navigation/FloatingTabs'
 import { requestHomeTop } from '@/hooks/useHomeTabReselect'
 import { setNetWorthScope } from '@/hooks/useNetWorthScope'
 import { haptics } from '@/lib/ui/haptics'
+import { WhatsNewSheet } from '@/components/whatsNew/WhatsNewSheet'
 
 // Rendered (not called) inside the authed layout so its data hooks never run logged-out.
 function BudgetAlertWatcher() {
@@ -100,6 +101,7 @@ export default function TabsLayout() {
     <AccountMarksProvider>
     <TransactionFeedProvider>
       <BudgetAlertWatcher />
+      <WhatsNewSheet />
       <AuthedShell>
       {/* On iOS 26 and later, NativeTabs: the system UITabBarController, built against the iOS 26
           SDK the floating Liquid Glass bar. The bar sits over screen content, so each tab's main
