@@ -326,3 +326,33 @@ export function readableInk(backgrounds: string | readonly string[]): string {
   const worst = (ink: string) => Math.min(...stops.map((bg) => contrastRatio(ink, bg)))
   return candidates.reduce((best, ink) => (worst(ink) > worst(best) ? ink : best))
 }
+
+/**
+ * The year-end recap's cards (components/yearWrap): one bold colour per card, in the spirit of a
+ * story you tap through, drawn from the category hues so it still reads as this app. `ink` is the
+ * text on each, chosen for contrast with its background.
+ */
+export const yearWrapColors = {
+  intro: { bg: '#0B3B37', ink: '#ECFDF5', accent: '#5EEAD4', glowA: '#14B8A6', glowB: '#FDE047' },
+  total: { bg: '#F97316', ink: '#1C1C18' },
+  lastYear: { bg: '#FDE68A', ink: '#1C1C18', down: '#047857', up: '#B91C1C', before: 'rgba(28,28,24,0.35)' },
+  heatmap: {
+    bg: '#F0FDFA',
+    ink: '#1C1C18',
+    noData: '#F1F3F2',
+    scale: ['#E3E8E5', '#99F6E4', '#2DD4BF', '#0D9488', '#134E4A'],
+    streak: '#F59E0B',
+    biggest: '#E11D48',
+  },
+  categories: { bg: '#FFF4E0', ink: '#1C1C18' },
+  favourite: { bg: '#1E3A8A', ink: '#FFFFFF', accent: '#93C5FD' },
+  receipt: { stops: ['#E11D74', '#9D174D', '#500724'], ink: '#FFF1F5', paper: '#FFFDF8', paperInk: '#1C1C18', slot: '#2A0414' },
+  months: { bg: '#D9F99D', ink: '#1C1C18', bar: 'rgba(28,28,24,0.22)', card: 'rgba(255,255,255,0.55)' },
+  trips: { bg: '#BAE6FD', ink: '#1C1C18', card: 'rgba(255,255,255,0.7)', bars: ['#F97316', '#3B82F6', '#EC4899'] },
+  netWorth: { bg: '#065F46', ink: '#ECFDF5', accent: '#6EE7B7' },
+  investment: { bg: '#0F172A', ink: '#F8FAFC', up: '#4ADE80', down: '#FB923C' },
+  personality: { stops: ['#F97316', '#EC4899'], ink: '#FFFFFF' },
+  share: { bg: '#FAFAF8', ink: '#1C1C18' },
+  banner: { stops: ['#F97316', '#EC4899'], ink: '#FFFFFF' },
+  confetti: ['#FDE047', '#FFFFFF', '#5EEAD4', '#FB923C', '#F9A8D4', '#86EFAC'],
+} as const
