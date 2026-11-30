@@ -9,7 +9,7 @@ import { featureFlagClient } from './client'
  * follows PostHog's updates (a fetch after sign-in, or a change made in the dashboard picked up on
  * the next reload).
  *
- * Flag keys are the ones created in PostHog; list them in docs/feature-flags.md.
+ * Flag keys are the ones created in PostHog (docs/feature-flags.md).
  */
 export function useFeatureFlag(key: string): boolean {
   const [enabled, setEnabled] = useState(() => featureFlagClient?.isFeatureEnabled(key) === true)

@@ -35,12 +35,6 @@ as the safe, existing behaviour.
 Flags only hide things in the app. Anything the backend must refuse still needs its own check
 there.
 
-## Flags in use
-
-| Key | What it gates | Added |
-| --- | --- | --- |
-| `year-wrap` | The year-end recap, "Your 2026 in ToFi": a banner on Home that opens a full-screen story of the year (`components/home/YearWrapBanner.tsx`, `components/yearWrap/`). Turn it off again after January. | Dec 2026 |
-
 ## How it's wired
 
 - `lib/featureFlags/client.ts` creates the one PostHog client, configured for flags only: no
