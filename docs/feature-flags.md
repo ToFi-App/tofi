@@ -39,7 +39,7 @@ there.
 
 | Key | What it gates | Added |
 | --- | --- | --- |
-| _none yet_ | | |
+| `year-wrap` | The year-end recap, "Your 2026 in ToFi": a banner on Home that opens a full-screen story of the year (`components/home/YearWrapBanner.tsx`, `components/yearWrap/`). Turn it off again after January. | Dec 2026 |
 
 ## How it's wired
 
