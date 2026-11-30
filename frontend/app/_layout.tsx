@@ -22,6 +22,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { usePurgeSessionOnFreshInstall } from '@/hooks/usePurgeSessionOnFreshInstall'
 import { useResetCacheOnUserChange } from '@/hooks/useResetCacheOnUserChange'
+import { useFeatureFlagIdentity } from '@/hooks/useFeatureFlagIdentity'
 import { api, createApiClient } from '@/lib/api/client'
 // Side-effect import: defineTask must run at module scope so the task exists when iOS
 // launches the app headless for a background wake — not just when the UI mounts.
@@ -55,6 +56,9 @@ export default function RootLayout() {
   // The caches outlive any one session — drop them when the signed-in user changes so one
   // user's data can never render for the next.
   useResetCacheOnUserChange(queryClient)
+
+  // Tells the feature-flag service who's signed in, so flags targeted by email resolve for them.
+  useFeatureFlagIdentity()
 
   // The Keychain outlives an uninstall, so a reinstall would otherwise restore the previous
   // session. Nothing may render until this resolves, or the redirect in `app/index.tsx`
