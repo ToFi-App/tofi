@@ -26,8 +26,7 @@ import {
 import type { FeedItem } from '@/lib/transactions/resolveFeed'
 import { haptics } from '@/lib/ui/haptics'
 import { ColorSwatches } from './ColorSwatches'
-import { GroupIcon } from './GroupIcon'
-import { GroupEmojiButton } from './GroupEmojiButton'
+import { GroupEmojiCircle } from './GroupEmojiCircle'
 
 /** How many picker rows to draw before "Show more": a year of feed is thousands of rows. */
 const PICKER_PAGE = 60
@@ -241,8 +240,8 @@ function GroupDetail({ groupId, onClose, onAdd, onChangeColour }: { groupId: str
 }
 
 /**
- * "Colour & icon" from the group's menu: the same swatches and emoji button as the New group sheet,
- * each applied as it's picked, with the group's badge and pill above them so a choice shows where it will be seen.
+ * "Colour & icon" from the group's menu: the same emoji circle and swatches as the New group sheet,
+ * each applied as it's picked, with the group's pill under the circle so a choice shows where it will be seen.
  * One page for both rather than two menu items, which would push Android's menu past the three
  * buttons its alerts can hold.
  */
@@ -270,7 +269,7 @@ function GroupColour({ groupId, onClose, onBack }: { groupId: string; onClose: (
       <View className="gap-5 px-5 pb-8">
         {error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
         <View className="items-center gap-3">
-          <GroupIcon color={group.color} icon={group.icon} size={56} />
+          <GroupEmojiCircle value={group.icon} color={group.color} onChange={(icon) => void save({ icon })} disabled={groups.isSaving} />
           <View className="flex-row items-center gap-0.5 rounded-full px-2.5 py-1" style={{ backgroundColor: hexToRgba(group.color, 0.14) }}>
             <Text className="font-sansMed text-sm" numberOfLines={1} style={{ color: group.color }}>
               Group: {group.name}
@@ -281,10 +280,6 @@ function GroupColour({ groupId, onClose, onBack }: { groupId: string; onClose: (
         <View className="gap-2">
           <Text className="font-sansMed text-sm text-textSecondary">Colour</Text>
           <ColorSwatches value={group.color} onChange={(color) => void save({ color })} disabled={groups.isSaving} />
-        </View>
-        <View className="gap-2">
-          <Text className="font-sansMed text-sm text-textSecondary">Icon</Text>
-          <GroupEmojiButton value={group.icon} color={group.color} onChange={(icon) => void save({ icon })} disabled={groups.isSaving} />
         </View>
       </View>
     </>

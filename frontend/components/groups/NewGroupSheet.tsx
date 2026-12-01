@@ -1,19 +1,21 @@
 import { useEffect, useState } from 'react'
 import { reportError } from '@/lib/observability/log'
-import { Text, View } from 'react-native'
+import { Text, TextInput, View } from 'react-native'
 import { BottomSheet, useSheetScroll } from '@/components/ui/BottomSheet'
 import { SheetHeader } from '@/components/ui/SheetHeader'
-import { TextField } from '@/components/ui/TextField'
 import { Button } from '@/components/ui/Button'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { useTransactionGroups } from '@/hooks/useTransactionGroups'
 import { nextGroupColor } from '@/lib/groups/groups'
 import { ColorSwatches } from './ColorSwatches'
-import { GroupEmojiButton } from './GroupEmojiButton'
+import { GroupEmojiCircle } from './GroupEmojiCircle'
 import { haptics } from '@/lib/ui/haptics'
+import { colors, fontFamily, fontSize } from '@/constants/theme'
 
 /**
- * "New group" from the Calendar's "+" menu: a name, a colour and an emoji. The colour starts on one
+ * "New group" from the Calendar's "+" menu: a name, a colour and an emoji. Laid out like the group
+ * it will become: its name as the sheet's title (a faded "New group" until something is typed), its
+ * emoji in a circle of its colour beneath, and the colours below that. The colour starts on one
  * picked for the user (nextGroupColor) and the emoji on none, so starting a group is still one field
  * and one tap; the swatches and emoji are there for anyone who wants the group to look like itself. On create it hands back the
  * new id, and the caller opens that group's sheet on its empty state, whose one action is adding
@@ -54,26 +56,25 @@ export function NewGroupSheet({ visible, onClose, onCreated }: { visible: boolea
 
   return (
     <BottomSheet visible={visible} onClose={onClose} contentScroll={sheetScroll}>
-      <SheetHeader title="New group" onClose={onClose} />
+      {/* No title in the header: the name below is the title, reading "New group" until it's typed. */}
+      <SheetHeader title="" onClose={onClose} />
       <View className="gap-4 px-5 pb-8">
         {error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
-        <TextField
-          label="Name"
+        <TextInput
           value={name}
           onChangeText={setName}
-          placeholder="e.g. Tahoe ski trip"
-          autoFocus
+          placeholder="New group"
+          placeholderTextColor={colors.textMuted}
+          accessibilityLabel="Group name"
           maxLength={60}
           returnKeyType="done"
           onSubmitEditing={() => void create()}
+          style={{ fontFamily: fontFamily.display, fontSize: fontSize.xl, color: colors.textPrimary, paddingVertical: 4, textAlign: 'center' }}
         />
+        <GroupEmojiCircle value={icon} color={color} onChange={setIcon} />
         <View className="gap-2">
           <Text className="font-sansMed text-sm text-textSecondary">Colour</Text>
           <ColorSwatches value={color} onChange={setColor} />
-        </View>
-        <View className="gap-2">
-          <Text className="font-sansMed text-sm text-textSecondary">Icon</Text>
-          <GroupEmojiButton value={icon} color={color} onChange={setIcon} />
         </View>
         <Button label="Create group" onPress={() => void create()} disabled={!trimmed} loading={groups.isSaving} />
       </View>
