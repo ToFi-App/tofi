@@ -1,11 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native'
-import Animated, { Easing, cancelAnimation, runOnJS, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated'
+import Animated, {
+  Easing,
+  cancelAnimation,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+  type EntryAnimationsValues,
+  type ExitAnimationsValues,
+  type SharedValue,
+} from 'react-native-reanimated'
 import { LinearGradient } from 'expo-linear-gradient'
 import { StatusBar } from 'expo-status-bar'
 import { Ionicons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { hexToRgba, yearWrapColors } from '@/constants/theme'
+import { colors, hexToRgba, yearWrapColors } from '@/constants/theme'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { useYearWrap, type YearWrap } from '@/hooks/useYearWrap'
 import { haptics } from '@/lib/ui/haptics'
@@ -15,6 +25,7 @@ import { CARD_PADDING } from './primitives'
 
 /** How long a card stays before the story moves on by itself. */
 const CARD_MS = 7000
+const TURN = { duration: 550, easing: Easing.bezier(0.2, 0.8, 0.2, 1) }
 
 /**
  * The year-end recap, full screen over everything, as a story: tap the right side for the next
@@ -35,7 +46,7 @@ export function YearWrapStory({ visible, onClose }: { visible: boolean; onClose:
 
 function Story({ onClose }: { onClose: () => void }) {
   const wrap = useYearWrap()
-  if (!wrap) return <View style={{ flex: 1, backgroundColor: yearWrapColors.intro.bg }} />
+  if (!wrap) return <Background background={yearWrapColors.intro.stops} />
   return <YearWrapStoryView wrap={wrap} onClose={onClose} />
 }
 
@@ -45,10 +56,27 @@ export function YearWrapStoryView({ wrap, onClose, startAt = 0 }: { wrap: YearWr
   const insets = useSafeAreaInsets()
   const [index, setIndex] = useState(startAt)
   const [run, setRun] = useState(0)
+  // Which way the last turn went: the next card pushes in from the right going forward, from the
+  // left going back. A shared value, because the outgoing card's exit reads it when it plays, after
+  // the render that removed it.
+  const direction = useSharedValue(1)
+  const hasTurned = useRef(false)
+
+  const turn = useCallback(
+    (to: number, dir: 1 | -1) => {
+      hasTurned.current = true
+      direction.value = dir
+      setIndex(to)
+    },
+    [direction],
+  )
   const restart = useCallback(() => {
+    hasTurned.current = true
+    direction.value = -1
     setIndex(0)
     setRun((r) => r + 1)
-  }, [])
+  }, [direction])
+
   const cards = useMemo(() => buildCards(wrap, isMasked, restart), [wrap, isMasked, restart])
   const count = cards.length
   const card = cards[Math.min(index, count - 1)]
@@ -56,8 +84,15 @@ export function YearWrapStoryView({ wrap, onClose, startAt = 0 }: { wrap: YearWr
   const progress = useSharedValue(0)
   const paused = useRef(false)
 
-  const next = useCallback(() => setIndex((i) => Math.min(count - 1, i + 1)), [count])
-  const previous = useCallback(() => setIndex((i) => Math.max(0, i - 1)), [])
+  const next = useCallback(() => setIndex((i) => {
+    if (i >= count - 1) return i
+    hasTurned.current = true
+    direction.value = 1
+    return i + 1
+  }), [count, direction])
+  const previous = useCallback(() => {
+    if (index > 0) turn(index - 1, -1)
+  }, [index, turn])
 
   const play = useCallback(
     (from: number) => {
@@ -90,28 +125,38 @@ export function YearWrapStoryView({ wrap, onClose, startAt = 0 }: { wrap: YearWr
     play(progress.value)
   }
 
-  if (!card) return <View style={{ flex: 1, backgroundColor: yearWrapColors.intro.bg }} />
+  if (!card) return <Background background={yearWrapColors.intro.stops} />
 
   const isLast = index === count - 1
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor: colors.textPrimary }}>
       <StatusBar style={card.dark ? 'dark' : 'light'} />
-      <Background background={card.background} />
 
-      {/* Taps underneath the card's content, so text never swallows a tap meant to move on. */}
+      {/* Taps sit under the cards, which let them through everywhere but the share card's own
+          buttons, so text never swallows a tap meant to move on. */}
       <View style={[StyleSheet.absoluteFill, { flexDirection: 'row' }]}>
         <Pressable style={{ flex: 3 }} onPress={previous} onLongPress={pause} onPressOut={resume} delayLongPress={220} accessibilityLabel="Previous card" accessibilityRole="button" />
         <Pressable style={{ flex: 7 }} onPress={isLast ? undefined : next} onLongPress={pause} onPressOut={resume} delayLongPress={220} accessibilityLabel="Next card" accessibilityRole="button" />
       </View>
 
-      <View
+      {/* The card: background and content as one layer, so a turn slides them together. The
+          incoming card is mounted after the outgoing one and so lies on top of it. */}
+      <Animated.View
         key={`${card.key}-${run}`}
-        pointerEvents={card.interactive ? 'box-none' : 'none'}
-        style={{ flex: 1, paddingTop: insets.top + 62, paddingBottom: insets.bottom + 24, paddingHorizontal: CARD_PADDING }}
+        entering={hasTurned.current ? cardEnter(direction) : undefined}
+        exiting={cardExit(direction)}
+        pointerEvents="box-none"
+        style={[StyleSheet.absoluteFill, { shadowColor: colors.textPrimary, shadowOpacity: 0.25, shadowRadius: 18, shadowOffset: { width: 0, height: 0 } }]}
       >
-        {card.content}
-      </View>
+        <Background background={card.background} />
+        <View
+          pointerEvents={card.interactive ? 'box-none' : 'none'}
+          style={{ flex: 1, paddingTop: insets.top + 62, paddingBottom: insets.bottom + 24, paddingHorizontal: CARD_PADDING }}
+        >
+          {card.content}
+        </View>
+      </Animated.View>
 
       {card.confetti ? <Confetti key={`confetti-${run}`} /> : null}
 
@@ -133,9 +178,42 @@ export function YearWrapStoryView({ wrap, onClose, startAt = 0 }: { wrap: YearWr
   )
 }
 
+/** The incoming card slides all the way in from the side the story is moving towards. */
+function cardEnter(direction: SharedValue<number>) {
+  return (values: EntryAnimationsValues) => {
+    'worklet'
+    return {
+      initialValues: { transform: [{ translateX: direction.value * values.windowWidth }] },
+      animations: { transform: [{ translateX: withTiming(0, TURN) }] },
+    }
+  }
+}
+
+/** The outgoing card drifts a third of the way off the other side and dims, as a page turns under. */
+function cardExit(direction: SharedValue<number>) {
+  return (values: ExitAnimationsValues) => {
+    'worklet'
+    return {
+      initialValues: { transform: [{ translateX: 0 }], opacity: 1 },
+      animations: {
+        transform: [{ translateX: withTiming(-direction.value * values.windowWidth * 0.3, TURN) }],
+        opacity: withTiming(0.55, TURN),
+      },
+    }
+  }
+}
+
 function Background({ background }: { background: CardSpec['background'] }) {
-  if (typeof background === 'string') return <View style={[StyleSheet.absoluteFill, { backgroundColor: background }]} />
-  return <LinearGradient colors={background as unknown as [string, string, ...string[]]} start={{ x: 0.3, y: 0 }} end={{ x: 0.7, y: 1 }} style={StyleSheet.absoluteFill} />
+  if (typeof background === 'string') return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: background }]} />
+  return (
+    <LinearGradient
+      pointerEvents="none"
+      colors={background as unknown as [string, string, ...string[]]}
+      start={{ x: 0.3, y: 0 }}
+      end={{ x: 0.7, y: 1 }}
+      style={StyleSheet.absoluteFill}
+    />
+  )
 }
 
 function ProgressBar({ state, progress, ink }: { state: 'done' | 'now' | 'todo'; progress: SharedValue<number>; ink: string }) {
