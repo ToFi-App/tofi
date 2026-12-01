@@ -104,6 +104,35 @@ describe('investmentRepository.getHoldings', () => {
 })
 
 describe('investmentRepository.getTransactions', () => {
+  it('fills in fetch stats: counts, investment accounts, and dropped transfer-like rows as shapes', async () => {
+    const base = { account_id: 'acc-1', date: '2026-02-03', name: 'SECRET NAME', price: 1, fees: 0 }
+    const investmentsTransactionsGet = vi.fn().mockResolvedValue({
+      data: {
+        accounts: [{ account_id: 'acc-1', type: 'investment' }, { account_id: 'acc-2', type: 'depository' }],
+        investment_transactions: [
+          { ...base, investment_transaction_id: 'kept', security_id: null, amount: -1000, quantity: 0, type: 'cash', subtype: 'deposit' },
+          { ...base, investment_transaction_id: 'dropped-transfer', security_id: 'sec-mmf', amount: -777, quantity: 777, type: 'transfer', subtype: 'transfer' },
+          // Not transfer-like: dropped but not counted.
+          { ...base, investment_transaction_id: 'dividend', security_id: 'sec-mmf', amount: -3, quantity: 0, type: 'cash', subtype: 'dividend' },
+        ],
+        securities: [{ security_id: 'sec-mmf', type: 'mutual fund', is_cash_equivalent: true }],
+        total_investment_transactions: 3,
+      },
+    })
+    const client = { investmentsTransactionsGet } as unknown as PlaidApi
+    const stats = { fetched: 0, kept: 0, investmentAccounts: 0, droppedTransferLike: [] as unknown[] }
+
+    await investmentRepository.getTransactions(client, 't', '2024-08-08', '2026-08-08', stats as never)
+
+    expect(stats).toEqual({
+      fetched: 3,
+      kept: 1,
+      investmentAccounts: 1,
+      droppedTransferLike: [{ type: 'transfer', subtype: 'transfer', rejectedBy: 'security', securityType: 'mutual fund', sign: 'in' }],
+    })
+    expect(JSON.stringify(stats)).not.toMatch(/777|SECRET|dropped-transfer|acc-1|2026-02-03/)
+  })
+
   // Two shapes seen for real cash moving across the boundary, both filed against Plaid's "U S Dollar"
   // cash security: Schwab's transfer/transfer with zero quantity, and Sandbox's contribution with
   // quantity equal to the amount. Dropping these lost every deposit.
@@ -139,43 +168,6 @@ describe('investmentRepository.getTransactions', () => {
       ['usd-deposit', -1200],
       ['schwab-transfer', -800],
     ])
-  })
-
-  it('records the shape of dropped transfer-like rows, without amounts or ids', async () => {
-    const plaidRow = (over: Record<string, unknown>) => ({
-      investment_transaction_id: 'id', account_id: 'acc', security_id: null, date: '2026-02-03',
-      name: 'Name', amount: -1000, quantity: 0, price: 0, fees: null, type: 'cash', subtype: 'deposit', ...over,
-    })
-    const investmentsTransactionsGet = vi.fn().mockResolvedValue({
-      data: {
-        investment_transactions: [
-          plaidRow({ investment_transaction_id: 'kept' }),
-          // A deposit filed against a cash-equivalent security, with units: dropped by the security check.
-          plaidRow({ investment_transaction_id: 'cash-sec', security_id: 'sec-cash', quantity: 1000, amount: -2500 }),
-          plaidRow({ investment_transaction_id: 'odd-subtype', subtype: 'ach in' }),
-          // An ordinary trade is not a near miss and is not recorded.
-          plaidRow({ investment_transaction_id: 'trade', security_id: 'sec-vti', quantity: 4, type: 'buy', subtype: 'buy', amount: 1000 }),
-        ],
-        securities: [],
-        total_investment_transactions: 4,
-      },
-    })
-    const client = { investmentsTransactionsGet } as unknown as PlaidApi
-    const diagnostics = { fetched: 0, kept: 0, keptShapes: [], nearMisses: [] }
-
-    const transactions = await investmentRepository.getTransactions(client, 't', '2024-08-08', '2026-08-08', diagnostics)
-
-    expect(transactions.map((t) => t.investmentTransactionId)).toEqual(['kept'])
-    expect(diagnostics).toEqual({
-      fetched: 4,
-      kept: 1,
-      keptShapes: [{ subtype: 'deposit', sign: 'in' }],
-      nearMisses: [
-        { type: 'cash', subtype: 'deposit', rejectedBy: 'security', hasSecurity: true, hasQuantity: true, sign: 'in' },
-        { type: 'cash', subtype: 'ach in', rejectedBy: 'subtype', hasSecurity: false, hasQuantity: false, sign: 'in' },
-      ],
-    })
-    expect(JSON.stringify(diagnostics)).not.toMatch(/2500|cash-sec|sec-cash/)
   })
 
   it('keeps cash transfers and drops trades, mapping to camelCase', async () => {

@@ -5,6 +5,7 @@ import { createPlaidClient } from '../lib/plaid/client.js'
 import { transactionRepository } from '../repositories/transactionRepository.js'
 import { isRateLimitError, plaidErrorOf, plaidItemErrorDetail } from '../lib/plaid/errors.js'
 import { preconditionError } from '../trpc/errors.js'
+import { reportPlaidItemError } from '../lib/observability/plaidItemEvents.js'
 
 export interface TransactionSyncItemError {
   itemId: string
@@ -100,6 +101,8 @@ export const transactionSyncService = {
           itemId: item.itemId,
           ...plaidItemErrorDetail(err, 'Sync failed for this account.'),
         })
+        // After the rate-limit branch above on purpose: throttling is not a broken connection.
+        await reportPlaidItemError({ userId, itemId: item.itemId, institutionName: item.institutionName, operation: 'transactions.sync', err })
         // Plaid requires restarting pagination from the cursor it began with when the
         // underlying data mutated mid-pagination; discard this item's partial progress.
         if (plaidErrorOf(err).errorCode === 'TRANSACTIONS_SYNC_MUTATION_DURING_PAGINATION') {

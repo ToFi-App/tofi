@@ -11,11 +11,12 @@ vi.mock('../repositories/investmentRepository.js', () => ({
   investmentRepository: { getTransactions: vi.fn() },
 }))
 
-vi.mock('../lib/observability/droppedInvestmentRowsDiagnostic.js', async (importActual) => ({
-  ...(await importActual<typeof import('../lib/observability/droppedInvestmentRowsDiagnostic.js')>()),
-  reportDroppedInvestmentRows: vi.fn(async () => {}),
+vi.mock('../lib/observability/plaidItemEvents.js', async (importActual) => ({
+  ...(await importActual<typeof import('../lib/observability/plaidItemEvents.js')>()),
+  reportPlaidItemError: vi.fn(async () => {}),
+  reportInvestmentFetchAnomaly: vi.fn(async () => {}),
 }))
-const { reportDroppedInvestmentRows } = await import('../lib/observability/droppedInvestmentRowsDiagnostic.js')
+const events = await import('../lib/observability/plaidItemEvents.js')
 
 const { plaidCredentialRepository } = await import('../repositories/plaidCredentialRepository.js')
 const { plaidItemRepository } = await import('../repositories/plaidItemRepository.js')
@@ -96,25 +97,24 @@ describe('investmentTransactionService.fetch', () => {
     ])
   })
 
-  it('reports a failed Schwab fetch to the diagnostic, and nothing for other institutions', async () => {
-    vi.mocked(reportDroppedInvestmentRows).mockClear()
+  it('reports a failed item as an error, and checks a successful one for anomalies', async () => {
+    vi.mocked(events.reportPlaidItemError).mockClear()
+    vi.mocked(events.reportInvestmentFetchAnomaly).mockClear()
     vi.mocked(plaidItemRepository.listDecryptedTokens).mockResolvedValue([
-      { itemId: 'item-schwab', accessToken: 'tok-s', institutionName: 'Charles Schwab' },
-      { itemId: 'item-chase', accessToken: 'tok-c', institutionName: 'Chase' },
+      { itemId: 'item-a', accessToken: 'tok-a', institutionName: 'Broken Brokerage' },
+      { itemId: 'item-b', accessToken: 'tok-b', institutionName: 'Working Brokerage' },
     ] as never)
-    const consentError = Object.assign(new Error('Request failed with status code 400'), {
-      response: { data: { error_type: 'INVALID_INPUT', error_code: 'ADDITIONAL_CONSENT_REQUIRED' } },
-    })
-    vi.mocked(investmentRepository.getTransactions).mockRejectedValueOnce(consentError).mockRejectedValueOnce(consentError)
+    const err = Object.assign(new Error('Request failed'), { response: { data: { error_type: 'ITEM_ERROR', error_code: 'ADDITIONAL_CONSENT_REQUIRED' } } })
+    vi.mocked(investmentRepository.getTransactions).mockRejectedValueOnce(err).mockResolvedValueOnce([row('itx-b')])
 
     await investmentTransactionService.fetch('user-1', '2024-08-08', '2026-08-08')
 
-    expect(reportDroppedInvestmentRows).toHaveBeenCalledTimes(1)
-    expect(reportDroppedInvestmentRows).toHaveBeenCalledWith(
-      expect.objectContaining({
-        itemId: 'item-schwab',
-        fetchError: { errorCode: 'ADDITIONAL_CONSENT_REQUIRED', errorType: 'INVALID_INPUT' },
-      }),
+    expect(events.reportPlaidItemError).toHaveBeenCalledWith(
+      expect.objectContaining({ itemId: 'item-a', operation: 'investments.transactions', err }),
+    )
+    expect(events.reportInvestmentFetchAnomaly).toHaveBeenCalledTimes(1)
+    expect(events.reportInvestmentFetchAnomaly).toHaveBeenCalledWith(
+      expect.objectContaining({ itemId: 'item-b', window: { startDate: '2024-08-08', endDate: '2026-08-08' } }),
     )
   })
 

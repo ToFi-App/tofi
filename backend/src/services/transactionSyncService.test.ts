@@ -7,6 +7,8 @@ vi.mock('../repositories/plaidCredentialRepository.js', () => ({ plaidCredential
 vi.mock('../repositories/plaidItemRepository.js', () => ({ plaidItemRepository: itemRepoMock }))
 vi.mock('../repositories/transactionRepository.js', () => ({ transactionRepository: transactionRepoMock }))
 vi.mock('../lib/plaid/client.js', () => ({ createPlaidClient: vi.fn(() => ({})) }))
+const eventsMock = { reportPlaidItemError: vi.fn(async () => {}) }
+vi.mock('../lib/observability/plaidItemEvents.js', () => eventsMock)
 
 function page(overrides: Partial<{ added: unknown[]; modified: unknown[]; removed: unknown[]; next_cursor: string; has_more: boolean }>) {
   return { added: [], modified: [], removed: [], next_cursor: 'cursor-next', has_more: false, ...overrides }
@@ -51,6 +53,38 @@ describe('transactionSyncService', () => {
         errorCode: 'ITEM_LOGIN_REQUIRED',
       },
     ])
+  })
+
+  it('reports a broken item to observability, and only that item', async () => {
+    credRepoMock.getDecrypted.mockResolvedValue({ clientId: 'c', secret: 's', environment: 'sandbox' })
+    itemRepoMock.listDecryptedTokens.mockResolvedValue([
+      { itemId: 'item-good', accessToken: 'a1', institutionName: 'Chase' },
+      { itemId: 'item-bad', accessToken: 'a2', institutionName: 'Broken Bank' },
+    ])
+    const err = Object.assign(new Error('Request failed'), { response: { data: { error_type: 'ITEM_ERROR', error_code: 'ITEM_LOGIN_REQUIRED' } } })
+    transactionRepoMock.sync.mockImplementation(async (_c: unknown, token: string) => {
+      if (token === 'a2') throw err
+      return page({})
+    })
+    const { transactionSyncService } = await import('./transactionSyncService.js')
+    await transactionSyncService.sync('user-1', {})
+
+    expect(eventsMock.reportPlaidItemError).toHaveBeenCalledTimes(1)
+    expect(eventsMock.reportPlaidItemError).toHaveBeenCalledWith({
+      userId: 'user-1', itemId: 'item-bad', institutionName: 'Broken Bank', operation: 'transactions.sync', err,
+    })
+  })
+
+  it('does not report throttling as a broken item', async () => {
+    credRepoMock.getDecrypted.mockResolvedValue({ clientId: 'c', secret: 's', environment: 'sandbox' })
+    itemRepoMock.listDecryptedTokens.mockResolvedValue([{ itemId: 'item-1', accessToken: 'a1', institutionName: 'Chase' }])
+    transactionRepoMock.sync.mockRejectedValueOnce(
+      Object.assign(new Error('too many requests'), { response: { data: { error_type: 'RATE_LIMIT_EXCEEDED', error_code: 'TRANSACTIONS_LIMIT' } } }),
+    )
+    const { transactionSyncService } = await import('./transactionSyncService.js')
+    await transactionSyncService.sync('user-1', {})
+
+    expect(eventsMock.reportPlaidItemError).not.toHaveBeenCalled()
   })
 
   it('returns empty results with no errors when there are no linked items', async () => {

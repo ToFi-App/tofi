@@ -7,6 +7,7 @@ import { plaidItemErrorDetail } from '../lib/plaid/errors.js'
 import { accountRepository } from '../repositories/accountRepository.js'
 import { preconditionError } from '../trpc/errors.js'
 import { resolveInstitutionLogo } from '../lib/plaid/fallbackLogos.js'
+import { reportPlaidItemError } from '../lib/observability/plaidItemEvents.js'
 
 export const accountsRouter = router({
   list: protectedProcedure.query(async ({ ctx }) => {
@@ -53,6 +54,7 @@ export const accountsRouter = router({
           }))
           return { itemAccounts, itemError: null }
         } catch (err) {
+          await reportPlaidItemError({ userId: ctx.userId, itemId: item.itemId, institutionName: item.institutionName, operation: 'accounts.list', err })
           return {
             itemAccounts: [],
             itemError: {

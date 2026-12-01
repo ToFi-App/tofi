@@ -1,14 +1,14 @@
 import { plaidCredentialRepository } from '../repositories/plaidCredentialRepository.js'
 import { plaidItemRepository } from '../repositories/plaidItemRepository.js'
 import { createPlaidClient } from '../lib/plaid/client.js'
-import { plaidErrorOf, plaidItemErrorDetail } from '../lib/plaid/errors.js'
-import {
-  investmentRepository,
-  type InvestmentFetchDiagnostics,
-  type InvestmentTransaction,
-} from '../repositories/investmentRepository.js'
-import { isDiagnosedInstitution, reportDroppedInvestmentRows } from '../lib/observability/droppedInvestmentRowsDiagnostic.js'
+import { plaidItemErrorDetail } from '../lib/plaid/errors.js'
+import { investmentRepository, type InvestmentTransaction } from '../repositories/investmentRepository.js'
 import { preconditionError } from '../trpc/errors.js'
+import {
+  emptyInvestmentFetchStats,
+  reportInvestmentFetchAnomaly,
+  reportPlaidItemError,
+} from '../lib/observability/plaidItemEvents.js'
 
 export interface InvestmentTransactionItemError {
   itemId: string
@@ -35,22 +35,12 @@ export const investmentTransactionService = {
     const itemErrors: InvestmentTransactionItemError[] = []
 
     for (const item of items) {
-      // TEMPORARY: see droppedInvestmentRowsDiagnostic. Schwab items only.
-      const diagnostics: InvestmentFetchDiagnostics | undefined = isDiagnosedInstitution(item.institutionName)
-        ? { fetched: 0, kept: 0, keptShapes: [], nearMisses: [] }
-        : undefined
+      const ctx = { userId, itemId: item.itemId, institutionName: item.institutionName }
       try {
-        byItem[item.itemId] = await investmentRepository.getTransactions(
-          client,
-          item.accessToken,
-          startDate,
-          endDate,
-          diagnostics,
-        )
-        // Awaited because the serverless invocation can freeze once the response is sent.
-        if (diagnostics) {
-          await reportDroppedInvestmentRows({ userId, itemId: item.itemId, institutionName: item.institutionName, diagnostics })
-        }
+        const stats = emptyInvestmentFetchStats()
+        byItem[item.itemId] = await investmentRepository.getTransactions(client, item.accessToken, startDate, endDate, stats)
+        // Sends only when the result looks wrong (see plaidItemEvents).
+        await reportInvestmentFetchAnomaly({ ...ctx, stats, window: { startDate, endDate } })
       } catch (err) {
         // Institutions without the investments product (PRODUCTS_NOT_SUPPORTED) and items
         // linked before optional_products was added (ADDITIONAL_CONSENT_REQUIRED) both land
@@ -60,18 +50,7 @@ export const investmentTransactionService = {
           itemId: item.itemId,
           ...plaidItemErrorDetail(err, 'Could not load investment activity.'),
         })
-        // A failed fetch is the likeliest way a Schwab leg never arrives, so it is logged too —
-        // otherwise it reads the same as the user never opening the app.
-        if (diagnostics) {
-          const { errorCode, errorType } = plaidErrorOf(err)
-          await reportDroppedInvestmentRows({
-            userId,
-            itemId: item.itemId,
-            institutionName: item.institutionName,
-            diagnostics,
-            fetchError: { errorCode: errorCode ?? null, errorType: errorType ?? null },
-          })
-        }
+        await reportPlaidItemError({ ...ctx, operation: 'investments.transactions', err })
       }
     }
 
