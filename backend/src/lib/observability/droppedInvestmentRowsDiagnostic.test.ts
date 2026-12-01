@@ -36,6 +36,27 @@ describe('reportDroppedInvestmentRows', () => {
     })
   })
 
+  it('records a failed fetch by Plaid error code', async () => {
+    await reportDroppedInvestmentRows({
+      userId: 'u1',
+      itemId: 'item-1',
+      institutionName: 'Charles Schwab',
+      diagnostics: { fetched: 0, kept: 0, keptShapes: [], nearMisses: [] },
+      fetchError: { errorCode: 'ADDITIONAL_CONSENT_REQUIRED', errorType: 'ITEM_ERROR' },
+    })
+    const [event] = vi.mocked(sendToAxiom).mock.calls[0][0] as Array<Record<string, unknown>>
+    expect(event).toMatchObject({ fetchErrorCode: 'ADDITIONAL_CONSENT_REQUIRED', fetchErrorType: 'ITEM_ERROR', fetched: 0 })
+  })
+
+  it('marks a successful fetch with a null error code', async () => {
+    await reportDroppedInvestmentRows({
+      userId: 'u1', itemId: 'item-1', institutionName: 'Schwab',
+      diagnostics: { fetched: 3, kept: 3, keptShapes: [], nearMisses: [] },
+    })
+    const [event] = vi.mocked(sendToAxiom).mock.calls[0][0] as Array<Record<string, unknown>>
+    expect(event).toMatchObject({ fetchErrorCode: null, fetchErrorType: null })
+  })
+
   it('never throws', async () => {
     vi.mocked(sendToAxiom).mockRejectedValueOnce(new Error('axiom down'))
     await expect(
