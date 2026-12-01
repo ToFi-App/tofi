@@ -161,16 +161,51 @@ const CASH_TRANSFER_SUBTYPES = new Set(['contribution', 'deposit', 'withdrawal',
  */
 const CASH_TRANSFER_TYPES = new Set(['cash', 'transfer'])
 
-function isCashTransfer(txn: {
+type CashTransferCandidate = {
   type: string
   subtype: string
   security_id?: string | null
   quantity?: number
-}): boolean {
-  if (txn.security_id) return false
-  if (txn.quantity) return false
-  if (!CASH_TRANSFER_TYPES.has(txn.type.toLowerCase())) return false
-  return CASH_TRANSFER_SUBTYPES.has(txn.subtype.toLowerCase())
+}
+
+/** Which check rejects a row as a cash transfer, or null when it is one. Order matches the checks. */
+export type CashTransferRejection = 'security' | 'quantity' | 'type' | 'subtype'
+
+function cashTransferRejection(txn: CashTransferCandidate): CashTransferRejection | null {
+  if (txn.security_id) return 'security'
+  if (txn.quantity) return 'quantity'
+  if (!CASH_TRANSFER_TYPES.has(txn.type.toLowerCase())) return 'type'
+  if (!CASH_TRANSFER_SUBTYPES.has(txn.subtype.toLowerCase())) return 'subtype'
+  return null
+}
+
+function isCashTransfer(txn: CashTransferCandidate): boolean {
+  return cashTransferRejection(txn) === null
+}
+
+/**
+ * TEMPORARY — see droppedInvestmentRowsDiagnostic. What getTransactions saw and threw away, as
+ * shapes only: no amounts, names, dates or ids.
+ */
+export interface InvestmentFetchDiagnostics {
+  fetched: number
+  kept: number
+  /** Kept rows as subtype + sign — a deposit arriving as 'out' would never pair. */
+  keptShapes: Array<{ subtype: string; sign: 'in' | 'out' | 'zero' }>
+  /** Dropped rows that look like they could be a transfer: a cash/transfer type or subtype. */
+  nearMisses: Array<{
+    type: string
+    subtype: string
+    rejectedBy: CashTransferRejection
+    hasSecurity: boolean
+    hasQuantity: boolean
+    sign: 'in' | 'out' | 'zero'
+  }>
+}
+
+/** A dropped row worth reporting: anything but an ordinary trade or fee. */
+function isNearMiss(txn: CashTransferCandidate): boolean {
+  return CASH_TRANSFER_TYPES.has(txn.type.toLowerCase()) || CASH_TRANSFER_SUBTYPES.has(txn.subtype.toLowerCase())
 }
 
 /**
@@ -285,6 +320,7 @@ export const investmentRepository = {
     accessToken: string,
     startDate: string,
     endDate: string,
+    diagnostics?: InvestmentFetchDiagnostics,
   ): Promise<InvestmentTransaction[]> {
     const collected: InvestmentTransaction[] = []
     // Paging offset counts rows Plaid RETURNED, not rows that survived the filter. Using the
@@ -304,7 +340,22 @@ export const investmentRepository = {
       const rows = response.data.investment_transactions
       fetchedCount += rows.length
       for (const txn of rows) {
-        if (!isCashTransfer(txn)) continue
+        const rejectedBy = cashTransferRejection(txn)
+        if (rejectedBy) {
+          if (diagnostics && isNearMiss(txn)) {
+            diagnostics.nearMisses.push({
+              type: txn.type,
+              subtype: txn.subtype,
+              rejectedBy,
+              hasSecurity: Boolean(txn.security_id),
+              hasQuantity: Boolean(txn.quantity),
+              // Plaid convention: positive is cash leaving the account.
+              sign: txn.amount > 0 ? 'out' : txn.amount < 0 ? 'in' : 'zero',
+            })
+          }
+          continue
+        }
+        diagnostics?.keptShapes.push({ subtype: txn.subtype, sign: txn.amount > 0 ? 'out' : txn.amount < 0 ? 'in' : 'zero' })
         collected.push({
           investmentTransactionId: txn.investment_transaction_id,
           accountId: txn.account_id,
@@ -321,6 +372,10 @@ export const investmentRepository = {
       if (fetchedCount >= response.data.total_investment_transactions) break
     }
 
+    if (diagnostics) {
+      diagnostics.fetched = fetchedCount
+      diagnostics.kept = collected.length
+    }
     return collected
   },
 }

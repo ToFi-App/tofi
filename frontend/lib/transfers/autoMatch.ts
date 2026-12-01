@@ -291,7 +291,7 @@ export function detectTransfers(input: AutoMatchInput): AutoMatchResult {
     const withIncomeTagged = canOverruleIncomeTag
       ? [...bucket, ...(incomeTaggedInflowsByAmount.get(centsKey(item)) ?? [])]
       : bucket
-    return withIncomeTagged.filter((candidate) => {
+    const admissible = withIncomeTagged.filter((candidate) => {
       if (requireInvestmentCounterpart) {
         // isBrokerageCashAccount, not isInvestmentAccount: a cash management account is Plaid
         // `depository` / `cash management`, and it is where a bank transfer tagged
@@ -303,6 +303,30 @@ export function detectTransfers(input: AutoMatchInput): AutoMatchResult {
       const outflow = item.amount > 0 ? item : candidate
       const inflow = item.amount > 0 ? candidate : item
       return !consumed.has(candidate.id) && pairAllowed(outflow, inflow, restrict)
+    })
+    return withoutMirroredInvestmentRows(admissible)
+  }
+
+  /**
+   * Some brokerages (Schwab) report one deposit through BOTH endpoints: a /transactions/sync row
+   * on the investment account and an /investments row for the same cash movement. They are one
+   * leg, not two candidates — counted as two, the mutual-uniqueness check below saw an ambiguous
+   * pair and downgraded every such transfer to a suggestion.
+   *
+   * Keep the 'plaid' copy (it carries the PFC and is what the user sees as the transaction) and
+   * drop an 'investment' row that mirrors it: same account, same amount (already guaranteed by the
+   * shared cents bucket), within a day. Two genuinely separate equal deposits on the same day are
+   * still two plaid rows, so they stay ambiguous — the safe direction.
+   */
+  function withoutMirroredInvestmentRows(candidates: FeedItem[]): FeedItem[] {
+    return candidates.filter((candidate) => {
+      if (candidate.source !== 'investment') return true
+      return !candidates.some(
+        (other) =>
+          other.source === 'plaid' &&
+          other.accountId === candidate.accountId &&
+          daysBetween(other.postedDate, candidate.postedDate) <= 1,
+      )
     })
   }
 
