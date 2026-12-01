@@ -1,11 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native'
-import Animated, { Easing, FadeInDown, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated'
+import Animated, { Easing, FadeInDown, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated'
 import { MASKED_AMOUNT } from '@/lib/format/money'
 
 /**
  * The pieces every recap card is built from. Cards mount fresh each time they're shown (the story
  * keys them), so each entrance and count-up replays when a card comes round again.
+ *
+ * Motion follows the phone's Reduce Motion setting: Reanimated's entrances and timings skip to
+ * their end on their own, and the JS-driven count-up below lands on its number at once.
  */
 
 const TABULAR = { fontVariant: ['tabular-nums' as const] }
@@ -31,6 +34,21 @@ export function shortDate(dateKey: string): string {
   return `${MONTHS_SHORT[m - 1]} ${d}`
 }
 
+/**
+ * Every card's frame: a label at the top, its content centred in the space between, and at most
+ * one short note at the bottom. One layout for all of them is most of what makes the story feel
+ * designed rather than assembled.
+ */
+export function CardFrame({ label, note, children, ink, center = false }: { label: string; note?: string; children: ReactNode; ink: string; center?: boolean }) {
+  return (
+    <View style={{ flex: 1 }}>
+      <Kicker color={ink} style={center ? { textAlign: 'center' } : undefined}>{label}</Kicker>
+      <View style={{ flex: 1, justifyContent: 'center' }}>{children}</View>
+      {note ? <Fine color={ink} style={center ? { textAlign: 'center' } : undefined}>{note}</Fine> : null}
+    </View>
+  )
+}
+
 /** Fades and lifts its children in, `step` beats after the card appears. */
 export function Rise({ step = 0, children, style }: { step?: number; children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
@@ -40,24 +58,40 @@ export function Rise({ step = 0, children, style }: { step?: number; children: R
   )
 }
 
-export function Kicker({ children, color }: { children: ReactNode; color: string }) {
+export function Kicker({ children, color, style }: { children: ReactNode; color: string; style?: StyleProp<TextStyle> }) {
   return (
-    <Text className="font-display" style={{ color, opacity: 0.75, fontSize: 13, letterSpacing: 1.5, textTransform: 'uppercase' }}>
+    <Text className="font-display" style={[{ color, opacity: 0.7, fontSize: 12, letterSpacing: 1.7, textTransform: 'uppercase' }, style]}>
       {children}
     </Text>
   )
 }
 
-export function Headline({ children, color, size = 34, style }: { children: ReactNode; color: string; size?: number; style?: StyleProp<TextStyle> }) {
+/**
+ * A headline that arrives a word at a time. Lines are given explicitly with "\n" — React Native
+ * can't balance a wrap the way CSS can, so each headline is written to break where it reads best —
+ * and a line that's still too long for a narrow phone wraps on its own.
+ */
+export function Headline({ text, color, size = 34, center = false, style }: { text: string; color: string; size?: number; center?: boolean; style?: StyleProp<ViewStyle> }) {
+  let word = 0
   return (
-    <Text className="font-display" style={[{ color, fontSize: size, lineHeight: size * 1.08, letterSpacing: -size * 0.03 }, style]}>
-      {children}
-    </Text>
+    <View style={style}>
+      {text.split('\n').map((line, l) => (
+        <View key={l} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: center ? 'center' : 'flex-start' }}>
+          {line.split(' ').map((w, i, words) => (
+            <Animated.View key={i} entering={FadeInDown.delay(120 + word++ * 70).duration(450)}>
+              <Text className="font-display" style={{ color, fontSize: size, lineHeight: size * 1.1, letterSpacing: -size * 0.03, marginRight: i < words.length - 1 ? size * 0.24 : 0 }}>
+                {w}
+              </Text>
+            </Animated.View>
+          ))}
+        </View>
+      ))}
+    </View>
   )
 }
 
 export function Body({ children, color, style }: { children: ReactNode; color: string; style?: StyleProp<TextStyle> }) {
-  return <Text className="font-sans" style={[{ color, fontSize: 16, lineHeight: 23, opacity: 0.88 }, style]}>{children}</Text>
+  return <Text className="font-sans" style={[{ color, fontSize: 16, lineHeight: 23, opacity: 0.85 }, style]}>{children}</Text>
 }
 
 export function Strong({ children }: { children: ReactNode }) {
@@ -65,7 +99,12 @@ export function Strong({ children }: { children: ReactNode }) {
 }
 
 export function Fine({ children, color, style }: { children: ReactNode; color: string; style?: StyleProp<TextStyle> }) {
-  return <Text className="font-sans" style={[{ color, fontSize: 12, lineHeight: 17, opacity: 0.65 }, style]}>{children}</Text>
+  return <Text className="font-sans" style={[{ color, fontSize: 12, lineHeight: 17, opacity: 0.6 }, style]}>{children}</Text>
+}
+
+/** A thin rule in the card's ink, between a card's headline number and its details. */
+export function Rule({ color, style }: { color: string; style?: StyleProp<ViewStyle> }) {
+  return <View style={[{ borderTopWidth: 1.5, borderColor: color, opacity: 0.18, marginVertical: 20 }, style]} />
 }
 
 /**
@@ -89,8 +128,13 @@ export function CountUp({
   size?: number
   style?: StyleProp<TextStyle>
 }) {
-  const [shown, setShown] = useState(0)
+  const reduceMotion = useReducedMotion()
+  const [shown, setShown] = useState(reduceMotion ? value : 0)
   useEffect(() => {
+    if (reduceMotion) {
+      setShown(value)
+      return
+    }
     let frame = 0
     let start = 0
     const timer = setTimeout(() => {
@@ -106,7 +150,7 @@ export function CountUp({
       clearTimeout(timer)
       cancelAnimationFrame(frame)
     }
-  }, [value, delay, duration])
+  }, [value, delay, duration, reduceMotion])
   return (
     <Text
       className="font-display"
@@ -131,14 +175,4 @@ export function GrowBar({ fraction, color, track, height = 12, delay = 600 }: { 
       <Animated.View style={[{ height: '100%', borderRadius: height / 2, backgroundColor: color }, style]} />
     </View>
   )
-}
-
-/** A vertical bar that grows up to `fraction` of its column's height. */
-export function GrowColumn({ fraction, style, delay }: { fraction: number; style: StyleProp<ViewStyle>; delay: number }) {
-  const height = useSharedValue(0)
-  useEffect(() => {
-    height.value = withDelay(delay, withTiming(Math.max(0, Math.min(1, fraction)), { duration: 900, easing: Easing.out(Easing.cubic) }))
-  }, [fraction, delay, height])
-  const animated = useAnimatedStyle(() => ({ height: `${height.value * 100}%` }))
-  return <Animated.View style={[{ width: '100%' }, style, animated]} />
 }
