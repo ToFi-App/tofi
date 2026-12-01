@@ -171,16 +171,44 @@ type CashTransferCandidate = {
 /** Which check rejects a row as a cash transfer, or null when it is one. Order matches the checks. */
 export type CashTransferRejection = 'security' | 'quantity' | 'type' | 'subtype'
 
-function cashTransferRejection(txn: CashTransferCandidate): CashTransferRejection | null {
-  if (txn.security_id) return 'security'
-  if (txn.quantity) return 'quantity'
+/** The fields of a Plaid security this filter reads. */
+type SecurityLike = { is_cash_equivalent?: boolean | null; type?: string | null }
+
+/**
+ * Whether a security is Plaid's cash itself (the "U S Dollar" security, `type: 'cash'`) rather
+ * than an asset.
+ *
+ * Plaid files cash movements against it. Schwab reports every external transfer that way
+ * (`transfer/transfer` against the cash security, zero quantity), and in Sandbox every cash
+ * contribution carries it with a quantity equal to its amount (-1200 units at price 1). The
+ * security/quantity checks below dropped all of them — for a real Schwab item, 0 of 204 rows
+ * kept, its 7 transfers among the dropped. Those are still household money crossing the boundary;
+ * what the checks exist to keep out is a SHARE transfer or a corporate action, which names a real
+ * security.
+ *
+ * `type === 'cash'` only, deliberately NOT `is_cash_equivalent`. Money market and sweep funds are
+ * flagged cash-equivalent too, and an institution that records an internal sweep as a `transfer`
+ * against its sweep fund would pass this filter and read as money leaving the account. The real
+ * Schwab data needs only the cash security; widen this if a log shows a sweep fund on a genuine
+ * external transfer.
+ */
+function isCashSecurity(security: SecurityLike | undefined): boolean {
+  return security?.type === 'cash'
+}
+
+function cashTransferRejection(txn: CashTransferCandidate, securityById?: Map<string, SecurityLike>): CashTransferRejection | null {
+  // A cash security's units are dollars, so neither its id nor its quantity marks portfolio
+  // activity. Unknown ids (not in the response's securities) stay rejected: the safe direction.
+  const cashMovement = txn.security_id ? isCashSecurity(securityById?.get(txn.security_id)) : false
+  if (txn.security_id && !cashMovement) return 'security'
+  if (txn.quantity && !cashMovement) return 'quantity'
   if (!CASH_TRANSFER_TYPES.has(txn.type.toLowerCase())) return 'type'
   if (!CASH_TRANSFER_SUBTYPES.has(txn.subtype.toLowerCase())) return 'subtype'
   return null
 }
 
-function isCashTransfer(txn: CashTransferCandidate): boolean {
-  return cashTransferRejection(txn) === null
+function isCashTransfer(txn: CashTransferCandidate, securityById?: Map<string, SecurityLike>): boolean {
+  return cashTransferRejection(txn, securityById) === null
 }
 
 /**
@@ -283,6 +311,7 @@ export const investmentRepository = {
       const response = await client.investmentsTransactionsGet(request)
 
       const rows = response.data.investment_transactions
+      const activitySecurityById = new Map<string, SecurityLike>(response.data.securities.map((s) => [s.security_id, s]))
       for (const txn of rows) {
         transactions.push({
           investmentTransactionId: txn.investment_transaction_id,
@@ -293,7 +322,7 @@ export const investmentRepository = {
           quantity: txn.quantity,
           amount: txn.amount,
           price: txn.price,
-          isCashTransfer: isCashTransfer(txn),
+          isCashTransfer: isCashTransfer(txn, activitySecurityById),
         })
       }
       for (const security of response.data.securities) {
@@ -338,9 +367,10 @@ export const investmentRepository = {
       const response = await client.investmentsTransactionsGet(request)
 
       const rows = response.data.investment_transactions
+      const securityById = new Map<string, SecurityLike>(response.data.securities.map((s) => [s.security_id, s]))
       fetchedCount += rows.length
       for (const txn of rows) {
-        const rejectedBy = cashTransferRejection(txn)
+        const rejectedBy = cashTransferRejection(txn, securityById)
         if (rejectedBy) {
           if (diagnostics && isNearMiss(txn)) {
             diagnostics.nearMisses.push({

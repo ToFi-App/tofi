@@ -198,6 +198,10 @@ export function setInvestmentBackfilledThrough(itemId: string, date: string): vo
   storage.set(investmentBackfilledThroughKey(itemId), date)
 }
 
+export function clearInvestmentBackfilledThrough(itemId: string): void {
+  storage.delete(investmentBackfilledThroughKey(itemId))
+}
+
 /**
  * Consecutive failed investment-transaction fetches for this item since its last success.
  * Feeds `selectFetchWindow` (lib/investments/window.ts), which stops demanding a full 24-month

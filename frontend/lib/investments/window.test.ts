@@ -167,10 +167,50 @@ describe('isWindowSufficient', () => {
 describe('resolveItemOutcome', () => {
   const today = new Date('2026-08-08T12:00:00Z')
 
+  // Plaid can answer an investments request successfully before the item's history has been
+  // fetched (async history after Link). Treating that empty success as a backfill narrowed every
+  // later request to 30 days, so the history that landed afterwards was never asked for.
+  it('an empty success on an empty item does not count as backfilled: clears the marker, counts an attempt', () => {
+    const fetchRange = { startDate: '2024-08-08', endDate: '2026-08-08' }
+    const outcome = resolveItemOutcome({ failed: false, backfilledThrough: undefined, failedAttempts: 0, fetchRange, returnedRows: 0, cachedRows: 0 })
+    expect(outcome).toEqual({ cacheRows: true, advanceMarker: false, clearMarker: true, nextFailedAttempts: 1 })
+  })
+
+  it('re-arms the full window for an item an earlier empty success already stamped', () => {
+    const stamped = { backfilledThrough: '2026-08-01', failedAttempts: 0 }
+    const narrow = selectFetchWindow([stamped], today)!
+    expect(narrow.startDate).toBe('2026-07-09') // the 30-day overlap it was stuck on
+
+    const outcome = resolveItemOutcome({ failed: false, ...stamped, fetchRange: narrow, returnedRows: 0, cachedRows: 0 })
+    expect(outcome.clearMarker).toBe(true)
+    // With the marker gone and one attempt counted, the next pass asks for 24 months again.
+    expect(selectFetchWindow([{ backfilledThrough: undefined, failedAttempts: outcome.nextFailedAttempts }], today)).toEqual({
+      startDate: '2024-08-08',
+      endDate: '2026-08-08',
+    })
+  })
+
+  it('stops widening the window after repeated empty successes, like repeated failures', () => {
+    let state = { backfilledThrough: undefined as string | undefined, failedAttempts: 0 }
+    for (let i = 0; i < MAX_FAILED_ATTEMPTS_BEFORE_NARROWING; i++) {
+      const fetchRange = selectFetchWindow([state], today)!
+      const outcome = resolveItemOutcome({ failed: false, ...state, fetchRange, returnedRows: 0, cachedRows: 0 })
+      state = { backfilledThrough: undefined, failedAttempts: outcome.nextFailedAttempts }
+    }
+    expect(selectFetchWindow([state], today)).toEqual({ startDate: '2026-07-09', endDate: '2026-08-08' })
+  })
+
+  it('a quiet month on an item that already has history is a normal success', () => {
+    const item = { backfilledThrough: '2026-08-01', failedAttempts: 0 }
+    const fetchRange = selectFetchWindow([item], today)!
+    const outcome = resolveItemOutcome({ failed: false, ...item, fetchRange, returnedRows: 0, cachedRows: 40 })
+    expect(outcome).toEqual({ cacheRows: true, advanceMarker: true, clearMarker: false, nextFailedAttempts: 0 })
+  })
+
   it('a failed item never caches, never advances, and its failure count increments', () => {
     const fetchRange = { startDate: '2024-08-08', endDate: '2026-08-08' }
-    const outcome = resolveItemOutcome({ failed: true, backfilledThrough: undefined, failedAttempts: 1, fetchRange })
-    expect(outcome).toEqual({ cacheRows: false, advanceMarker: false, nextFailedAttempts: 2 })
+    const outcome = resolveItemOutcome({ failed: true, backfilledThrough: undefined, failedAttempts: 1, fetchRange, returnedRows: 0, cachedRows: 0 })
+    expect(outcome).toEqual({ cacheRows: false, advanceMarker: false, clearMarker: false, nextFailedAttempts: 2 })
   })
 
   it('a narrowed success caches rows, does not advance the marker, but resets the failure count', () => {
@@ -183,8 +223,10 @@ describe('resolveItemOutcome', () => {
       backfilledThrough: failingItem.backfilledThrough,
       failedAttempts: failingItem.failedAttempts,
       fetchRange: narrowedRange,
+      returnedRows: 3,
+      cachedRows: 0,
     })
-    expect(outcome).toEqual({ cacheRows: true, advanceMarker: false, nextFailedAttempts: 0 })
+    expect(outcome).toEqual({ cacheRows: true, advanceMarker: false, clearMarker: false, nextFailedAttempts: 0 })
   })
 
   it('a sufficient success caches rows and advances the marker', () => {
@@ -197,8 +239,10 @@ describe('resolveItemOutcome', () => {
       backfilledThrough: item.backfilledThrough,
       failedAttempts: item.failedAttempts,
       fetchRange: fullRange,
+      returnedRows: 3,
+      cachedRows: 0,
     })
-    expect(outcome).toEqual({ cacheRows: true, advanceMarker: true, nextFailedAttempts: 0 })
+    expect(outcome).toEqual({ cacheRows: true, advanceMarker: true, clearMarker: false, nextFailedAttempts: 0 })
   })
 
   it('a routine overlap success caches rows and advances the marker', () => {
@@ -211,8 +255,10 @@ describe('resolveItemOutcome', () => {
       backfilledThrough: item.backfilledThrough,
       failedAttempts: item.failedAttempts,
       fetchRange: overlapRange,
+      returnedRows: 3,
+      cachedRows: 0,
     })
-    expect(outcome).toEqual({ cacheRows: true, advanceMarker: true, nextFailedAttempts: 0 })
+    expect(outcome).toEqual({ cacheRows: true, advanceMarker: true, clearMarker: false, nextFailedAttempts: 0 })
   })
 
   // Regression guard for the truncation bug, pinned against the real production decision
@@ -231,7 +277,7 @@ describe('resolveItemOutcome', () => {
 
     for (let i = 0; i < MAX_FAILED_ATTEMPTS_BEFORE_NARROWING; i++) {
       const fetchRange = selectFetchWindow([{ backfilledThrough, failedAttempts }], today)!
-      const outcome = resolveItemOutcome({ failed: true, backfilledThrough, failedAttempts, fetchRange })
+      const outcome = resolveItemOutcome({ failed: true, backfilledThrough, failedAttempts, fetchRange, returnedRows: 0, cachedRows: 0 })
       expect(outcome.advanceMarker).toBe(false)
       failedAttempts = outcome.nextFailedAttempts
       // backfilledThrough only ever changes via advanceMarker, which never fires on failure.
@@ -241,8 +287,8 @@ describe('resolveItemOutcome', () => {
     const narrowedRange = selectFetchWindow([{ backfilledThrough, failedAttempts }], today)!
     expect(narrowedRange).toEqual({ startDate: '2026-07-09', endDate: '2026-08-08' })
 
-    const successOutcome = resolveItemOutcome({ failed: false, backfilledThrough, failedAttempts, fetchRange: narrowedRange })
-    expect(successOutcome).toEqual({ cacheRows: true, advanceMarker: false, nextFailedAttempts: 0 })
+    const successOutcome = resolveItemOutcome({ failed: false, backfilledThrough, failedAttempts, fetchRange: narrowedRange, returnedRows: 3, cachedRows: 0 })
+    expect(successOutcome).toEqual({ cacheRows: true, advanceMarker: false, clearMarker: false, nextFailedAttempts: 0 })
     if (successOutcome.advanceMarker) backfilledThrough = narrowedRange.endDate
     failedAttempts = successOutcome.nextFailedAttempts
 
