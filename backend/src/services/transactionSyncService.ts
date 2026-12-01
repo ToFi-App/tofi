@@ -5,6 +5,7 @@ import { createPlaidClient } from '../lib/plaid/client.js'
 import { transactionRepository } from '../repositories/transactionRepository.js'
 import { isRateLimitError, plaidErrorOf, plaidItemErrorDetail } from '../lib/plaid/errors.js'
 import { preconditionError } from '../trpc/errors.js'
+import { createSyncShapeCollector, isSyncDiagnosedInstitution } from '../lib/observability/syncTransferDiagnostic.js'
 
 export interface TransactionSyncItemError {
   itemId: string
@@ -62,12 +63,17 @@ export const transactionSyncService = {
     for (const item of items) {
       const originalCursor = cursors[item.itemId] ?? ''
       let cursor = originalCursor
+      // TEMPORARY: see syncTransferDiagnostic. Schwab and Chase items only.
+      const shapes = isSyncDiagnosedInstitution(item.institutionName) ? createSyncShapeCollector() : null
+      const report = (fetchError?: { errorCode: string | null; errorType: string | null }) =>
+        shapes?.report({ userId, itemId: item.itemId, institutionName: item.institutionName, initialSync: !originalCursor, fetchError })
       try {
         // Drain this item page by page. The cursor is recorded after every successful page, so
         // an error partway through leaves a valid resume point (the client's merge is idempotent
         // by transaction_id, so re-fetching a page is harmless).
         for (let page = 1; ; page++) {
           const data = await transactionRepository.sync(client, item.accessToken, cursor)
+          shapes?.addPage(data)
           added.push(...data.added)
           modified.push(...data.modified)
           removed.push(...data.removed)
@@ -82,7 +88,11 @@ export const transactionSyncService = {
             break
           }
         }
+        // Awaited because the serverless invocation can freeze once the response is sent.
+        await report()
       } catch (err) {
+        const { errorCode, errorType } = plaidErrorOf(err)
+        await report({ errorCode: errorCode ?? null, errorType: errorType ?? null })
         // Throttling is handled before the generic failure path: no itemError, and hasMore is
         // set true rather than left unset, because unlike a broken item this one genuinely has
         // pages left. Whatever cursor the last successful page recorded stays in nextCursors as
