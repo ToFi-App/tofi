@@ -9,12 +9,13 @@ import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { useTransactionGroups } from '@/hooks/useTransactionGroups'
 import { nextGroupColor } from '@/lib/groups/groups'
 import { ColorSwatches } from './ColorSwatches'
+import { GroupIconPicker } from './GroupIconPicker'
 import { haptics } from '@/lib/ui/haptics'
 
 /**
- * "New group" from the Calendar's "+" menu: a name and a colour. The colour starts on one picked for
- * the user (nextGroupColor), so starting a group is still one field and one tap; the swatches are
- * there for anyone who wants the group's pill in a colour of their own. On create it hands back the
+ * "New group" from the Calendar's "+" menu: a name, a colour and an icon. The colour starts on one
+ * picked for the user (nextGroupColor) and the icon on none, so starting a group is still one field
+ * and one tap; the swatches and icons are there for anyone who wants the group to look like itself. On create it hands back the
  * new id, and the caller opens that group's sheet on its empty state, whose one action is adding
  * transactions.
  */
@@ -23,12 +24,14 @@ export function NewGroupSheet({ visible, onClose, onCreated }: { visible: boolea
   const groups = useTransactionGroups()
   const [name, setName] = useState('')
   const [color, setColor] = useState(() => nextGroupColor(groups.groups))
+  const [icon, setIcon] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     if (visible) {
       setName('')
       setColor(nextGroupColor(groups.groups))
+      setIcon(null)
       setError(null)
     }
     // Seeded on open only: re-seeding when the groups list refetches would undo the user's pick.
@@ -40,7 +43,7 @@ export function NewGroupSheet({ visible, onClose, onCreated }: { visible: boolea
     if (!trimmed) return
     setError(null)
     try {
-      const group = await groups.create({ name: trimmed, color, icon: null })
+      const group = await groups.create({ name: trimmed, color, icon })
       haptics.success()
       onCreated(group.id)
     } catch (err) {
@@ -67,6 +70,10 @@ export function NewGroupSheet({ visible, onClose, onCreated }: { visible: boolea
         <View className="gap-2">
           <Text className="font-sansMed text-sm text-textSecondary">Colour</Text>
           <ColorSwatches value={color} onChange={setColor} />
+        </View>
+        <View className="gap-2">
+          <Text className="font-sansMed text-sm text-textSecondary">Icon</Text>
+          <GroupIconPicker value={icon} color={color} onChange={setIcon} />
         </View>
         <Button label="Create group" onPress={() => void create()} disabled={!trimmed} loading={groups.isSaving} />
       </View>
