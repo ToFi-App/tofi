@@ -2,7 +2,12 @@ import { plaidCredentialRepository } from '../repositories/plaidCredentialReposi
 import { plaidItemRepository } from '../repositories/plaidItemRepository.js'
 import { createPlaidClient } from '../lib/plaid/client.js'
 import { plaidItemErrorDetail } from '../lib/plaid/errors.js'
-import { investmentRepository, type InvestmentTransaction } from '../repositories/investmentRepository.js'
+import {
+  investmentRepository,
+  type InvestmentFetchDiagnostics,
+  type InvestmentTransaction,
+} from '../repositories/investmentRepository.js'
+import { isDiagnosedInstitution, reportDroppedInvestmentRows } from '../lib/observability/droppedInvestmentRowsDiagnostic.js'
 import { preconditionError } from '../trpc/errors.js'
 
 export interface InvestmentTransactionItemError {
@@ -31,12 +36,21 @@ export const investmentTransactionService = {
 
     for (const item of items) {
       try {
+        // TEMPORARY: see droppedInvestmentRowsDiagnostic. Schwab items only.
+        const diagnostics: InvestmentFetchDiagnostics | undefined = isDiagnosedInstitution(item.institutionName)
+          ? { fetched: 0, kept: 0, keptShapes: [], nearMisses: [] }
+          : undefined
         byItem[item.itemId] = await investmentRepository.getTransactions(
           client,
           item.accessToken,
           startDate,
           endDate,
+          diagnostics,
         )
+        // Awaited because the serverless invocation can freeze once the response is sent.
+        if (diagnostics) {
+          await reportDroppedInvestmentRows({ userId, itemId: item.itemId, institutionName: item.institutionName, diagnostics })
+        }
       } catch (err) {
         // Institutions without the investments product (PRODUCTS_NOT_SUPPORTED) and items
         // linked before optional_products was added (ADDITIONAL_CONSENT_REQUIRED) both land
