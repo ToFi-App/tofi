@@ -198,7 +198,7 @@ menu (§4), not from this card.
   - "New transaction" does what the old pen button did.
 - **New group** (`NewGroupSheet`): from the "+" menu. It asks for a name, a
   colour and an icon. The colour is a row of swatches (`GROUP_PALETTE`, no violet, so a group pill
-  never looks like the reimbursement purple), starting on one picked automatically. Behind the `group-emoji` flag, the icon is an
+  never looks like the reimbursement purple), starting on one picked automatically. The icon is an
   emoji: a button opens the phone's keyboard, and the first emoji typed becomes the icon
   (`GroupEmojiButton`, `lib/groups/emoji.ts`), stored as the emoji itself. It starts on none, the
   generic group symbol. Both are optional. Then it opens the new, empty group
@@ -239,9 +239,8 @@ account details open, with the picker pushed inside it as a second view.
   trip.") with a large "Add transactions" button. "Mark resolved" is hidden until the group has
   at least one transaction.
 - **Actions:** "Add transactions" (opens the picker, §4) and "Mark resolved" (or "Reopen" once
-  resolved). The header's "…" button offers Rename (iOS), Change colour (Colour & icon with the
-  `group-emoji` flag on), and Delete group. Colour
-  & icon opens the same swatches and emoji button as the New group sheet, each applied as it's picked, with the
+  resolved). The header's "…" button offers Rename (iOS), Colour & icon, and Delete group. Colour
+  & icon opens the same emoji circle and swatches as the New group sheet, each applied as it's picked, with the
   group's badge and pill as a preview. One item for both keeps Android's menu within the three
   buttons its alerts allow.
 - **Opening a group from the transaction editor:** a payback that's in a group through its expense

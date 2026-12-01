@@ -5,9 +5,6 @@ import { colors } from '@/constants/theme'
 import { lastEmoji } from '@/lib/groups/emoji'
 import { haptics } from '@/lib/ui/haptics'
 
-/** PostHog flag that turns on group emoji and the New group layout built around them (docs/feature-flags.md). */
-export const GROUP_EMOJI_FLAG = 'group-emoji'
-
 const SIZE = 88
 const BADGE = 30
 
