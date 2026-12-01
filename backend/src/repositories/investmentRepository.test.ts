@@ -104,6 +104,40 @@ describe('investmentRepository.getHoldings', () => {
 })
 
 describe('investmentRepository.getTransactions', () => {
+  // The shape Plaid Sandbox returns for every cash contribution: filed against the cash-equivalent
+  // "U S Dollar" security, with a quantity equal to its amount. Dropping these lost every deposit.
+  it('keeps a deposit filed against a cash-equivalent security, and still drops share and dividend rows', async () => {
+    const base = { account_id: 'acc-brokerage', date: '2026-02-03', name: 'Row', price: 1, fees: 0 }
+    const investmentsTransactionsGet = vi.fn().mockResolvedValue({
+      data: {
+        investment_transactions: [
+          { ...base, investment_transaction_id: 'usd-deposit', security_id: 'sec-usd', amount: -1200, quantity: -1200, type: 'cash', subtype: 'contribution' },
+          { ...base, investment_transaction_id: 'mmf-withdrawal', security_id: 'sec-mmf', amount: 500, quantity: 500, type: 'cash', subtype: 'withdrawal' },
+          // A share transfer names a real security: still out.
+          { ...base, investment_transaction_id: 'share-transfer', security_id: 'sec-vti', amount: 0, quantity: 10, type: 'transfer', subtype: 'transfer' },
+          // Cash security, but interest/dividend are not transfers: the subtype check still drops them.
+          { ...base, investment_transaction_id: 'usd-interest', security_id: 'sec-usd', amount: -3, quantity: 0, type: 'cash', subtype: 'interest' },
+          // A security id the response doesn't describe stays rejected.
+          { ...base, investment_transaction_id: 'unknown-sec', security_id: 'sec-missing', amount: -100, quantity: -100, type: 'cash', subtype: 'deposit' },
+        ],
+        securities: [
+          { security_id: 'sec-usd', name: 'U S Dollar', ticker_symbol: null, type: 'cash', is_cash_equivalent: true },
+          { security_id: 'sec-mmf', name: 'Sweep Fund', ticker_symbol: 'SWVXX', type: 'mutual fund', is_cash_equivalent: true },
+          { security_id: 'sec-vti', name: 'Vanguard Total Stock Market ETF', ticker_symbol: 'VTI', type: 'etf', is_cash_equivalent: false },
+        ],
+        total_investment_transactions: 5,
+      },
+    })
+    const client = { investmentsTransactionsGet } as unknown as PlaidApi
+
+    const transactions = await investmentRepository.getTransactions(client, 't', '2024-08-08', '2026-08-08')
+
+    expect(transactions.map((t) => [t.investmentTransactionId, t.amount])).toEqual([
+      ['usd-deposit', -1200],
+      ['mmf-withdrawal', 500],
+    ])
+  })
+
   it('records the shape of dropped transfer-like rows, without amounts or ids', async () => {
     const plaidRow = (over: Record<string, unknown>) => ({
       investment_transaction_id: 'id', account_id: 'acc', security_id: null, date: '2026-02-03',

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { api } from '@/lib/api/client'
 import {
+  clearInvestmentBackfilledThrough,
   getCachedInvestmentTransactions,
   getInvestmentBackfilledThrough,
   getInvestmentFailedAttempts,
@@ -72,19 +73,25 @@ export function useInvestmentTransactions(itemIds: string[]): {
       // backfilledThrough from a narrowed success) can't be reintroduced here without also
       // breaking resolveItemOutcome's own tests.
       for (const itemId of itemIds) {
+        const rows = result.byItem[itemId] ?? []
+        const cached = getCachedInvestmentTransactions(itemId)
         const outcome = resolveItemOutcome({
           failed: failed.has(itemId),
           backfilledThrough: getInvestmentBackfilledThrough(itemId),
           failedAttempts: getInvestmentFailedAttempts(itemId),
           fetchRange,
+          returnedRows: rows.length,
+          cachedRows: cached.length,
         })
         setInvestmentFailedAttempts(itemId, outcome.nextFailedAttempts)
         if (outcome.cacheRows) {
-          const rows = result.byItem[itemId] ?? []
-          setCachedInvestmentTransactions(itemId, mergeInvestmentTransactions(getCachedInvestmentTransactions(itemId), rows))
+          setCachedInvestmentTransactions(itemId, mergeInvestmentTransactions(cached, rows))
         }
         if (outcome.advanceMarker) {
           setInvestmentBackfilledThrough(itemId, fetchRange.endDate)
+        }
+        if (outcome.clearMarker) {
+          clearInvestmentBackfilledThrough(itemId)
         }
       }
       setFetchCompletedAt(Date.now())

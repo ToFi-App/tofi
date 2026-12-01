@@ -141,6 +141,10 @@ export interface ItemOutcomeInput {
   failedAttempts: number
   /** The window `selectFetchWindow` chose and that was actually sent for this batch. */
   fetchRange: { startDate: string; endDate: string }
+  /** How many rows this fetch returned for this item. */
+  returnedRows: number
+  /** How many rows this item's cache held BEFORE this fetch. */
+  cachedRows: number
 }
 
 /**
@@ -152,6 +156,11 @@ export interface ItemOutcome {
   cacheRows: boolean
   /** Advance this item's `backfilledThrough` to `fetchRange.endDate`. */
   advanceMarker: boolean
+  /**
+   * Delete this item's `backfilledThrough`, so the next pass requests the full 24 months again.
+   * Never true together with `advanceMarker`.
+   */
+  clearMarker: boolean
   /** What to persist as this item's new consecutive-failure count. */
   nextFailedAttempts: number
 }
@@ -176,11 +185,27 @@ export interface ItemOutcome {
  */
 export function resolveItemOutcome(input: ItemOutcomeInput): ItemOutcome {
   if (input.failed) {
-    return { cacheRows: false, advanceMarker: false, nextFailedAttempts: input.failedAttempts + 1 }
+    return { cacheRows: false, advanceMarker: false, clearMarker: false, nextFailedAttempts: input.failedAttempts + 1 }
+  }
+  // An item that has returned nothing, ever, is not backfilled — it may simply not have its
+  // history yet. Plaid fetches investment history in the background after Link (by default for
+  // Plaid teams created on or after 2026-11-18, and always when investments is an
+  // optional_product, as ours is), and until it lands /investments/transactions/get succeeds
+  // with an empty or partial result. Stamping the marker on that empty success narrowed every
+  // later request to the 30-day overlap, so the history that arrived minutes later was never
+  // requested — a brokerage's past deposits went permanently missing.
+  //
+  // So an empty success with an empty cache clears the marker (re-arming the full window for an
+  // item stamped by the old rule) and counts toward MAX_FAILED_ATTEMPTS_BEFORE_NARROWING, so an
+  // item that genuinely has no investment activity stops dragging every request back to 24
+  // months after a few tries — the same cap a failing item gets.
+  if (input.returnedRows === 0 && input.cachedRows === 0) {
+    return { cacheRows: true, advanceMarker: false, clearMarker: true, nextFailedAttempts: input.failedAttempts + 1 }
   }
   return {
     cacheRows: true,
     advanceMarker: isWindowSufficient(input.backfilledThrough, input.fetchRange),
+    clearMarker: false,
     nextFailedAttempts: 0,
   }
 }
