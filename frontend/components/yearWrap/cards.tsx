@@ -621,7 +621,7 @@ function investmentCard(wrap: YearWrap, masked: boolean): CardSpec {
             </Rise>
           ) : null}
         </Middle>
-        <Fine color={c.ink}>Price change since January, for what you hold now.</Fine>
+        <Fine color={c.ink}>Your return since January on what you hold now, counting when you bought.</Fine>
       </>
     ),
   }

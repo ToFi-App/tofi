@@ -1,60 +1,58 @@
-import type { DailyClose, Holding, Split } from '@/types/domain'
+import { holdingRangeChange, poolRangeChanges, type RangeChange } from '@/lib/investments/portfolio'
+import type { DailyClose, Holding, InvestmentActivity, Split } from '@/types/domain'
 
 export interface WrapInvestment {
   symbol: string
   name: string
-  /** Price change over the year, 0.48 is +48%. */
+  /** Return on the money it had to work with this year, 0.48 is +48%. */
   change: number
-  /** What the shares held now gained over that stretch, at today's quantity. */
+  /** What it made this year: today's value, less its value in January and what was put in since. */
   gain: number
 }
 
-/** A position this small isn't anyone's "best investment", whatever its percentage. */
-const MIN_VALUE = 50
+/** One investment account's holdings today and what its history was rebuilt from. */
+export interface WrapInvestmentAccount {
+  holdings: Holding[]
+  activity: InvestmentActivity[]
+  closes: Record<string, DailyClose[]>
+  splits: Split[]
+}
+
+/** A position that had this little to work with isn't anyone's "best investment", whatever its percentage. */
+const MIN_BASE = 50
 
 /**
- * Each held security's price change over the year — first close of the year to the latest — best
- * first. Prices come from the daily closes the Investments view already fetches; closes are raw, so
- * a split during the year is undone on the earlier price before comparing, or a 10-for-1 split
- * would read as a 90% loss.
+ * The year's best performers among what's held now, measured on the user's own money the way the
+ * Investments screen measures a position over a window (holdingRangeChange): today's value, less what
+ * the shares held in January were worth then, less what was paid for shares bought since. So shares
+ * bought in October are credited with what they did after October, not with the stock's whole year.
  *
- * Measured on the price, not the account: it says how the thing you own did, not how well you timed
- * buying it. The gain is the price change on the shares held today, a simple "what it did for you".
+ * Each account's holdings are read against that account's own trades and then pooled by ticker, as
+ * the Investments screen's rows are. An account with no activity is left out: its trades can't be
+ * undone, and the cost-basis fallback holdingRangeChange uses there is a gain since purchase, not
+ * this year's.
  */
-export function bestInvestments(input: {
-  holdings: { symbol: string; holding: Holding }[]
-  closesBySymbol: Map<string, DailyClose[]>
-  splits: Split[]
-  year: number
-}): WrapInvestment[] {
-  const { holdings, closesBySymbol, splits, year } = input
-  const yearStart = `${year}-01-01`
-  const yearEnd = `${year}-12-31`
+export function bestInvestments(input: { accounts: WrapInvestmentAccount[]; year: number; today: string }): WrapInvestment[] {
+  const { accounts, year, today } = input
+  // The last close on or before Jan 1 is the previous year's final close, so the first trading day counts.
+  const start = `${year}-01-01`
 
-  const bySymbol = new Map<string, { name: string; quantity: number; value: number }>()
-  for (const { symbol, holding } of holdings) {
-    if (holding.type === 'cash') continue
-    const entry = bySymbol.get(symbol) ?? { name: holding.name ?? symbol, quantity: 0, value: 0 }
-    entry.quantity += holding.quantity ?? 0
-    entry.value += holding.institutionValue ?? 0
-    bySymbol.set(symbol, entry)
+  const byTicker = new Map<string, { name: string; changes: Array<RangeChange | null> }>()
+  for (const { holdings, activity, closes, splits } of accounts) {
+    if (activity.length === 0) continue
+    for (const holding of holdings) {
+      if (holding.type === 'cash' || !holding.ticker) continue
+      const entry = byTicker.get(holding.ticker) ?? { name: holding.name ?? holding.ticker, changes: [] }
+      entry.changes.push(holdingRangeChange({ holding, activity, closes, splits, start, today }))
+      byTicker.set(holding.ticker, entry)
+    }
   }
 
   const results: WrapInvestment[] = []
-  for (const [symbol, { name, quantity, value }] of bySymbol) {
-    if (value < MIN_VALUE || quantity <= 0) continue
-    const closes = (closesBySymbol.get(symbol) ?? []).filter((c) => c.date >= yearStart && c.date <= yearEnd)
-    if (closes.length < 2) continue
-    const first = closes[0]
-    const last = closes[closes.length - 1]
-    let startPrice = first.close
-    for (const split of splits) {
-      if (split.symbol === symbol && split.exDate > first.date && split.exDate <= last.date && split.newRate > 0) {
-        startPrice *= split.oldRate / split.newRate
-      }
-    }
-    if (startPrice <= 0) continue
-    results.push({ symbol, name, change: last.close / startPrice - 1, gain: Math.round(quantity * (last.close - startPrice) * 100) / 100 })
+  for (const [symbol, { name, changes }] of byTicker) {
+    const pooled = poolRangeChanges(changes)
+    if (!pooled || pooled.pct == null || pooled.base < MIN_BASE) continue
+    results.push({ symbol, name, change: pooled.pct, gain: pooled.gain })
   }
   return results.sort((a, b) => b.change - a.change)
 }

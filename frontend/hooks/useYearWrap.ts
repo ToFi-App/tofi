@@ -4,12 +4,11 @@ import { useTransactionGroups } from '@/hooks/useTransactionGroups'
 import { useInvestmentPortfolio } from '@/hooks/useInvestmentPortfolio'
 import { useNetWorthTrendInputs } from '@/hooks/useNetWorthTrendInputs'
 import { computeFullTrend, overlayAccountHistories, trendNetWorth } from '@/lib/accounts/netWorthHistory'
-import { holdingSymbol } from '@/lib/investments/accountHistory'
 import { summarizeGroup } from '@/lib/groups/groups'
 import { computeYearWrap, wrapYear, type YearWrapData } from '@/lib/yearWrap/computeYearWrap'
-import { bestInvestments, netWorthChange, type WrapInvestment } from '@/lib/yearWrap/investments'
+import { bestInvestments, netWorthChange, type WrapInvestment, type WrapInvestmentAccount } from '@/lib/yearWrap/investments'
 import { pickPersonality, type Personality } from '@/lib/yearWrap/personality'
-import type { DailyClose, Holding, Split, TransactionGroup } from '@/types/domain'
+import type { TransactionGroup } from '@/types/domain'
 
 export interface WrapTrip {
   group: TransactionGroup
@@ -71,21 +70,17 @@ export function useYearWrap(today: Date = new Date()): YearWrap | null {
   }, [anchors, feed, linkedAccountIds, expectedSign, histories, year, todayKey])
 
   const investments = useMemo(() => {
-    const held: { symbol: string; holding: Holding }[] = []
-    const closesBySymbol = new Map<string, DailyClose[]>()
-    const splits: Split[] = []
-    for (const [accountId, accountHoldings] of holdingsByAccount) {
-      const inputs = histories.get(accountId)?.inputs
-      if (inputs) splits.push(...inputs.splits)
-      for (const holding of accountHoldings) {
-        const symbol = holdingSymbol(holding)
-        if (!symbol) continue
-        held.push({ symbol, holding })
-        const closes = inputs?.closes[symbol]
-        if (closes && !closesBySymbol.has(symbol)) closesBySymbol.set(symbol, closes)
-      }
+    // Each account with its own trades: read against another account's, a holding's January shares
+    // would come out wrong. One whose institution didn't serve its trades can't be measured this way.
+    const accounts: WrapInvestmentAccount[] = []
+    let historyToday: string | null = null
+    for (const [accountId, holdings] of holdingsByAccount) {
+      const state = histories.get(accountId)
+      if (!state?.inputs || state.tradesUnavailable) continue
+      historyToday = state.today
+      accounts.push({ holdings, ...state.inputs })
     }
-    return bestInvestments({ holdings: held, closesBySymbol, splits, year })
+    return historyToday ? bestInvestments({ accounts, year, today: historyToday }) : []
   }, [holdingsByAccount, histories, year])
 
   return useMemo(() => {
