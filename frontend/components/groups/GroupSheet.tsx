@@ -26,6 +26,8 @@ import {
 import type { FeedItem } from '@/lib/transactions/resolveFeed'
 import { haptics } from '@/lib/ui/haptics'
 import { ColorSwatches } from './ColorSwatches'
+import { GROUP_EMOJI_FLAG, GroupEmojiCircle } from './GroupEmojiCircle'
+import { useFeatureFlag } from '@/lib/featureFlags/useFeatureFlag'
 
 /** How many picker rows to draw before "Show more": a year of feed is thousands of rows. */
 const PICKER_PAGE = 60
@@ -76,6 +78,7 @@ function GroupDetail({ groupId, onClose, onAdd, onChangeColour }: { groupId: str
   const groups = useTransactionGroups()
   const { openTransaction } = useTransactionEditorActions()
   const [error, setError] = useState<string | null>(null)
+  const emojiEnabled = useFeatureFlag(GROUP_EMOJI_FLAG)
   const group = groups.groupById.get(groupId)
   const summary = useMemo(
     () => (group ? summarizeGroup(group, groups.groupIdByItem, groups.feedById) : null),
@@ -136,7 +139,7 @@ function GroupDetail({ groupId, onClose, onAdd, onChangeColour }: { groupId: str
     }
     Alert.alert(group.name, undefined, [
       ...(Platform.OS === 'ios' ? [{ text: 'Rename', onPress: rename }] : []),
-      { text: 'Change colour', onPress: onChangeColour },
+      { text: emojiEnabled ? 'Colour & icon' : 'Change colour', onPress: onChangeColour },
       { text: 'Delete group', style: 'destructive' as const, onPress: remove },
       { text: 'Cancel', style: 'cancel' as const },
     ])
@@ -239,33 +242,40 @@ function GroupDetail({ groupId, onClose, onAdd, onChangeColour }: { groupId: str
 }
 
 /**
- * "Change colour" from the group's menu: the same swatches as the New group sheet, applied on tap,
- * with the group's pill above them so the choice shows where it will be seen.
+ * "Change colour" from the group's menu, or "Colour & icon" with the `group-emoji` flag on: the same
+ * swatches (and, with the flag, the same emoji circle) as the New group sheet,
+ * each applied as it's picked, with the group's pill under the circle so a choice shows where it will be seen.
+ * One page for both rather than two menu items, which would push Android's menu past the three
+ * buttons its alerts can hold.
  */
 function GroupColour({ groupId, onClose, onBack }: { groupId: string; onClose: () => void; onBack: () => void }) {
   const groups = useTransactionGroups()
   const group = groups.groupById.get(groupId)
   const [error, setError] = useState<string | null>(null)
+  const emojiEnabled = useFeatureFlag(GROUP_EMOJI_FLAG)
   if (!group) return null
 
-  async function choose(color: string) {
+  async function save(change: { color: string } | { icon: string | null }) {
     if (!group) return
     setError(null)
     try {
-      await groups.update({ id: group.id, color })
+      await groups.update({ id: group.id, ...change })
     } catch (err) {
-      reportError('group-colour', err)
+      reportError('group-look', err)
       haptics.error()
-      setError("Couldn't change the colour.")
+      setError('color' in change ? "Couldn't change the colour." : "Couldn't change the icon.")
     }
   }
 
   return (
     <>
-      <SheetHeader title="Group colour" onClose={onClose} onBack={onBack} />
+      <SheetHeader title={emojiEnabled ? 'Colour & icon' : 'Group colour'} onClose={onClose} onBack={onBack} />
       <View className="gap-5 px-5 pb-8">
         {error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
-        <View className="items-center">
+        <View className="items-center gap-3">
+          {emojiEnabled ? (
+            <GroupEmojiCircle value={group.icon} color={group.color} onChange={(icon) => void save({ icon })} disabled={groups.isSaving} />
+          ) : null}
           <View className="flex-row items-center gap-0.5 rounded-full px-2.5 py-1" style={{ backgroundColor: hexToRgba(group.color, 0.14) }}>
             <Text className="font-sansMed text-sm" numberOfLines={1} style={{ color: group.color }}>
               Group: {group.name}
@@ -273,7 +283,10 @@ function GroupColour({ groupId, onClose, onBack }: { groupId: string; onClose: (
             <Ionicons name="chevron-forward" size={12} color={group.color} />
           </View>
         </View>
-        <ColorSwatches value={group.color} onChange={(color) => void choose(color)} disabled={groups.isSaving} />
+        <View className="gap-2">
+          <Text className="font-sansMed text-sm text-textSecondary">Colour</Text>
+          <ColorSwatches value={group.color} onChange={(color) => void save({ color })} disabled={groups.isSaving} />
+        </View>
       </View>
     </>
   )
