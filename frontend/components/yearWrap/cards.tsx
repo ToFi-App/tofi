@@ -467,7 +467,7 @@ function investmentsCard(wrap: YearWrap, masked: boolean, hasNetWorth: boolean):
     background: c.stops,
     hapticAt: hasNetWorth ? 1700 : undefined,
     content: (
-      <CardFrame label={hasNetWorth ? 'Net worth & investments' : 'Your investments'} note={holdings.length ? 'Price change since January, for what you hold now.' : undefined} ink={c.ink}>
+      <CardFrame label={hasNetWorth ? 'Net worth & investments' : 'Your investments'} note={holdings.length ? 'Your return since January on what you hold now, counting when you bought.' : undefined} ink={c.ink}>
         {hasNetWorth && nw ? (
           <>
             <Headline text={`Your net worth\n${up ? 'grew' : 'fell'} by`} color={c.ink} />
