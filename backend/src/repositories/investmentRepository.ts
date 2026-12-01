@@ -1,4 +1,5 @@
 import type { InvestmentsTransactionsGetRequest, PlaidApi } from 'plaid'
+import type { InvestmentFetchStats } from '../lib/observability/plaidItemEvents.js'
 
 // Holdings for one investment account, with the security catalog already joined in —
 // Plaid returns holdings and securities as two parallel arrays keyed by security_id, and
@@ -324,6 +325,8 @@ export const investmentRepository = {
     accessToken: string,
     startDate: string,
     endDate: string,
+    /** Filled in when passed: what Plaid returned and what the filter dropped, as shapes only. */
+    stats?: InvestmentFetchStats,
   ): Promise<InvestmentTransaction[]> {
     const collected: InvestmentTransaction[] = []
     // Paging offset counts rows Plaid RETURNED, not rows that survived the filter. Using the
@@ -343,8 +346,25 @@ export const investmentRepository = {
       const rows = response.data.investment_transactions
       const securityById = new Map<string, SecurityLike>(response.data.securities.map((s) => [s.security_id, s]))
       fetchedCount += rows.length
+      if (stats && page === 0) {
+        stats.investmentAccounts = (response.data.accounts ?? []).filter((a) => a.type === 'investment' || (a.type as string) === 'brokerage').length
+      }
       for (const txn of rows) {
-        if (!isCashTransfer(txn, securityById)) continue
+        const rejectedBy = cashTransferRejection(txn, securityById)
+        if (rejectedBy) {
+          if (stats && CASH_TRANSFER_SUBTYPES.has(txn.subtype.toLowerCase())) {
+            const security = txn.security_id ? securityById.get(txn.security_id) : undefined
+            stats.droppedTransferLike.push({
+              type: txn.type,
+              subtype: txn.subtype,
+              rejectedBy,
+              securityType: !txn.security_id ? 'none' : (security?.type ?? 'unknown'),
+              // Plaid convention: positive is cash leaving the account.
+              sign: txn.amount > 0 ? 'out' : txn.amount < 0 ? 'in' : 'zero',
+            })
+          }
+          continue
+        }
         collected.push({
           investmentTransactionId: txn.investment_transaction_id,
           accountId: txn.account_id,
@@ -361,6 +381,10 @@ export const investmentRepository = {
       if (fetchedCount >= response.data.total_investment_transactions) break
     }
 
+    if (stats) {
+      stats.fetched = fetchedCount
+      stats.kept = collected.length
+    }
     return collected
   },
 }

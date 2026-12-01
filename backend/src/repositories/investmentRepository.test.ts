@@ -104,6 +104,35 @@ describe('investmentRepository.getHoldings', () => {
 })
 
 describe('investmentRepository.getTransactions', () => {
+  it('fills in fetch stats: counts, investment accounts, and dropped transfer-like rows as shapes', async () => {
+    const base = { account_id: 'acc-1', date: '2026-02-03', name: 'SECRET NAME', price: 1, fees: 0 }
+    const investmentsTransactionsGet = vi.fn().mockResolvedValue({
+      data: {
+        accounts: [{ account_id: 'acc-1', type: 'investment' }, { account_id: 'acc-2', type: 'depository' }],
+        investment_transactions: [
+          { ...base, investment_transaction_id: 'kept', security_id: null, amount: -1000, quantity: 0, type: 'cash', subtype: 'deposit' },
+          { ...base, investment_transaction_id: 'dropped-transfer', security_id: 'sec-mmf', amount: -777, quantity: 777, type: 'transfer', subtype: 'transfer' },
+          // Not transfer-like: dropped but not counted.
+          { ...base, investment_transaction_id: 'dividend', security_id: 'sec-mmf', amount: -3, quantity: 0, type: 'cash', subtype: 'dividend' },
+        ],
+        securities: [{ security_id: 'sec-mmf', type: 'mutual fund', is_cash_equivalent: true }],
+        total_investment_transactions: 3,
+      },
+    })
+    const client = { investmentsTransactionsGet } as unknown as PlaidApi
+    const stats = { fetched: 0, kept: 0, investmentAccounts: 0, droppedTransferLike: [] as unknown[] }
+
+    await investmentRepository.getTransactions(client, 't', '2024-08-08', '2026-08-08', stats as never)
+
+    expect(stats).toEqual({
+      fetched: 3,
+      kept: 1,
+      investmentAccounts: 1,
+      droppedTransferLike: [{ type: 'transfer', subtype: 'transfer', rejectedBy: 'security', securityType: 'mutual fund', sign: 'in' }],
+    })
+    expect(JSON.stringify(stats)).not.toMatch(/777|SECRET|dropped-transfer|acc-1|2026-02-03/)
+  })
+
   // Two shapes seen for real cash moving across the boundary, both filed against Plaid's "U S Dollar"
   // cash security: Schwab's transfer/transfer with zero quantity, and Sandbox's contribution with
   // quantity equal to the amount. Dropping these lost every deposit.

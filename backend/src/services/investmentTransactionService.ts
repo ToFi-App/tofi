@@ -4,6 +4,11 @@ import { createPlaidClient } from '../lib/plaid/client.js'
 import { plaidItemErrorDetail } from '../lib/plaid/errors.js'
 import { investmentRepository, type InvestmentTransaction } from '../repositories/investmentRepository.js'
 import { preconditionError } from '../trpc/errors.js'
+import {
+  emptyInvestmentFetchStats,
+  reportInvestmentFetchAnomaly,
+  reportPlaidItemError,
+} from '../lib/observability/plaidItemEvents.js'
 
 export interface InvestmentTransactionItemError {
   itemId: string
@@ -30,13 +35,12 @@ export const investmentTransactionService = {
     const itemErrors: InvestmentTransactionItemError[] = []
 
     for (const item of items) {
+      const ctx = { userId, itemId: item.itemId, institutionName: item.institutionName }
       try {
-        byItem[item.itemId] = await investmentRepository.getTransactions(
-          client,
-          item.accessToken,
-          startDate,
-          endDate,
-        )
+        const stats = emptyInvestmentFetchStats()
+        byItem[item.itemId] = await investmentRepository.getTransactions(client, item.accessToken, startDate, endDate, stats)
+        // Sends only when the result looks wrong (see plaidItemEvents).
+        await reportInvestmentFetchAnomaly({ ...ctx, stats, window: { startDate, endDate } })
       } catch (err) {
         // Institutions without the investments product (PRODUCTS_NOT_SUPPORTED) and items
         // linked before optional_products was added (ADDITIONAL_CONSENT_REQUIRED) both land
@@ -46,6 +50,7 @@ export const investmentTransactionService = {
           itemId: item.itemId,
           ...plaidItemErrorDetail(err, 'Could not load investment activity.'),
         })
+        await reportPlaidItemError({ ...ctx, operation: 'investments.transactions', err })
       }
     }
 
