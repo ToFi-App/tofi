@@ -175,19 +175,25 @@ export type CashTransferRejection = 'security' | 'quantity' | 'type' | 'subtype'
 type SecurityLike = { is_cash_equivalent?: boolean | null; type?: string | null }
 
 /**
- * Whether a security is cash itself rather than an asset: Plaid's "U S Dollar" cash security, a
- * sweep or money market fund flagged cash-equivalent.
+ * Whether a security is Plaid's cash itself (the "U S Dollar" security, `type: 'cash'`) rather
+ * than an asset.
  *
- * Plaid files cash movements against one of these. In Sandbox every cash contribution carries the
- * "U S Dollar" security (type 'cash', is_cash_equivalent true) and a quantity equal to its amount
- * (-1200 units at price 1 for a $1,200 deposit), and the security/quantity checks below dropped
- * every one of them — 1,169 rows fetched, 0 kept. A deposit like that is still household money
- * crossing the boundary; what those checks exist to keep out is a SHARE transfer or a corporate
- * action, and those name a real security.
+ * Plaid files cash movements against it. Schwab reports every external transfer that way
+ * (`transfer/transfer` against the cash security, zero quantity), and in Sandbox every cash
+ * contribution carries it with a quantity equal to its amount (-1200 units at price 1). The
+ * security/quantity checks below dropped all of them — for a real Schwab item, 0 of 204 rows
+ * kept, its 7 transfers among the dropped. Those are still household money crossing the boundary;
+ * what the checks exist to keep out is a SHARE transfer or a corporate action, which names a real
+ * security.
+ *
+ * `type === 'cash'` only, deliberately NOT `is_cash_equivalent`. Money market and sweep funds are
+ * flagged cash-equivalent too, and an institution that records an internal sweep as a `transfer`
+ * against its sweep fund would pass this filter and read as money leaving the account. The real
+ * Schwab data needs only the cash security; widen this if a log shows a sweep fund on a genuine
+ * external transfer.
  */
 function isCashSecurity(security: SecurityLike | undefined): boolean {
-  if (!security) return false
-  return security.is_cash_equivalent === true || security.type === 'cash'
+  return security?.type === 'cash'
 }
 
 function cashTransferRejection(txn: CashTransferCandidate, securityById?: Map<string, SecurityLike>): CashTransferRejection | null {

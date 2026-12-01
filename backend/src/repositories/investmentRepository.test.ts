@@ -104,15 +104,18 @@ describe('investmentRepository.getHoldings', () => {
 })
 
 describe('investmentRepository.getTransactions', () => {
-  // The shape Plaid Sandbox returns for every cash contribution: filed against the cash-equivalent
-  // "U S Dollar" security, with a quantity equal to its amount. Dropping these lost every deposit.
-  it('keeps a deposit filed against a cash-equivalent security, and still drops share and dividend rows', async () => {
+  // Two shapes seen for real cash moving across the boundary, both filed against Plaid's "U S Dollar"
+  // cash security: Schwab's transfer/transfer with zero quantity, and Sandbox's contribution with
+  // quantity equal to the amount. Dropping these lost every deposit.
+  it('keeps transfers filed against the cash security, and still drops sweep-fund, share and dividend rows', async () => {
     const base = { account_id: 'acc-brokerage', date: '2026-02-03', name: 'Row', price: 1, fees: 0 }
     const investmentsTransactionsGet = vi.fn().mockResolvedValue({
       data: {
         investment_transactions: [
           { ...base, investment_transaction_id: 'usd-deposit', security_id: 'sec-usd', amount: -1200, quantity: -1200, type: 'cash', subtype: 'contribution' },
-          { ...base, investment_transaction_id: 'mmf-withdrawal', security_id: 'sec-mmf', amount: 500, quantity: 500, type: 'cash', subtype: 'withdrawal' },
+          { ...base, investment_transaction_id: 'schwab-transfer', security_id: 'sec-usd', amount: -800, quantity: 0, type: 'transfer', subtype: 'transfer' },
+          // A sweep fund is cash-equivalent but not cash: a "transfer" against it may be an internal sweep.
+          { ...base, investment_transaction_id: 'mmf-transfer', security_id: 'sec-mmf', amount: 500, quantity: 500, type: 'transfer', subtype: 'transfer' },
           // A share transfer names a real security: still out.
           { ...base, investment_transaction_id: 'share-transfer', security_id: 'sec-vti', amount: 0, quantity: 10, type: 'transfer', subtype: 'transfer' },
           // Cash security, but interest/dividend are not transfers: the subtype check still drops them.
@@ -125,7 +128,7 @@ describe('investmentRepository.getTransactions', () => {
           { security_id: 'sec-mmf', name: 'Sweep Fund', ticker_symbol: 'SWVXX', type: 'mutual fund', is_cash_equivalent: true },
           { security_id: 'sec-vti', name: 'Vanguard Total Stock Market ETF', ticker_symbol: 'VTI', type: 'etf', is_cash_equivalent: false },
         ],
-        total_investment_transactions: 5,
+        total_investment_transactions: 6,
       },
     })
     const client = { investmentsTransactionsGet } as unknown as PlaidApi
@@ -134,7 +137,7 @@ describe('investmentRepository.getTransactions', () => {
 
     expect(transactions.map((t) => [t.investmentTransactionId, t.amount])).toEqual([
       ['usd-deposit', -1200],
-      ['mmf-withdrawal', 500],
+      ['schwab-transfer', -800],
     ])
   })
 
