@@ -9,13 +9,13 @@ import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { useTransactionGroups } from '@/hooks/useTransactionGroups'
 import { nextGroupColor } from '@/lib/groups/groups'
 import { ColorSwatches } from './ColorSwatches'
-import { GroupIconPicker } from './GroupIconPicker'
+import { GroupEmojiButton } from './GroupEmojiButton'
 import { haptics } from '@/lib/ui/haptics'
 
 /**
- * "New group" from the Calendar's "+" menu: a name, a colour and an icon. The colour starts on one
- * picked for the user (nextGroupColor) and the icon on none, so starting a group is still one field
- * and one tap; the swatches and icons are there for anyone who wants the group to look like itself. On create it hands back the
+ * "New group" from the Calendar's "+" menu: a name, a colour and an emoji. The colour starts on one
+ * picked for the user (nextGroupColor) and the emoji on none, so starting a group is still one field
+ * and one tap; the swatches and emoji are there for anyone who wants the group to look like itself. On create it hands back the
  * new id, and the caller opens that group's sheet on its empty state, whose one action is adding
  * transactions.
  */
@@ -73,7 +73,7 @@ export function NewGroupSheet({ visible, onClose, onCreated }: { visible: boolea
         </View>
         <View className="gap-2">
           <Text className="font-sansMed text-sm text-textSecondary">Icon</Text>
-          <GroupIconPicker value={icon} color={color} onChange={setIcon} />
+          <GroupEmojiButton value={icon} color={color} onChange={setIcon} />
         </View>
         <Button label="Create group" onPress={() => void create()} disabled={!trimmed} loading={groups.isSaving} />
       </View>

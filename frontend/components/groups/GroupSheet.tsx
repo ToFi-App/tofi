@@ -27,7 +27,7 @@ import type { FeedItem } from '@/lib/transactions/resolveFeed'
 import { haptics } from '@/lib/ui/haptics'
 import { ColorSwatches } from './ColorSwatches'
 import { GroupIcon } from './GroupIcon'
-import { GroupIconPicker } from './GroupIconPicker'
+import { GroupEmojiButton } from './GroupEmojiButton'
 
 /** How many picker rows to draw before "Show more": a year of feed is thousands of rows. */
 const PICKER_PAGE = 60
@@ -241,8 +241,8 @@ function GroupDetail({ groupId, onClose, onAdd, onChangeColour }: { groupId: str
 }
 
 /**
- * "Colour & icon" from the group's menu: the same swatches and icons as the New group sheet, each
- * applied on tap, with the group's badge and pill above them so a choice shows where it will be seen.
+ * "Colour & icon" from the group's menu: the same swatches and emoji button as the New group sheet,
+ * each applied as it's picked, with the group's badge and pill above them so a choice shows where it will be seen.
  * One page for both rather than two menu items, which would push Android's menu past the three
  * buttons its alerts can hold.
  */
@@ -284,7 +284,7 @@ function GroupColour({ groupId, onClose, onBack }: { groupId: string; onClose: (
         </View>
         <View className="gap-2">
           <Text className="font-sansMed text-sm text-textSecondary">Icon</Text>
-          <GroupIconPicker value={group.icon} color={group.color} onChange={(icon) => void save({ icon })} disabled={groups.isSaving} />
+          <GroupEmojiButton value={group.icon} color={group.color} onChange={(icon) => void save({ icon })} disabled={groups.isSaving} />
         </View>
       </View>
     </>
