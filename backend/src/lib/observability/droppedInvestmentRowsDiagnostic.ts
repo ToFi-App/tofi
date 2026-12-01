@@ -11,7 +11,8 @@ import { sendToAxiom } from './axiom.js'
  *
  * For Schwab items only, this records how many investment rows Plaid returned, how many survived
  * the filter, and — grouped by shape — the dropped rows that look like transfers and which check
- * dropped them. Zero fetched rows is itself an answer (Schwab not reporting through /investments).
+ * dropped them. Zero fetched rows is itself an answer (Schwab not reporting through /investments),
+ * and so is a failed fetch, logged with Plaid's error code.
  *
  * Shapes and counts only: no amounts, names, dates or transaction ids. Never throws.
  */
@@ -24,9 +25,11 @@ export async function reportDroppedInvestmentRows(input: {
   itemId: string
   institutionName: string
   diagnostics: InvestmentFetchDiagnostics
+  /** Set when the fetch threw. Counts are then whatever pages arrived before it failed. */
+  fetchError?: { errorCode: string | null; errorType: string | null }
 }): Promise<void> {
   try {
-    const { userId, itemId, institutionName, diagnostics } = input
+    const { userId, itemId, institutionName, diagnostics, fetchError } = input
     const nearMissShapes: Record<string, number> = {}
     for (const row of diagnostics.nearMisses) {
       const key = `${row.type}/${row.subtype} rejectedBy=${row.rejectedBy} security=${row.hasSecurity} quantity=${row.hasQuantity} sign=${row.sign}`
@@ -47,6 +50,9 @@ export async function reportDroppedInvestmentRows(input: {
       userId,
       itemId,
       institutionName,
+      // Plaid's code only (e.g. ADDITIONAL_CONSENT_REQUIRED), never its message.
+      fetchErrorCode: fetchError ? (fetchError.errorCode ?? 'non-plaid-error') : null,
+      fetchErrorType: fetchError?.errorType ?? null,
       fetched: diagnostics.fetched,
       kept: diagnostics.kept,
       keptShapes,
