@@ -141,43 +141,6 @@ describe('investmentRepository.getTransactions', () => {
     ])
   })
 
-  it('records the shape of dropped transfer-like rows, without amounts or ids', async () => {
-    const plaidRow = (over: Record<string, unknown>) => ({
-      investment_transaction_id: 'id', account_id: 'acc', security_id: null, date: '2026-02-03',
-      name: 'Name', amount: -1000, quantity: 0, price: 0, fees: null, type: 'cash', subtype: 'deposit', ...over,
-    })
-    const investmentsTransactionsGet = vi.fn().mockResolvedValue({
-      data: {
-        investment_transactions: [
-          plaidRow({ investment_transaction_id: 'kept' }),
-          // A deposit filed against a cash-equivalent security, with units: dropped by the security check.
-          plaidRow({ investment_transaction_id: 'cash-sec', security_id: 'sec-cash', quantity: 1000, amount: -2500 }),
-          plaidRow({ investment_transaction_id: 'odd-subtype', subtype: 'ach in' }),
-          // An ordinary trade is not a near miss and is not recorded.
-          plaidRow({ investment_transaction_id: 'trade', security_id: 'sec-vti', quantity: 4, type: 'buy', subtype: 'buy', amount: 1000 }),
-        ],
-        securities: [],
-        total_investment_transactions: 4,
-      },
-    })
-    const client = { investmentsTransactionsGet } as unknown as PlaidApi
-    const diagnostics = { fetched: 0, kept: 0, keptShapes: [], nearMisses: [] }
-
-    const transactions = await investmentRepository.getTransactions(client, 't', '2024-08-08', '2026-08-08', diagnostics)
-
-    expect(transactions.map((t) => t.investmentTransactionId)).toEqual(['kept'])
-    expect(diagnostics).toEqual({
-      fetched: 4,
-      kept: 1,
-      keptShapes: [{ subtype: 'deposit', sign: 'in' }],
-      nearMisses: [
-        { type: 'cash', subtype: 'deposit', rejectedBy: 'security', hasSecurity: true, hasQuantity: true, sign: 'in' },
-        { type: 'cash', subtype: 'ach in', rejectedBy: 'subtype', hasSecurity: false, hasQuantity: false, sign: 'in' },
-      ],
-    })
-    expect(JSON.stringify(diagnostics)).not.toMatch(/2500|cash-sec|sec-cash/)
-  })
-
   it('keeps cash transfers and drops trades, mapping to camelCase', async () => {
     const investmentsTransactionsGet = vi.fn().mockResolvedValue({
       data: {

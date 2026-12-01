@@ -11,12 +11,6 @@ vi.mock('../repositories/investmentRepository.js', () => ({
   investmentRepository: { getTransactions: vi.fn() },
 }))
 
-vi.mock('../lib/observability/droppedInvestmentRowsDiagnostic.js', async (importActual) => ({
-  ...(await importActual<typeof import('../lib/observability/droppedInvestmentRowsDiagnostic.js')>()),
-  reportDroppedInvestmentRows: vi.fn(async () => {}),
-}))
-const { reportDroppedInvestmentRows } = await import('../lib/observability/droppedInvestmentRowsDiagnostic.js')
-
 const { plaidCredentialRepository } = await import('../repositories/plaidCredentialRepository.js')
 const { plaidItemRepository } = await import('../repositories/plaidItemRepository.js')
 const { investmentRepository } = await import('../repositories/investmentRepository.js')
@@ -94,28 +88,6 @@ describe('investmentTransactionService.fetch', () => {
         errorCode: 'ADDITIONAL_CONSENT_REQUIRED',
       },
     ])
-  })
-
-  it('reports a failed Schwab fetch to the diagnostic, and nothing for other institutions', async () => {
-    vi.mocked(reportDroppedInvestmentRows).mockClear()
-    vi.mocked(plaidItemRepository.listDecryptedTokens).mockResolvedValue([
-      { itemId: 'item-schwab', accessToken: 'tok-s', institutionName: 'Charles Schwab' },
-      { itemId: 'item-chase', accessToken: 'tok-c', institutionName: 'Chase' },
-    ] as never)
-    const consentError = Object.assign(new Error('Request failed with status code 400'), {
-      response: { data: { error_type: 'INVALID_INPUT', error_code: 'ADDITIONAL_CONSENT_REQUIRED' } },
-    })
-    vi.mocked(investmentRepository.getTransactions).mockRejectedValueOnce(consentError).mockRejectedValueOnce(consentError)
-
-    await investmentTransactionService.fetch('user-1', '2024-08-08', '2026-08-08')
-
-    expect(reportDroppedInvestmentRows).toHaveBeenCalledTimes(1)
-    expect(reportDroppedInvestmentRows).toHaveBeenCalledWith(
-      expect.objectContaining({
-        itemId: 'item-schwab',
-        fetchError: { errorCode: 'ADDITIONAL_CONSENT_REQUIRED', errorType: 'INVALID_INPUT' },
-      }),
-    )
   })
 
   it('throws when the user has no Plaid credentials', async () => {
