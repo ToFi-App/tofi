@@ -871,6 +871,69 @@ describe('transfer codes on an investment account\'s own transactions', () => {
   })
 })
 
+// A brokerage that reports through both endpoints delivers one deposit twice: a /transactions/sync
+// row on the investment account and an /investments row for the same cash. They are one leg; read
+// as two candidates, the mutual-uniqueness check called the pair ambiguous and only suggested it.
+describe('one brokerage leg reported by both endpoints', () => {
+  const accounts = [
+    { account_id: 'acc-checking', type: 'depository', subtype: 'checking' },
+    { account_id: 'acc-brokerage', type: 'investment', subtype: 'brokerage' },
+  ] as unknown as Account[]
+
+  const syncRow = (over: Partial<FeedItem> & Pick<FeedItem, 'id' | 'amount' | 'date'>) =>
+    item({ source: 'plaid', accountId: 'acc-brokerage', isBrokerageCashAccount: true, ...over })
+  const investmentRow = (over: Partial<FeedItem> & Pick<FeedItem, 'id' | 'amount' | 'date'>) =>
+    item({ source: 'investment', accountId: 'acc-brokerage', isBrokerageCashAccount: true, pfcDetailed: null, ...over })
+
+  it.each([
+    ['TRANSFER_OUT_INVESTMENT_AND_RETIREMENT_FUNDS', 'TRANSFER_IN_INVESTMENT_AND_RETIREMENT_FUNDS'],
+    ['TRANSFER_OUT_ACCOUNT_TRANSFER', 'TRANSFER_IN_ACCOUNT_TRANSFER'],
+  ])('auto-applies a %s deposit against the sync row, not the investment copy', (outCode, inCode) => {
+    const outflow = item({ id: 'txn-out', accountId: 'acc-checking', amount: 1000, date: '2026-02-03', pfcDetailed: outCode })
+    const sync = syncRow({ id: 'brk-sync', amount: -1000, date: '2026-02-04', pfcDetailed: inCode })
+    const copy = investmentRow({ id: 'brk-inv', amount: -1000, date: '2026-02-04' })
+
+    const result = detectTransfers({ feed: [outflow, sync, copy], accounts })
+
+    expect(result.autoApply).toHaveLength(1)
+    expect(result.autoApply[0]).toMatchObject({ expense: { id: 'txn-out' }, income: { id: 'brk-sync' } })
+    expect(result.suggestions).toEqual([])
+  })
+
+  it('auto-applies a withdrawal reported by both endpoints', () => {
+    const sync = syncRow({ id: 'brk-sync', amount: 1000, date: '2026-02-03', pfcDetailed: 'TRANSFER_OUT_INVESTMENT_AND_RETIREMENT_FUNDS' })
+    const copy = investmentRow({ id: 'brk-inv', amount: 1000, date: '2026-02-03' })
+    const inflow = item({ id: 'txn-in', accountId: 'acc-checking', amount: -1000, date: '2026-02-04', pfcDetailed: 'TRANSFER_IN_INVESTMENT_AND_RETIREMENT_FUNDS' })
+
+    const result = detectTransfers({ feed: [sync, copy, inflow], accounts })
+
+    expect(result.autoApply).toHaveLength(1)
+    expect(result.autoApply[0]).toMatchObject({ expense: { id: 'brk-sync' }, income: { id: 'txn-in' } })
+  })
+
+  it('keeps an investment row a day and a half off as its own candidate', () => {
+    const outflow = item({ id: 'txn-out', accountId: 'acc-checking', amount: 1000, date: '2026-02-03', pfcDetailed: 'TRANSFER_OUT_INVESTMENT_AND_RETIREMENT_FUNDS' })
+    const sync = syncRow({ id: 'brk-sync', amount: -1000, date: '2026-02-04', pfcDetailed: 'TRANSFER_IN_INVESTMENT_AND_RETIREMENT_FUNDS' })
+    const other = investmentRow({ id: 'brk-inv', amount: -1000, date: '2026-02-07' })
+
+    const result = detectTransfers({ feed: [outflow, sync, other], accounts })
+
+    expect(result.autoApply).toEqual([])
+    expect(result.suggestions).toHaveLength(1)
+  })
+
+  it('still treats two separate sync deposits of the same amount as ambiguous', () => {
+    const outflow = item({ id: 'txn-out', accountId: 'acc-checking', amount: 1000, date: '2026-02-03', pfcDetailed: 'TRANSFER_OUT_INVESTMENT_AND_RETIREMENT_FUNDS' })
+    const first = syncRow({ id: 'brk-a', amount: -1000, date: '2026-02-04', pfcDetailed: 'TRANSFER_IN_INVESTMENT_AND_RETIREMENT_FUNDS' })
+    const second = syncRow({ id: 'brk-b', amount: -1000, date: '2026-02-04', pfcDetailed: 'TRANSFER_IN_INVESTMENT_AND_RETIREMENT_FUNDS' })
+
+    const result = detectTransfers({ feed: [outflow, first, second], accounts })
+
+    expect(result.autoApply).toEqual([])
+    expect(result.suggestions).toHaveLength(1)
+  })
+})
+
 // ---------------------------------------------------------------------------------------------
 
 import { detectPendingPreviews } from './autoMatch'
