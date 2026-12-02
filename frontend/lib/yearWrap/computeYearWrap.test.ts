@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeYearWrap, isCardPayment, longestNoSpendStreak, wrapYear } from './computeYearWrap'
+import { computeYearWrap, longestNoSpendStreak, wrapYear } from './computeYearWrap'
 import type { FeedItem } from '@/lib/transactions/resolveFeed'
 import type { Category } from '@/types/domain'
 
@@ -143,29 +143,6 @@ describe('accounts', () => {
     const wrap = computeYearWrap({ feed, categoryById, year: 2026, today })
     expect(wrap.accounts.map((a) => [a.accountId, a.amount, a.purchases])).toEqual([['discover', 100, 2], ['chase', 50, 1]])
     expect(wrap.accounts[0].share).toBeCloseTo(2 / 3)
-  })
-})
-
-describe('isCardPayment', () => {
-  const payments = category('payments', 'Payments')
-  const rent = { ...category('rent', 'Rent'), isDefault: false }
-  const cats = new Map([payments, rent, food].map((c) => [c.id, c]))
-
-  it('picks out card payments, unless the user filed one somewhere of their own', () => {
-    expect(isCardPayment(item('autopay', 900, '2026-03-01', { pfcDetailed: 'LOAN_PAYMENTS_CREDIT_CARD_PAYMENT', categoryId: 'payments' }), cats)).toBe(true)
-    expect(isCardPayment(item('autopay', 900, '2026-03-01', { pfcDetailed: 'LOAN_PAYMENTS_CREDIT_CARD_PAYMENT' }), cats)).toBe(true)
-    expect(isCardPayment(item('student loan', 300, '2026-03-01', { pfcDetailed: 'LOAN_PAYMENTS_STUDENT_LOAN_PAYMENT', categoryId: 'payments' }), cats)).toBe(false)
-    expect(isCardPayment(item('landlord', 2000, '2026-03-01', { pfcDetailed: 'LOAN_PAYMENTS_CREDIT_CARD_PAYMENT', categoryId: 'rent' }), cats)).toBe(false)
-  })
-
-  it('leaves paying the cards out of the go-to card, but not out of the total', () => {
-    const feed = [
-      item('a', 60, '2026-03-01', { accountId: 'amex' }),
-      item('autopay', 2000, '2026-03-02', { accountId: 'checking', pfcDetailed: 'LOAN_PAYMENTS_CREDIT_CARD_PAYMENT', categoryId: 'payments' }),
-    ]
-    const wrap = computeYearWrap({ feed, categoryById: cats, year: 2026, today })
-    expect(wrap.spent).toBe(2060)
-    expect(wrap.accounts.map((a) => [a.accountId, a.share])).toEqual([['amex', 1]])
   })
 })
 

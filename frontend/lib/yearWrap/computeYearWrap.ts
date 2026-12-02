@@ -89,21 +89,6 @@ export interface YearWrapData {
 }
 
 const COFFEE = 'FOOD_AND_DRINK_COFFEE'
-const CARD_PAYMENT = 'LOAN_PAYMENTS_CREDIT_CARD_PAYMENT'
-
-/**
- * A payment towards a credit card, left out of the go-to card ranking only. Paying the cards from
- * checking would otherwise make checking the "card" that did the most, when the purchases were all
- * made on the cards. The totals keep counting an unpaired payment, as every monthly total does: for
- * a card that isn't linked it's the only sign of what was bought on it.
- *
- * A row the user moved to a category of their own stays in: that's them saying what it was.
- */
-export function isCardPayment(item: FeedItem, categoryById: Map<string, Category>): boolean {
-  if (item.pfcDetailed !== CARD_PAYMENT) return false
-  const category = item.categoryId ? categoryById.get(item.categoryId) : undefined
-  return !category || (category.isDefault === true && category.name === 'Payments')
-}
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 /** Too small a base and the percentage is noise ("+400%" on $20). */
 const MIN_COMPARABLE = 100
@@ -270,7 +255,7 @@ export function computeYearWrap(input: {
 
   const byAccount = new Map<string, { amount: number; purchases: number }>()
   for (const item of purchases) {
-    if (!item.accountId || isCardPayment(item, categoryById)) continue
+    if (!item.accountId) continue
     const entry = byAccount.get(item.accountId) ?? { amount: 0, purchases: 0 }
     entry.amount += spendOf(item)
     entry.purchases += 1
