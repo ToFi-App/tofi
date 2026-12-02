@@ -10,9 +10,7 @@ import type { Category } from '@/types/domain'
  * Spending is counted by the app's own rules, the ones every monthly total uses: aggregateMonth
  * over the year's slice, so transfers, card payments, investment trades and pending charges stay
  * out, and a reimbursed expense counts only what's left after the payback. A recap that called a
- * card payment "spending" would say something wildly wrong about the user's year, so it goes one
- * step further than the totals and leaves out unpaired payments and transfers too
- * (isUnpairedMovement).
+ * card payment "spending" would say something wildly wrong about the user's year.
  */
 
 export interface WrapCategory {
@@ -91,30 +89,6 @@ export interface YearWrapData {
 }
 
 const COFFEE = 'FOOD_AND_DRINK_COFFEE'
-const CARD_PAYMENT = 'LOAN_PAYMENTS_CREDIT_CARD_PAYMENT'
-/** Money sent to a person through an app: a share of dinner or the rent, so it stays spending. */
-const PEER_APP = /\b(venmo|zelle|cash ?app|paypal|apple cash)\b/i
-
-/**
- * Money the recap leaves out on top of the app's own exclusions: a card payment or an outbound
- * transfer that pairing never matched to its other side. The monthly totals keep those counted on
- * purpose (an unlinked card's payment is the only sign of what was bought on it), but over a whole
- * year they swamp everything else — paying the cards from checking reads as checking being the
- * go-to card, and one big move to savings as the year's biggest category. The recap is about
- * purchases, and neither of these is one.
- *
- * Payments to people through Venmo, Zelle and the like stay in. So does a row the user moved to a
- * category of their own: that's them saying what it was.
- */
-export function isUnpairedMovement(item: FeedItem, categoryById: Map<string, Category>): boolean {
-  const category = item.categoryId ? categoryById.get(item.categoryId) : undefined
-  if (category && !category.isDefault) return false
-  if (item.pfcDetailed === CARD_PAYMENT) return !category || category.name === 'Payments'
-  const transferOut = category ? category.name === 'Transfers Out' : item.pfcDetailed?.startsWith('TRANSFER_OUT_') === true
-  if (!transferOut) return false
-  if (item.pfcDetailed === 'TRANSFER_OUT_TRANSFER_OUT_FROM_APPS') return false
-  return !PEER_APP.test(`${item.merchantName} ${item.plaidName ?? ''}`)
-}
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 /** Too small a base and the percentage is noise ("+400%" on $20). */
 const MIN_COMPARABLE = 100
@@ -182,7 +156,7 @@ export function computeYearWrap(input: {
   }
   const countedFrom = dataStart > yearStart ? dataStart : yearStart
 
-  const yearFeed = feed.filter((i) => i.date >= yearStart && i.date <= through && !isUnpairedMovement(i, categoryById))
+  const yearFeed = feed.filter((i) => i.date >= yearStart && i.date <= through)
   const totals = aggregateMonth(yearFeed)
   const spent = totals.totalExpense
   const income = totals.totalIncome
@@ -342,7 +316,7 @@ function compareWithLastYear(input: {
   const start = `${year - 1}-01-01`
   if (dataStart > `${year - 1}-01-15`) return null
   const end = `${year - 1}${through.slice(4)}`
-  const previous = aggregateMonth(feed.filter((i) => i.date >= start && i.date <= end && !isUnpairedMovement(i, categoryById)))
+  const previous = aggregateMonth(feed.filter((i) => i.date >= start && i.date <= end))
   if (previous.totalExpense < MIN_COMPARABLE) return null
 
   const ids = new Set([...spendByCategory.keys(), ...previous.spendByCategory.keys()])
