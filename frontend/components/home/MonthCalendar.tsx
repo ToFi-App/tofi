@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Text, View } from 'react-native'
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ActivityIndicator, Text, View } from 'react-native'
+import { GestureDetector } from 'react-native-gesture-handler'
 import Animated, { useAnimatedRef, useSharedValue } from 'react-native-reanimated'
 import { useCollapseOnScroll } from '@/hooks/useCollapseOnScroll'
 import { CALENDAR_BAR_HEIGHT, CollapsedCalendarBar } from '@/components/home/CollapsedCalendarBar'
@@ -12,6 +13,7 @@ import { useAccounts } from '@/hooks/useAccounts'
 import { useTransfers } from '@/hooks/useTransfers'
 import { DayGroupedTransactions } from '@/components/transactions/DayGroupedTransactions'
 import { CalendarCell } from '@/components/transactions/CalendarCell'
+import { useMonthSwipe } from '@/components/home/useMonthSwipe'
 import { TransactionEditorErrorBanner, useTransactionEditorActions } from '@/components/transactions/TransactionEditorProvider'
 import { TransferSuggestionsBanner, TransferSuggestionsSheet } from '@/components/transfers/TransferSuggestionsSheet'
 import { useTransferDismissals } from '@/hooks/useTransferDismissals'
@@ -97,9 +99,15 @@ function MonthCalendarContent({
   // Scrolled past the calendar card, the grid gives way to a bar of the month's days pinned at the
   // top (CollapsedCalendarBar), as Home's top section gives way to its month bar. The card's bottom
   // edge, less the bar's height, is where that happens.
+  // The card sits inside the month's sliding layer, so its edge is measured from the layer's top.
+  const [monthLayerTop, setMonthLayerTop] = useState(0)
   const [calendarBottom, setCalendarBottom] = useState(0)
-  const collapseAt = Math.max(0, calendarBottom - CALENDAR_BAR_HEIGHT)
+  const collapseAt = Math.max(0, monthLayerTop + calendarBottom - CALENDAR_BAR_HEIGHT)
   const { scrollY, onScroll, barStyle, isCollapsed } = useCollapseOnScroll(collapseAt)
+
+  // Swiped sideways anywhere on the page, the month turns to the one before or after; everything
+  // under the header slides with it, while the header stays and its month pill updates.
+  const { gesture: monthSwipe, slideStyle: monthSlideStyle } = useMonthSwipe(month, onMonthChange)
 
   const { feed, categoryById, transferSuggestions, pendingTransferPreviews, isLoading, error, refresh } = feedState
   const refreshControl = usePullToRefresh(refresh)
@@ -147,6 +155,13 @@ function MonthCalendarContent({
     [transactionGroups.groupIdByItem, transactionGroups.groupById],
   )
   const isFiltered = activeFilterCount(filter) > 0
+  // A new month's rows are most of what it costs to draw, so they come a beat after the rest: the
+  // month's first render brings the calendar and its totals, and the rows follow in a second,
+  // interruptible one (useDeferredValue), with a spinner in their place meanwhile — the swipe's one
+  // loading mark, since the calendar itself comes quickly enough to need none. Keyed on the
+  // month alone, so an edit or a refresh within the month still updates the rows at once.
+  const listMonth = useDeferredValue(month)
+  const rowsPending = listMonth !== month
   // The filter isn't tied to a month: these are the months worth stepping to with it on.
   const availableMonths = useMemo(
     () => (isFiltered ? matchingMonths(accountFilteredFeed, filter) : undefined),
@@ -290,118 +305,131 @@ function MonthCalendarContent({
       {/* Its own box, so the bar's top edge is this view's, under the safe area — not the safe area
           view's, whose padding it would otherwise sit inside. */}
       <View style={{ flex: 1 }}>
-        <Animated.ScrollView
-          ref={scrollRef}
-          onScroll={onScroll}
-          scrollEventThrottle={16}
-          onLayout={(event) => {
-            viewportHeight.value = event.nativeEvent.layout.height
-          }}
-          onContentSizeChange={(_, height) => {
-            contentHeight.value = height
-          }}
-          contentInsetAdjustmentBehavior="automatic"
-          contentContainerStyle={{ paddingBottom: 40 }}
-          refreshControl={refreshControl}
-          // Settles fully open or fully collapsed near the top, as Home does; free below that.
-          snapToOffsets={collapseAt > 0 ? [0, collapseAt] : undefined}
-          snapToEnd={false}
-        >
-          <View className="gap-5 px-5 pb-4 pt-4">
-            {renderHeader(availableMonths)}
-            {error ? <ErrorBanner message="Something went wrong loading your transactions." /> : null}
-            <TransactionEditorErrorBanner />
-            {suggestionError ? <ErrorBanner message={suggestionError} onDismiss={() => setSuggestionError(null)} /> : null}
-          </View>
+        {/* The swipe wraps the scroll view alone: the collapsed bar beside it scrolls its days
+            sideways, and keeps that drag for itself. */}
+        <GestureDetector gesture={monthSwipe}>
+          <View style={{ flex: 1 }}>
+            <Animated.ScrollView
+              ref={scrollRef}
+              onScroll={onScroll}
+              scrollEventThrottle={16}
+              onLayout={(event) => {
+                viewportHeight.value = event.nativeEvent.layout.height
+              }}
+              onContentSizeChange={(_, height) => {
+                contentHeight.value = height
+              }}
+              contentInsetAdjustmentBehavior="automatic"
+              contentContainerStyle={{ paddingBottom: 40 }}
+              refreshControl={refreshControl}
+              // Settles fully open or fully collapsed near the top, as Home does; free below that.
+              snapToOffsets={collapseAt > 0 ? [0, collapseAt] : undefined}
+              snapToEnd={false}
+            >
+              <View className="gap-5 px-5 pb-4 pt-4">
+                {renderHeader(availableMonths)}
+                {error ? <ErrorBanner message="Something went wrong loading your transactions." /> : null}
+                <TransactionEditorErrorBanner />
+                {suggestionError ? <ErrorBanner message={suggestionError} onDismiss={() => setSuggestionError(null)} /> : null}
+              </View>
 
-          {/* Calendar — a card like the day cards below it, lifted by the same shadow so it holds its
-            own on a white page. */}
-          <View
-            className="mx-5 mb-4 rounded-xl bg-surface p-3"
-            style={shadow.sm}
-            onLayout={(event) => setCalendarBottom(event.nativeEvent.layout.y + event.nativeEvent.layout.height)}
-          >
-            <View className="mb-1 flex-row">
-              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
-                <Text key={day} className="text-center font-sansMed text-xs text-textMuted" style={{ width: '14.28%' }}>
-                  {day}
-                </Text>
-              ))}
-            </View>
-            <View className="flex-row flex-wrap">
-              {calendarDays.map((cell, index) =>
-                cell ? (
-                  <View key={cell.dateKey} style={{ width: '14.28%' }}>
-                    <CalendarCell
-                      day={cell.day}
-                      netAmount={spendByDay.get(cell.dateKey)?.net ?? null}
-                      hasReimbursement={spendByDay.get(cell.dateKey)?.hasReimbursement ?? false}
-                      isToday={cell.dateKey === todayKey}
-                      isSelected={cell.dateKey === selectedDate}
-                      dateKey={cell.dateKey}
-                      onPress={handleDatePress}
-                      squares={dayActivity.get(cell.dateKey)?.squares ?? NO_SQUARES}
-                      heat={dayActivity.get(cell.dateKey)?.heat ?? NO_HEAT}
+              {/* The month itself — calendar, banners, groups and days — in one layer the swipe slides. */}
+              <Animated.View style={monthSlideStyle} onLayout={(event) => setMonthLayerTop(event.nativeEvent.layout.y)}>
+                {/* Calendar — a card like the day cards below it, lifted by the same shadow so it holds its
+                  own on a white page. */}
+                <View
+                  className="mx-5 mb-4 rounded-xl bg-surface p-3"
+                  style={shadow.sm}
+                  onLayout={(event) => setCalendarBottom(event.nativeEvent.layout.y + event.nativeEvent.layout.height)}
+                >
+                  <View className="mb-1 flex-row">
+                    {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
+                      <Text key={day} className="text-center font-sansMed text-xs text-textMuted" style={{ width: '14.28%' }}>
+                        {day}
+                      </Text>
+                    ))}
+                  </View>
+                  <View className="flex-row flex-wrap">
+                    {calendarDays.map((cell, index) =>
+                      cell ? (
+                        <View key={cell.dateKey} style={{ width: '14.28%' }}>
+                          <CalendarCell
+                            day={cell.day}
+                            netAmount={spendByDay.get(cell.dateKey)?.net ?? null}
+                            hasReimbursement={spendByDay.get(cell.dateKey)?.hasReimbursement ?? false}
+                            isToday={cell.dateKey === todayKey}
+                            isSelected={cell.dateKey === selectedDate}
+                            dateKey={cell.dateKey}
+                            onPress={handleDatePress}
+                            squares={dayActivity.get(cell.dateKey)?.squares ?? NO_SQUARES}
+                            heat={dayActivity.get(cell.dateKey)?.heat ?? NO_HEAT}
+                          />
+                        </View>
+                      ) : (
+                        <View key={`empty-${index}`} style={{ width: '14.28%' }} />
+                      ),
+                    )}
+                  </View>
+
+                  <View className="mt-3 flex-row justify-between border-t px-2 pt-3" style={{ borderColor: colors.border }}>
+                    <View className="items-start">
+                      <Text className="font-sansMed text-xs text-textPrimary">Income</Text>
+                      <Text className="font-display text-md text-income">{formatAmount(totalIncome)}</Text>
+                    </View>
+                    <View className="items-center">
+                      <Text className="font-sansMed text-xs text-textPrimary">Expenses</Text>
+                      <Text className="font-display text-md text-expense">{formatAmount(totalExpense)}</Text>
+                    </View>
+                    <View className="items-end">
+                      <Text className="font-sansMed text-xs text-textPrimary">Balance</Text>
+                      <Text className="font-display text-md text-textPrimary">{formatAmount(totalIncome - totalExpense)}</Text>
+                    </View>
+                  </View>
+                </View>
+
+                {transferSuggestions.length + pendingTransferPreviews.length > 0 ? (
+                  <View className="mx-5 mb-4">
+                    <TransferSuggestionsBanner
+                      count={transferSuggestions.length + pendingTransferPreviews.length}
+                      onPress={() => setSuggestionsSheetOpen(true)}
                     />
                   </View>
+                ) : null}
+
+                <GroupsCard summaries={activeGroupSummaries} onOpen={onOpenGroup} />
+
+                {/* Transaction list grouped by date */}
+                {rowsPending ? (
+                  <View className="items-center py-8">
+                    <ActivityIndicator color={colors.primary} />
+                  </View>
+                ) : filteredFeed.length === 0 ? (
+                  <View className="px-5 py-8">
+                    <Text className="text-center font-sans text-sm text-textSecondary">
+                      {!isFiltered
+                        ? 'No transactions this month'
+                        : availableMonths?.size
+                          ? 'No matching transactions this month'
+                          : 'No transactions match these filters'}
+                    </Text>
+                  </View>
                 ) : (
-                  <View key={`empty-${index}`} style={{ width: '14.28%' }} />
-                ),
-              )}
-            </View>
-
-            <View className="mt-3 flex-row justify-between border-t px-2 pt-3" style={{ borderColor: colors.border }}>
-              <View className="items-start">
-                <Text className="font-sansMed text-xs text-textPrimary">Income</Text>
-                <Text className="font-display text-md text-income">{formatAmount(totalIncome)}</Text>
-              </View>
-              <View className="items-center">
-                <Text className="font-sansMed text-xs text-textPrimary">Expenses</Text>
-                <Text className="font-display text-md text-expense">{formatAmount(totalExpense)}</Text>
-              </View>
-              <View className="items-end">
-                <Text className="font-sansMed text-xs text-textPrimary">Balance</Text>
-                <Text className="font-display text-md text-textPrimary">{formatAmount(totalIncome - totalExpense)}</Text>
-              </View>
-            </View>
+                  <DayGroupedTransactions
+                    items={filteredFeed}
+                    cardClassName="mx-5 mb-3 rounded-xl bg-surface px-4"
+                    categoryFor={categoryFor}
+                    reimbursementCategoryNameFor={reimbursementCategoryNameFor}
+                    onItemPress={openTransaction}
+                    onDayLayout={recordDayOffset}
+                    groupFor={groupFor}
+                    onGroupPress={onOpenGroup}
+                  />
+                )}
+              </Animated.View>
+              <TabBarSpacer />
+            </Animated.ScrollView>
           </View>
-
-          {transferSuggestions.length + pendingTransferPreviews.length > 0 ? (
-            <View className="mx-5 mb-4">
-              <TransferSuggestionsBanner
-                count={transferSuggestions.length + pendingTransferPreviews.length}
-                onPress={() => setSuggestionsSheetOpen(true)}
-              />
-            </View>
-          ) : null}
-
-          <GroupsCard summaries={activeGroupSummaries} onOpen={onOpenGroup} />
-
-          {/* Transaction list grouped by date */}
-          {filteredFeed.length === 0 ? (
-            <View className="px-5 py-8">
-              <Text className="text-center font-sans text-sm text-textSecondary">
-                {!isFiltered
-                  ? 'No transactions this month'
-                  : availableMonths?.size
-                    ? 'No matching transactions this month'
-                    : 'No transactions match these filters'}
-              </Text>
-            </View>
-          ) : (
-            <DayGroupedTransactions
-              items={filteredFeed}
-              cardClassName="mx-5 mb-3 rounded-xl bg-surface px-4"
-              categoryFor={categoryFor}
-              reimbursementCategoryNameFor={reimbursementCategoryNameFor}
-              onItemPress={openTransaction}
-              onDayLayout={recordDayOffset}
-              groupFor={groupFor}
-              onGroupPress={onOpenGroup}
-            />
-          )}
-          <TabBarSpacer />
-        </Animated.ScrollView>
+        </GestureDetector>
 
         <CollapsedCalendarBar
           month={month}
