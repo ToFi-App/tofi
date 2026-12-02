@@ -195,7 +195,7 @@ function Towers({ last, now, year, masked, showGap }: { last: number; now: numbe
       </Rise>
       <View style={{ flex: 1, width: '100%', justifyContent: 'flex-end' }}>
         {current && showGap && less ? <Gap fraction={gap} less label={dollars(last - now, masked, '−')} /> : null}
-        <Grow fraction={fraction} delay={current ? 950 : 700}>
+        <Grow fraction={fraction} delay={current ? 950 : 700} flatTop={current && showGap && less}>
           {current ? (
             <LinearGradient colors={c.tower as unknown as [string, string]} style={StyleSheet.absoluteFill} />
           ) : (
@@ -216,13 +216,14 @@ function Towers({ last, now, year, masked, showGap }: { last: number; now: numbe
 }
 
 /** A tower's body, growing up from the floor to `fraction` of the column. */
-function Grow({ fraction, delay, children }: { fraction: number; delay: number; children: ReactNode }) {
+function Grow({ fraction, delay, flatTop = false, children }: { fraction: number; delay: number; flatTop?: boolean; children: ReactNode }) {
   const h = useSharedValue(0)
   useEffect(() => {
     h.value = withDelay(delay, withTiming(fraction, { duration: 1100, easing: Easing.bezier(0.2, 0.8, 0.2, 1) }))
   }, [fraction, delay, h])
   const style = useAnimatedStyle(() => ({ height: `${h.value * 100}%` }))
-  return <Animated.View style={[{ width: '100%', zIndex: 1, borderTopLeftRadius: 16, borderTopRightRadius: 16, borderBottomLeftRadius: 6, borderBottomRightRadius: 6, overflow: 'hidden' }, style]}>{children}</Animated.View>
+  const top = flatTop ? 0 : 16
+  return <Animated.View style={[{ width: '100%', zIndex: 1, borderTopLeftRadius: top, borderTopRightRadius: top, borderBottomLeftRadius: 6, borderBottomRightRadius: 6, overflow: 'hidden' }, style]}>{children}</Animated.View>
 }
 
 /** Last year's tower: hatched, as something past, so this year's solid one reads as the one that counts. */
@@ -240,8 +241,8 @@ function Stripes({ color }: { color: string }) {
 
 /**
  * What changed, drawn on this year's tower. Spent less: the rest of last year's tower as a dashed
- * outline above this year's, open at the bottom where it meets it, so the empty part reads as the
- * money not spent. Spent more: the extra as a red cap on top, its lower edge a dashed line at last year's level.
+ * outline above this year's, closed by a line along its top, so the empty part reads as the money
+ * not spent. Spent more: the extra as a red cap on top, its lower edge a dashed line at last year's level.
  */
 function Gap({ fraction, less, label }: { fraction: number; less: boolean; label: string }) {
   const c = C.lastYear
@@ -254,20 +255,16 @@ function Gap({ fraction, less, label }: { fraction: number; less: boolean; label
     </View>
   )
   if (less) {
-    // Only the empty part of the column: the outline ends where this year's tower begins, its sides
-    // running down to meet the tower's rounded top. Nothing is drawn over the body of the tower — on
-    // iOS a view fading in can land above its later siblings, tint and all — and the tower is raised
-    // above it (zIndex) for the few points where the two meet.
+    // Only the empty part of the column, closed along the top of this year's tower by a green line:
+    // the outline sits in front (zIndex) and never reaches down over the tower's body. The tower's
+    // top is squared off under it (Grow's flatTop) so the line lies flush along it.
     return (
       <Animated.View
         entering={FadeInDown.delay(2000).springify().damping(11)}
         pointerEvents="none"
-        style={{ position: 'absolute', left: 0, right: 0, top: 0, height: `${fraction * 100}%`, zIndex: 0 }}
+        style={{ position: 'absolute', left: 0, right: 0, top: 0, height: `${fraction * 100}%`, zIndex: 2, borderWidth: 2, borderStyle: 'dashed', borderColor: hexToRgba(color, 0.7), borderTopLeftRadius: 16, borderTopRightRadius: 16, backgroundColor: hexToRgba(color, 0.08), alignItems: 'center', justifyContent: 'center', overflow: 'visible' }}
       >
-        {/* Reaches the depth of the tower's rounded corners further down, so the dashed sides meet
-            the tower's sides instead of stopping short above its corners. */}
-        <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: -16, borderWidth: 2, borderBottomWidth: 0, borderStyle: 'dashed', borderColor: hexToRgba(color, 0.7), borderTopLeftRadius: 16, borderTopRightRadius: 16, backgroundColor: hexToRgba(color, 0.08) }} />
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'visible' }}>{text}</View>
+        {text}
       </Animated.View>
     )
   }
