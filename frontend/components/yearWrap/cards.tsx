@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Image, Pressable, Share, StyleSheet, Switch, Text, View, useWindowDimensions } from 'react-native'
+import { Dimensions, Image, Pressable, Share, StyleSheet, Switch, Text, View, useWindowDimensions } from 'react-native'
 import Animated, {
   Easing,
   FadeInDown,
@@ -38,6 +38,7 @@ import {
   SlotNumber,
   Strong,
   dollars,
+  fitSize,
   percent,
   shortDate,
 } from './primitives'
@@ -141,6 +142,8 @@ function lastYearCard(wrap: YearWrap, masked: boolean): CardSpec {
   const last = wrap.lastYear!
   const pct = Math.abs(Math.round(last.change * 100))
   const less = last.change < 0
+  const headline = pct === 0 ? 'The same' : `${pct}% ${less ? 'less' : 'more'}`
+  const size = fitSize(headline, 88, Dimensions.get('window').width, 0.6)
   return {
     key: 'last-year',
     ink: c.ink,
@@ -150,8 +153,8 @@ function lastYearCard(wrap: YearWrap, masked: boolean): CardSpec {
     content: (
       <CardFrame label={`${wrap.year - 1} vs ${wrap.year}`} note={`January 1 to ${MONTHS_LONG[Number(wrap.through.slice(5, 7)) - 1]} ${Number(wrap.through.slice(8))}, both years.`} ink={c.ink}>
         <Rise step={0.2}>
-          <Text className="font-display" numberOfLines={1} adjustsFontSizeToFit style={[TABULAR, { color: c.ink, fontSize: 88, lineHeight: 88, letterSpacing: -3.5 }]}>
-            {pct === 0 ? 'The same' : `${pct}% ${less ? 'less' : 'more'}`}
+          <Text className="font-display" numberOfLines={1} style={[TABULAR, { color: c.ink, fontSize: size, lineHeight: Math.round(size * 1.05), letterSpacing: -size * 0.04 }]}>
+            {headline}
           </Text>
           <Body color={c.ink} style={{ fontSize: 18, marginTop: 6 }}>{pct === 0 ? 'as last year, give or take.' : 'spent than last year'}</Body>
         </Rise>
@@ -190,6 +193,7 @@ function Towers({ last, now, year, masked, showGap }: { last: number; now: numbe
         <Text className="font-display" style={[TABULAR, { color: c.ink, fontSize: 18, marginBottom: 8 }]}>{dollars(amount, masked)}</Text>
       </Rise>
       <View style={{ flex: 1, width: '100%', justifyContent: 'flex-end' }}>
+        {current && showGap && less ? <Gap fraction={gap} less label={dollars(last - now, masked, '−')} /> : null}
         <Grow fraction={fraction} delay={current ? 950 : 700}>
           {current ? (
             <LinearGradient colors={c.tower as unknown as [string, string]} style={StyleSheet.absoluteFill} />
@@ -197,7 +201,7 @@ function Towers({ last, now, year, masked, showGap }: { last: number; now: numbe
             <Stripes color={c.ink} />
           )}
         </Grow>
-        {current && showGap ? <Gap fraction={gap} less={less} label={dollars(Math.abs(last - now), masked, less ? '−' : '+')} /> : null}
+        {current && showGap && !less ? <Gap fraction={gap} less={false} label={dollars(now - last, masked, '+')} /> : null}
       </View>
       <Text className="font-display" style={{ color: c.ink, opacity: 0.75, fontSize: 15, marginTop: 8 }}>{label}</Text>
     </View>
@@ -233,36 +237,37 @@ function Stripes({ color }: { color: string }) {
   )
 }
 
+/**
+ * What changed, drawn on this year's tower. Spent less: last year's tower as a dashed outline behind
+ * this year's, the same shape all the way down, so the empty part above reads as the money not
+ * spent. Spent more: the extra as a red cap on top, its lower edge a dashed line at last year's level.
+ */
 function Gap({ fraction, less, label }: { fraction: number; less: boolean; label: string }) {
   const c = C.lastYear
   const color = less ? c.down : c.up
   // A sliver of a gap can't hold its label, so the label sits on a pill centred on it instead.
   const roomy = fraction >= 0.14
+  const text = (
+    <View style={roomy ? undefined : { backgroundColor: c.pill, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 3 }}>
+      <Text className="font-display" style={[TABULAR, { color: less || !roomy ? color : c.pill, fontSize: 14 }]}>{label}</Text>
+    </View>
+  )
+  if (less) {
+    return (
+      <Animated.View
+        entering={FadeInDown.delay(2000).springify().damping(11)}
+        style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderWidth: 2, borderStyle: 'dashed', borderColor: hexToRgba(color, 0.7), borderTopLeftRadius: 16, borderTopRightRadius: 16, borderBottomLeftRadius: 6, borderBottomRightRadius: 6, backgroundColor: hexToRgba(color, 0.08) }}
+      >
+        <View style={{ height: `${fraction * 100}%`, alignItems: 'center', justifyContent: 'center', overflow: 'visible' }}>{text}</View>
+      </Animated.View>
+    )
+  }
   return (
     <Animated.View
       entering={FadeInDown.delay(2000).springify().damping(11)}
-      style={{
-        position: 'absolute',
-        left: 0,
-        right: 0,
-        top: 0,
-        height: `${fraction * 100}%`,
-        borderWidth: 2,
-        borderStyle: 'dashed',
-        borderColor: hexToRgba(color, 0.7),
-        borderTopLeftRadius: 16,
-        borderTopRightRadius: 16,
-        borderBottomLeftRadius: 4,
-        borderBottomRightRadius: 4,
-        backgroundColor: less ? hexToRgba(color, 0.08) : hexToRgba(color, 0.85),
-        alignItems: 'center',
-        justifyContent: 'center',
-        overflow: 'visible',
-      }}
+      style={{ position: 'absolute', left: 0, right: 0, top: 0, height: `${fraction * 100}%`, borderTopLeftRadius: 16, borderTopRightRadius: 16, borderBottomWidth: 2, borderStyle: 'dashed', borderColor: c.pill, backgroundColor: hexToRgba(color, 0.85), alignItems: 'center', justifyContent: 'center', overflow: 'visible' }}
     >
-      <View style={roomy ? undefined : { position: 'absolute', backgroundColor: c.pill, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 3 }}>
-        <Text className="font-display" style={[TABULAR, { color: less || !roomy ? color : c.pill, fontSize: 14 }]}>{label}</Text>
-      </View>
+      {text}
     </Animated.View>
   )
 }
@@ -395,7 +400,7 @@ function goToCard(wrap: YearWrap): CardSpec {
     content: (
       <CardFrame label="Your go-to card" note={wrap.cards.length > 1 ? 'Share of your spending by the card it went on.' : undefined} ink={c.ink}>
         <Wallet cards={wrap.cards} />
-        <Headline text={wrap.cards.length > 1 ? `${short} did the\nheavy lifting.` : `${short} did\nall the lifting.`} color={c.ink} style={{ marginTop: 10 }} />
+        <Headline text={wrap.cards.length > 1 ? `${short}\ncarried the year.` : `${short}\ndid it all.`} color={c.ink} size={short.length > 16 ? 30 : 34} style={{ marginTop: 10 }} />
         <Rise step={2.2}>
           <Body color={c.ink} style={{ marginTop: 8 }}>
             {`${top.purchases.toLocaleString('en-US')} ${top.purchases === 1 ? 'purchase' : 'purchases'}`}
@@ -423,7 +428,7 @@ function goToCard(wrap: YearWrap): CardSpec {
 
 /**
  * The cards as a little wallet: the runners-up fan out behind, the go-to card slides up in front
- * and then tilts gently in the light, with a sheen passing over it now and then.
+ * and then floats gently, with a sheen passing over it now and then.
  */
 function Wallet({ cards }: { cards: WrapCard[] }) {
   const { width } = useWindowDimensions()
@@ -446,7 +451,7 @@ function BackCard({ card, index, side, width, height }: { card: WrapCard; index:
     t.value = withDelay(350 + (index - 1) * 100, withTiming(1, { duration: 900, easing: DEAL }))
   }, [index, t])
   const style = useAnimatedStyle(() => ({
-    opacity: t.value * 0.75,
+    opacity: Math.min(1, t.value * 2),
     transform: [
       { translateX: side * 46 * t.value },
       { translateY: 260 - 266 * t.value },
@@ -456,7 +461,10 @@ function BackCard({ card, index, side, width, height }: { card: WrapCard; index:
   }))
   return (
     <Animated.View style={[{ position: 'absolute', top: 20 }, style]}>
-      <CardFace card={card} index={index} width={width} height={height} />
+      <CardFace card={card} index={index} width={width} height={height}>
+        {/* Shaded rather than see-through, so nothing shows through from behind. */}
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.28)' }]} />
+      </CardFace>
     </Animated.View>
   )
 }
@@ -476,11 +484,12 @@ function FrontCard({ card, width, height }: { card: WrapCard; width: number; hei
     const a = tilt.value * Math.PI * 2
     return {
       opacity: enter.value,
+      // Flat moves only: a 3D tilt makes iOS sort the card's halves in depth against the cards
+      // behind it, and they cut through it.
       transform: [
-        { perspective: 900 },
-        { translateY: 260 - 246 * enter.value - 3 * Math.sin(a) },
-        { rotateX: `${40 * (1 - enter.value) + 3.5 * Math.sin(a + Math.PI / 3)}deg` },
-        { rotateY: `${9 * Math.sin(a)}deg` },
+        { translateY: 260 - 246 * enter.value - 4 * Math.sin(a) },
+        { rotate: `${-7 * (1 - enter.value) + 1.4 * Math.sin(a + Math.PI / 3)}deg` },
+        { scale: 0.92 + 0.08 * enter.value },
       ],
     }
   })
