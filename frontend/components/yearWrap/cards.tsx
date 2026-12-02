@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Image, Pressable, Share, StyleSheet, Switch, Text, View, useWindowDimensions } from 'react-native'
+import { Dimensions, Image, Pressable, Share, StyleSheet, Switch, Text, View, useWindowDimensions } from 'react-native'
 import Animated, {
   Easing,
   FadeInDown,
@@ -22,6 +22,7 @@ import { CategoryIcon } from '@/components/categories/CategoryIcon'
 import { GroupIcon } from '@/components/groups/GroupIcon'
 import { categoryIconEmoji } from '@/lib/categories/icons'
 import type { WrapCard, YearWrap } from '@/hooks/useYearWrap'
+import { knownCardFace, type CardFaceColors } from '@/lib/yearWrap/cardFaces'
 import { Bob, Burst, DriftingSquares, Hover, RisingEmoji, Sky, Sparkles, SwayingEmoji } from './motion'
 import {
   Body,
@@ -38,6 +39,7 @@ import {
   SlotNumber,
   Strong,
   dollars,
+  fitSize,
   percent,
   shortDate,
 } from './primitives'
@@ -141,6 +143,8 @@ function lastYearCard(wrap: YearWrap, masked: boolean): CardSpec {
   const last = wrap.lastYear!
   const pct = Math.abs(Math.round(last.change * 100))
   const less = last.change < 0
+  const headline = pct === 0 ? 'The same' : `${pct}% ${less ? 'less' : 'more'}`
+  const size = fitSize(headline, 88, Dimensions.get('window').width, 0.6)
   return {
     key: 'last-year',
     ink: c.ink,
@@ -150,8 +154,8 @@ function lastYearCard(wrap: YearWrap, masked: boolean): CardSpec {
     content: (
       <CardFrame label={`${wrap.year - 1} vs ${wrap.year}`} note={`January 1 to ${MONTHS_LONG[Number(wrap.through.slice(5, 7)) - 1]} ${Number(wrap.through.slice(8))}, both years.`} ink={c.ink}>
         <Rise step={0.2}>
-          <Text className="font-display" numberOfLines={1} adjustsFontSizeToFit style={[TABULAR, { color: c.ink, fontSize: 88, lineHeight: 88, letterSpacing: -3.5 }]}>
-            {pct === 0 ? 'The same' : `${pct}% ${less ? 'less' : 'more'}`}
+          <Text className="font-display" numberOfLines={1} style={[TABULAR, { color: c.ink, fontSize: size, lineHeight: Math.round(size * 1.05), letterSpacing: -size * 0.04 }]}>
+            {headline}
           </Text>
           <Body color={c.ink} style={{ fontSize: 18, marginTop: 6 }}>{pct === 0 ? 'as last year, give or take.' : 'spent than last year'}</Body>
         </Rise>
@@ -190,6 +194,7 @@ function Towers({ last, now, year, masked, showGap }: { last: number; now: numbe
         <Text className="font-display" style={[TABULAR, { color: c.ink, fontSize: 18, marginBottom: 8 }]}>{dollars(amount, masked)}</Text>
       </Rise>
       <View style={{ flex: 1, width: '100%', justifyContent: 'flex-end' }}>
+        {current && showGap && less ? <Gap fraction={gap} less label={dollars(last - now, masked, '−')} /> : null}
         <Grow fraction={fraction} delay={current ? 950 : 700}>
           {current ? (
             <LinearGradient colors={c.tower as unknown as [string, string]} style={StyleSheet.absoluteFill} />
@@ -197,7 +202,7 @@ function Towers({ last, now, year, masked, showGap }: { last: number; now: numbe
             <Stripes color={c.ink} />
           )}
         </Grow>
-        {current && showGap ? <Gap fraction={gap} less={less} label={dollars(Math.abs(last - now), masked, less ? '−' : '+')} /> : null}
+        {current && showGap && !less ? <Gap fraction={gap} less={false} label={dollars(now - last, masked, '+')} /> : null}
       </View>
       <Text className="font-display" style={{ color: c.ink, opacity: 0.75, fontSize: 15, marginTop: 8 }}>{label}</Text>
     </View>
@@ -233,36 +238,37 @@ function Stripes({ color }: { color: string }) {
   )
 }
 
+/**
+ * What changed, drawn on this year's tower. Spent less: last year's tower as a dashed outline behind
+ * this year's, the same shape all the way down, so the empty part above reads as the money not
+ * spent. Spent more: the extra as a red cap on top, its lower edge a dashed line at last year's level.
+ */
 function Gap({ fraction, less, label }: { fraction: number; less: boolean; label: string }) {
   const c = C.lastYear
   const color = less ? c.down : c.up
   // A sliver of a gap can't hold its label, so the label sits on a pill centred on it instead.
   const roomy = fraction >= 0.14
+  const text = (
+    <View style={roomy ? undefined : { backgroundColor: c.pill, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 3 }}>
+      <Text className="font-display" style={[TABULAR, { color: less || !roomy ? color : c.pill, fontSize: 14 }]}>{label}</Text>
+    </View>
+  )
+  if (less) {
+    return (
+      <Animated.View
+        entering={FadeInDown.delay(2000).springify().damping(11)}
+        style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderWidth: 2, borderStyle: 'dashed', borderColor: hexToRgba(color, 0.7), borderTopLeftRadius: 16, borderTopRightRadius: 16, borderBottomLeftRadius: 6, borderBottomRightRadius: 6, backgroundColor: hexToRgba(color, 0.08) }}
+      >
+        <View style={{ height: `${fraction * 100}%`, alignItems: 'center', justifyContent: 'center', overflow: 'visible' }}>{text}</View>
+      </Animated.View>
+    )
+  }
   return (
     <Animated.View
       entering={FadeInDown.delay(2000).springify().damping(11)}
-      style={{
-        position: 'absolute',
-        left: 0,
-        right: 0,
-        top: 0,
-        height: `${fraction * 100}%`,
-        borderWidth: 2,
-        borderStyle: 'dashed',
-        borderColor: hexToRgba(color, 0.7),
-        borderTopLeftRadius: 16,
-        borderTopRightRadius: 16,
-        borderBottomLeftRadius: 4,
-        borderBottomRightRadius: 4,
-        backgroundColor: less ? hexToRgba(color, 0.08) : hexToRgba(color, 0.85),
-        alignItems: 'center',
-        justifyContent: 'center',
-        overflow: 'visible',
-      }}
+      style={{ position: 'absolute', left: 0, right: 0, top: 0, height: `${fraction * 100}%`, borderTopLeftRadius: 16, borderTopRightRadius: 16, borderBottomWidth: 2, borderStyle: 'dashed', borderColor: c.pill, backgroundColor: hexToRgba(color, 0.85), alignItems: 'center', justifyContent: 'center', overflow: 'visible' }}
     >
-      <View style={roomy ? undefined : { position: 'absolute', backgroundColor: c.pill, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 3 }}>
-        <Text className="font-display" style={[TABULAR, { color: less || !roomy ? color : c.pill, fontSize: 14 }]}>{label}</Text>
-      </View>
+      {text}
     </Animated.View>
   )
 }
@@ -395,7 +401,7 @@ function goToCard(wrap: YearWrap): CardSpec {
     content: (
       <CardFrame label="Your go-to card" note={wrap.cards.length > 1 ? 'Share of your spending by the card it went on.' : undefined} ink={c.ink}>
         <Wallet cards={wrap.cards} />
-        <Headline text={wrap.cards.length > 1 ? `${short} did the\nheavy lifting.` : `${short} did\nall the lifting.`} color={c.ink} style={{ marginTop: 10 }} />
+        <Headline text={wrap.cards.length > 1 ? `${short}\ncarried the year.` : `${short}\ndid it all.`} color={c.ink} size={short.length > 16 ? 30 : 34} style={{ marginTop: 10 }} />
         <Rise step={2.2}>
           <Body color={c.ink} style={{ marginTop: 8 }}>
             {`${top.purchases.toLocaleString('en-US')} ${top.purchases === 1 ? 'purchase' : 'purchases'}`}
@@ -406,10 +412,10 @@ function goToCard(wrap: YearWrap): CardSpec {
           <Rise step={2.8} style={{ marginTop: 14 }}>
             {wrap.cards.map((card, i) => (
               <View key={card.accountId} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9 }}>
-                <AccountLogo card={card} size={28} face={c.faces[i]} />
+                <AccountLogo card={card} size={28} face={faceFor(card, i)} />
                 <Text className="font-display" numberOfLines={1} style={{ color: c.ink, width: 116, fontSize: 14 }}>{card.name}</Text>
                 <View style={{ flex: 1 }}>
-                  <GrowBar fraction={card.share / top.share} color={c.bars[i]} track={hexToRgba(c.ink, 0.12)} height={8} delay={1300 + i * 150} />
+                  <GrowBar fraction={card.share / top.share} color={faceFor(card, i).bar} track={hexToRgba(c.ink, 0.12)} height={8} delay={1300 + i * 150} />
                 </View>
                 <Text className="font-display" style={[TABULAR, { color: c.ink, width: 40, textAlign: 'right', fontSize: 14 }]}>{percent(card.share)}</Text>
               </View>
@@ -433,7 +439,11 @@ function Wallet({ cards }: { cards: WrapCard[] }) {
     <View style={{ height: faceHeight + 50, marginTop: 6, alignItems: 'center' }}>
       {cards[2] ? <BackCard card={cards[2]} index={2} side={1} width={faceWidth} height={faceHeight} /> : null}
       {cards[1] ? <BackCard card={cards[1]} index={1} side={-1} width={faceWidth} height={faceHeight} /> : null}
-      <FrontCard card={cards[0]} width={faceWidth} height={faceHeight} />
+      {/* Its own layer, kept (collapsable false) and in front: iOS otherwise sorts the tilted card
+          in depth against the cards behind it, and they cut through the half tilted away. */}
+      <View collapsable={false} pointerEvents="none" style={[StyleSheet.absoluteFill, { zIndex: 2, alignItems: 'center' }]}>
+        <FrontCard card={cards[0]} width={faceWidth} height={faceHeight} />
+      </View>
     </View>
   )
 }
@@ -446,7 +456,7 @@ function BackCard({ card, index, side, width, height }: { card: WrapCard; index:
     t.value = withDelay(350 + (index - 1) * 100, withTiming(1, { duration: 900, easing: DEAL }))
   }, [index, t])
   const style = useAnimatedStyle(() => ({
-    opacity: t.value * 0.75,
+    opacity: Math.min(1, t.value * 2),
     transform: [
       { translateX: side * 46 * t.value },
       { translateY: 260 - 266 * t.value },
@@ -456,7 +466,10 @@ function BackCard({ card, index, side, width, height }: { card: WrapCard; index:
   }))
   return (
     <Animated.View style={[{ position: 'absolute', top: 20 }, style]}>
-      <CardFace card={card} index={index} width={width} height={height} />
+      <CardFace card={card} index={index} width={width} height={height}>
+        {/* Shaded rather than see-through, so nothing shows through from behind. */}
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.28)' }]} />
+      </CardFace>
     </Animated.View>
   )
 }
@@ -498,13 +511,19 @@ function FrontCard({ card, width, height }: { card: WrapCard; width: number; hei
   )
 }
 
-/** A card face in one of the wallet's colours, with the bank's logo and the card's last four. */
+/** A recognisable card's own colours, or else the wallet's colours for its place. */
+function faceFor(card: WrapCard, index: number): CardFaceColors {
+  const c = C.goTo
+  return knownCardFace(card.name, card.institutionName) ?? { colors: c.faces[index] as unknown as [string, string], ink: c.faceInk, bar: c.bars[index] }
+}
+
+/** A card face in its colours, with the bank's logo and the card's last four. */
 function CardFace({ card, index, width, height, chip = false, children }: { card: WrapCard; index: number; width: number; height: number; chip?: boolean; children?: ReactNode }) {
   const c = C.goTo
-  const face = c.faces[index]
+  const face = faceFor(card, index)
   return (
     <LinearGradient
-      colors={face as unknown as [string, string]}
+      colors={face.colors as unknown as [string, string]}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={{ width, height, borderRadius: 18, padding: 18, justifyContent: 'space-between', overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.28, shadowRadius: 15, shadowOffset: { width: 0, height: 16 } }}
@@ -515,8 +534,8 @@ function CardFace({ card, index, width, height, chip = false, children }: { card
       </View>
       {chip ? (
         <View>
-          {card.mask ? <Text className="font-mono" style={{ color: c.faceInk, opacity: 0.9, fontSize: 15, letterSpacing: 2 }}>{`•••• •••• •••• ${card.mask}`}</Text> : null}
-          <Text className="font-display" numberOfLines={1} style={{ color: c.faceInk, opacity: 0.85, fontSize: 13, marginTop: 6 }}>{card.name}</Text>
+          {card.mask ? <Text className="font-mono" style={{ color: face.ink, opacity: 0.9, fontSize: 15, letterSpacing: 2 }}>{`•••• •••• •••• ${card.mask}`}</Text> : null}
+          <Text className="font-display" numberOfLines={1} style={{ color: face.ink, opacity: 0.85, fontSize: 13, marginTop: 6 }}>{card.name}</Text>
         </View>
       ) : null}
       {children}
@@ -528,17 +547,20 @@ function CardFace({ card, index, width, height, chip = false, children }: { card
  * The bank's logo on a round chip: the logo Plaid sent, the Apple mark for an Apple account, or the
  * bank's initial in the card's colour when there's neither.
  */
-function AccountLogo({ card, size, face, light = false }: { card: WrapCard; size: number; face: readonly string[]; light?: boolean }) {
+function AccountLogo({ card, size, face, light = false }: { card: WrapCard; size: number; face: CardFaceColors; light?: boolean }) {
   const initial = (card.institutionName ?? card.name).trim().charAt(0).toUpperCase()
-  const background = light || card.mark ? '#FFFFFF' : face[1]
+  const background = light || card.mark ? '#FFFFFF' : face.colors[0]
+  // A pale face (Apple Card, Platinum) takes dark ink, and its white chip needs an edge to show.
+  const pale = face.ink !== '#FFFFFF'
+  const edge = light && pale ? { borderWidth: 1, borderColor: 'rgba(0,0,0,0.1)' } : null
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: background, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+    <View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: background, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }, edge]}>
       {card.mark?.kind === 'logo' ? (
         <Image source={{ uri: `data:image/png;base64,${card.mark.logo}` }} style={{ width: size * 0.8, height: size * 0.8, borderRadius: size * 0.4 }} />
       ) : card.mark?.kind === 'apple' ? (
         <Ionicons name="logo-apple" size={size * 0.6} color="#111111" />
       ) : (
-        <Text className="font-display" style={{ color: light ? face[1] : '#FFFFFF', fontSize: size * 0.44 }}>{initial}</Text>
+        <Text className="font-display" style={{ color: pale ? face.ink : light ? face.colors[1] : '#FFFFFF', fontSize: size * 0.44 }}>{initial}</Text>
       )}
     </View>
   )

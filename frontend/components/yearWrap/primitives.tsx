@@ -129,6 +129,8 @@ export function CountUp({
   style?: StyleProp<TextStyle>
 }) {
   const reduceMotion = useReducedMotion()
+  const { width } = useWindowDimensions()
+  const fitted = fitSize(format(value), size, width, 0.6)
   const [shown, setShown] = useState(reduceMotion ? value : 0)
   useEffect(() => {
     if (reduceMotion) {
@@ -155,8 +157,7 @@ export function CountUp({
     <Text
       className="font-display"
       numberOfLines={1}
-      adjustsFontSizeToFit
-      style={[TABULAR, { color, fontSize: size, lineHeight: size * 1.02, letterSpacing: -size * 0.04 }, style]}
+      style={[TABULAR, { color, fontSize: fitted, lineHeight: Math.round(fitted * 1.08), letterSpacing: -fitted * 0.04 }, style]}
     >
       {format(shown)}
     </Text>
@@ -164,21 +165,32 @@ export function CountUp({
 }
 
 /**
+ * A font size for one line of display type that fits the card's width: `max`, or smaller when the
+ * text is long. Worked out from the character count rather than with adjustsFontSizeToFit, which on
+ * iOS shrinks display type with a set line height far more than it needs to.
+ */
+export function fitSize(text: string, max: number, width: number, perChar = 0.62): number {
+  return Math.floor(Math.min(max, (width - CARD_PADDING * 2) / (Math.max(1, text.length) * perChar)))
+}
+
+/**
  * A dollar amount that lands like a slot machine: each digit is a reel that spins down to its
  * number, the left ones first, and then stays exactly where it stopped — nothing is swapped in
- * afterwards, so the number never jumps. Every reel is one digit wide (measured, not guessed, as the
- * display font's digits are tabular, then drawn a touch tighter, as display type is), and the size comes from how many characters there are, so a
- * seven-figure year fits on a small phone as well as a four-figure one.
+ * afterwards, so the number never jumps. Each reel is as wide as the digit it lands on (an
+ * invisible copy of that digit sizes it), so the number sets exactly as plain text would, in any
+ * font, and the size comes from how many characters there are, so a seven-figure year fits on a
+ * small phone as well as a four-figure one.
  *
  * With Reduce Motion on the reels start on their numbers; masked amounts show the mask.
  */
 export function SlotNumber({ value, masked, color, maxSize = 84, delay = 450, style }: { value: number; masked: boolean; color: string; maxSize?: number; delay?: number; style?: StyleProp<ViewStyle> }) {
   const { width } = useWindowDimensions()
   const text = dollars(value, masked)
-  const size = Math.floor(Math.min(maxSize, (width - CARD_PADDING * 2) / (text.length * 0.64)))
-  const line = Math.round(size * 1.04)
-  const [digit, setDigit] = useState(0)
+  const size = fitSize(text, maxSize, width, 0.64)
+  const line = Math.round(size * 1.08)
   const font = [TABULAR, { color, fontSize: size, lineHeight: line, letterSpacing: 0 }]
+  // Display type is set a touch tight; plain Text would do it with letterSpacing.
+  const tight = { marginRight: -size * 0.03 }
 
   if (masked) {
     return <Text className="font-display" numberOfLines={1} style={[font, style as StyleProp<TextStyle>]}>{text}</Text>
@@ -187,30 +199,20 @@ export function SlotNumber({ value, masked, color, maxSize = 84, delay = 450, st
   let reel = 0
   return (
     <View accessible accessibilityRole="text" accessibilityLabel={text} style={style}>
-      {/* Ten zeros, laid out once off-screen, give the width of one digit at this size. */}
-      <Text
-        className="font-display"
-        onLayout={(e) => setDigit(e.nativeEvent.layout.width / 10)}
-        style={[font, { position: 'absolute', opacity: 0, left: -9999 }]}
-      >
-        0000000000
-      </Text>
-      <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexDirection: 'row', height: line, opacity: digit ? 1 : 0 }}>
-        {digit
-          ? text.split('').map((ch, i) =>
-              /[0-9]/.test(ch) ? (
-                <Reel key={i} target={Number(ch)} index={reel++} width={digit * 0.94} line={line} delay={delay} font={font} />
-              ) : (
-                <Text key={i} className="font-display" style={[font, { marginHorizontal: -size * 0.02 }]}>{ch}</Text>
-              ),
-            )
-          : null}
+      <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexDirection: 'row', alignSelf: 'flex-start' }}>
+        {text.split('').map((ch, i) =>
+          /[0-9]/.test(ch) ? (
+            <Reel key={i} target={Number(ch)} index={reel++} line={line} size={size} delay={delay} font={font} style={tight} />
+          ) : (
+            <Text key={i} className="font-display" style={[font, tight]}>{ch}</Text>
+          ),
+        )}
       </View>
     </View>
   )
 }
 
-function Reel({ target, index, width, line, delay, font }: { target: number; index: number; width: number; line: number; delay: number; font: StyleProp<TextStyle> }) {
+function Reel({ target, index, line, size, delay, font, style }: { target: number; index: number; line: number; size: number; delay: number; font: StyleProp<TextStyle>; style: StyleProp<ViewStyle> }) {
   const reduceMotion = useReducedMotion()
   // Reels further right spin more turns, so the number settles from left to right.
   const spins = (1 + Math.min(index, 2)) * 10 + target
@@ -219,14 +221,20 @@ function Reel({ target, index, width, line, delay, font }: { target: number; ind
     if (reduceMotion) return
     y.value = withDelay(delay + index * 90, withTiming(-spins * line, { duration: 1400, easing: Easing.bezier(0.2, 0.8, 0.2, 1) }))
   }, [delay, index, spins, line, reduceMotion, y])
-  const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }))
+  const spin = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }))
+  // The window reaches a little past the digit either side, so a wider digit passing through
+  // isn't cut off; only the top and bottom clip.
+  const pad = size * 0.2
   return (
-    <View style={{ width, height: line, overflow: 'hidden' }}>
-      <Animated.View style={style}>
-        {Array.from({ length: spins + 1 }, (_, r) => (
-          <Text key={r} className="font-display" style={[font, { width, height: line, textAlign: 'center' }]}>{r % 10}</Text>
-        ))}
-      </Animated.View>
+    <View style={style}>
+      <Text className="font-display" style={[font, { opacity: 0 }]}>{target}</Text>
+      <View style={{ position: 'absolute', top: 0, bottom: 0, left: -pad, right: -pad, overflow: 'hidden' }}>
+        <Animated.View style={spin}>
+          {Array.from({ length: spins + 1 }, (_, r) => (
+            <Text key={r} className="font-display" style={[font, { height: line, textAlign: 'center' }]}>{r % 10}</Text>
+          ))}
+        </Animated.View>
+      </View>
     </View>
   )
 }
