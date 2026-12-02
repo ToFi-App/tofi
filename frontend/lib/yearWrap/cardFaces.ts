@@ -30,8 +30,10 @@ const KNOWN: [RegExp, CardFaceColors][] = [
   [/blue cash|blue business/i, { colors: ['#4F8DF5', '#1E40AF'], ink: LIGHT_INK, bar: '#7FAEFA' }],
   [/sapphire reserve/i, { colors: ['#24324F', '#0B1220'], ink: LIGHT_INK, bar: '#7B93C4' }],
   [/sapphire/i, { colors: ['#3463B8', '#173B7D'], ink: LIGHT_INK, bar: '#7EA4E6' }],
+  [/freedom unlimited/i, { colors: ['#2D4E8A', '#132B57'], ink: LIGHT_INK, bar: '#6F94D6' }],
   [/freedom/i, { colors: ['#4A90E2', '#1F5FB8'], ink: LIGHT_INK, bar: '#7FB2EE' }],
   [/apple card/i, { colors: ['#FFFFFF', '#E3E5E8'], ink: DARK_INK, bar: '#E5E7EB' }],
+  [/discover/i, { colors: ['#F59A3C', '#D4571C'], ink: LIGHT_INK, bar: '#F7A65A' }],
   [/bilt/i, { colors: ['#2A2A2A', '#050505'], ink: LIGHT_INK, bar: '#BDBDBD' }],
   [/double cash/i, { colors: ['#6E9CC4', '#2E5C86'], ink: LIGHT_INK, bar: '#8FB6D9' }],
 ]
