@@ -22,6 +22,7 @@ import { CategoryIcon } from '@/components/categories/CategoryIcon'
 import { GroupIcon } from '@/components/groups/GroupIcon'
 import { categoryIconEmoji } from '@/lib/categories/icons'
 import type { WrapCard, YearWrap } from '@/hooks/useYearWrap'
+import { knownCardFace, type CardFaceColors } from '@/lib/yearWrap/cardFaces'
 import { Bob, Burst, DriftingSquares, Hover, RisingEmoji, Sky, Sparkles, SwayingEmoji } from './motion'
 import {
   Body,
@@ -411,10 +412,10 @@ function goToCard(wrap: YearWrap): CardSpec {
           <Rise step={2.8} style={{ marginTop: 14 }}>
             {wrap.cards.map((card, i) => (
               <View key={card.accountId} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9 }}>
-                <AccountLogo card={card} size={28} face={c.faces[i]} />
+                <AccountLogo card={card} size={28} face={faceFor(card, i)} />
                 <Text className="font-display" numberOfLines={1} style={{ color: c.ink, width: 116, fontSize: 14 }}>{card.name}</Text>
                 <View style={{ flex: 1 }}>
-                  <GrowBar fraction={card.share / top.share} color={c.bars[i]} track={hexToRgba(c.ink, 0.12)} height={8} delay={1300 + i * 150} />
+                  <GrowBar fraction={card.share / top.share} color={faceFor(card, i).bar} track={hexToRgba(c.ink, 0.12)} height={8} delay={1300 + i * 150} />
                 </View>
                 <Text className="font-display" style={[TABULAR, { color: c.ink, width: 40, textAlign: 'right', fontSize: 14 }]}>{percent(card.share)}</Text>
               </View>
@@ -428,7 +429,7 @@ function goToCard(wrap: YearWrap): CardSpec {
 
 /**
  * The cards as a little wallet: the runners-up fan out behind, the go-to card slides up in front
- * and then floats gently, with a sheen passing over it now and then.
+ * and then tilts gently in the light, with a sheen passing over it now and then.
  */
 function Wallet({ cards }: { cards: WrapCard[] }) {
   const { width } = useWindowDimensions()
@@ -438,7 +439,11 @@ function Wallet({ cards }: { cards: WrapCard[] }) {
     <View style={{ height: faceHeight + 50, marginTop: 6, alignItems: 'center' }}>
       {cards[2] ? <BackCard card={cards[2]} index={2} side={1} width={faceWidth} height={faceHeight} /> : null}
       {cards[1] ? <BackCard card={cards[1]} index={1} side={-1} width={faceWidth} height={faceHeight} /> : null}
-      <FrontCard card={cards[0]} width={faceWidth} height={faceHeight} />
+      {/* Its own layer, kept (collapsable false) and in front: iOS otherwise sorts the tilted card
+          in depth against the cards behind it, and they cut through the half tilted away. */}
+      <View collapsable={false} pointerEvents="none" style={[StyleSheet.absoluteFill, { zIndex: 2, alignItems: 'center' }]}>
+        <FrontCard card={cards[0]} width={faceWidth} height={faceHeight} />
+      </View>
     </View>
   )
 }
@@ -484,12 +489,11 @@ function FrontCard({ card, width, height }: { card: WrapCard; width: number; hei
     const a = tilt.value * Math.PI * 2
     return {
       opacity: enter.value,
-      // Flat moves only: a 3D tilt makes iOS sort the card's halves in depth against the cards
-      // behind it, and they cut through it.
       transform: [
-        { translateY: 260 - 246 * enter.value - 4 * Math.sin(a) },
-        { rotate: `${-7 * (1 - enter.value) + 1.4 * Math.sin(a + Math.PI / 3)}deg` },
-        { scale: 0.92 + 0.08 * enter.value },
+        { perspective: 900 },
+        { translateY: 260 - 246 * enter.value - 3 * Math.sin(a) },
+        { rotateX: `${40 * (1 - enter.value) + 3.5 * Math.sin(a + Math.PI / 3)}deg` },
+        { rotateY: `${9 * Math.sin(a)}deg` },
       ],
     }
   })
@@ -507,13 +511,19 @@ function FrontCard({ card, width, height }: { card: WrapCard; width: number; hei
   )
 }
 
-/** A card face in one of the wallet's colours, with the bank's logo and the card's last four. */
+/** A recognisable card's own colours, or else the wallet's colours for its place. */
+function faceFor(card: WrapCard, index: number): CardFaceColors {
+  const c = C.goTo
+  return knownCardFace(card.name, card.institutionName) ?? { colors: c.faces[index] as unknown as [string, string], ink: c.faceInk, bar: c.bars[index] }
+}
+
+/** A card face in its colours, with the bank's logo and the card's last four. */
 function CardFace({ card, index, width, height, chip = false, children }: { card: WrapCard; index: number; width: number; height: number; chip?: boolean; children?: ReactNode }) {
   const c = C.goTo
-  const face = c.faces[index]
+  const face = faceFor(card, index)
   return (
     <LinearGradient
-      colors={face as unknown as [string, string]}
+      colors={face.colors as unknown as [string, string]}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={{ width, height, borderRadius: 18, padding: 18, justifyContent: 'space-between', overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.28, shadowRadius: 15, shadowOffset: { width: 0, height: 16 } }}
@@ -524,8 +534,8 @@ function CardFace({ card, index, width, height, chip = false, children }: { card
       </View>
       {chip ? (
         <View>
-          {card.mask ? <Text className="font-mono" style={{ color: c.faceInk, opacity: 0.9, fontSize: 15, letterSpacing: 2 }}>{`•••• •••• •••• ${card.mask}`}</Text> : null}
-          <Text className="font-display" numberOfLines={1} style={{ color: c.faceInk, opacity: 0.85, fontSize: 13, marginTop: 6 }}>{card.name}</Text>
+          {card.mask ? <Text className="font-mono" style={{ color: face.ink, opacity: 0.9, fontSize: 15, letterSpacing: 2 }}>{`•••• •••• •••• ${card.mask}`}</Text> : null}
+          <Text className="font-display" numberOfLines={1} style={{ color: face.ink, opacity: 0.85, fontSize: 13, marginTop: 6 }}>{card.name}</Text>
         </View>
       ) : null}
       {children}
@@ -537,17 +547,20 @@ function CardFace({ card, index, width, height, chip = false, children }: { card
  * The bank's logo on a round chip: the logo Plaid sent, the Apple mark for an Apple account, or the
  * bank's initial in the card's colour when there's neither.
  */
-function AccountLogo({ card, size, face, light = false }: { card: WrapCard; size: number; face: readonly string[]; light?: boolean }) {
+function AccountLogo({ card, size, face, light = false }: { card: WrapCard; size: number; face: CardFaceColors; light?: boolean }) {
   const initial = (card.institutionName ?? card.name).trim().charAt(0).toUpperCase()
-  const background = light || card.mark ? '#FFFFFF' : face[1]
+  const background = light || card.mark ? '#FFFFFF' : face.colors[0]
+  // A pale face (Apple Card, Platinum) takes dark ink, and its white chip needs an edge to show.
+  const pale = face.ink !== '#FFFFFF'
+  const edge = light && pale ? { borderWidth: 1, borderColor: 'rgba(0,0,0,0.1)' } : null
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: background, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+    <View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: background, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }, edge]}>
       {card.mark?.kind === 'logo' ? (
         <Image source={{ uri: `data:image/png;base64,${card.mark.logo}` }} style={{ width: size * 0.8, height: size * 0.8, borderRadius: size * 0.4 }} />
       ) : card.mark?.kind === 'apple' ? (
         <Ionicons name="logo-apple" size={size * 0.6} color="#111111" />
       ) : (
-        <Text className="font-display" style={{ color: light ? face[1] : '#FFFFFF', fontSize: size * 0.44 }}>{initial}</Text>
+        <Text className="font-display" style={{ color: pale ? face.ink : light ? face.colors[1] : '#FFFFFF', fontSize: size * 0.44 }}>{initial}</Text>
       )}
     </View>
   )
