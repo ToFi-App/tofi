@@ -150,6 +150,7 @@ export function YearWrapStoryView({ wrap, onClose, startAt = 0 }: { wrap: YearWr
         style={[StyleSheet.absoluteFill, { shadowColor: colors.textPrimary, shadowOpacity: 0.25, shadowRadius: 18, shadowOffset: { width: 0, height: 0 } }]}
       >
         <Background background={card.background} />
+        {card.backdrop}
         <View
           pointerEvents={card.interactive ? 'box-none' : 'none'}
           style={{ flex: 1, paddingTop: insets.top + 62, paddingBottom: insets.bottom + 24, paddingHorizontal: CARD_PADDING }}

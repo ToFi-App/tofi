@@ -1,12 +1,28 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Pressable, Share, StyleSheet, Switch, Text, View, useWindowDimensions } from 'react-native'
-import Animated, { Easing, ZoomIn, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated'
+import { Image, Pressable, Share, StyleSheet, Switch, Text, View, useWindowDimensions } from 'react-native'
+import Animated, {
+  Easing,
+  FadeInDown,
+  ZoomIn,
+  interpolate,
+  useAnimatedProps,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated'
 import { LinearGradient } from 'expo-linear-gradient'
-import Svg, { Circle, Path, Polygon, Rect } from 'react-native-svg'
+import Svg, { Circle, Line, Path, Polygon, Rect } from 'react-native-svg'
+import { Ionicons } from '@expo/vector-icons'
 import { yearWrapColors as C, colors, hexToRgba } from '@/constants/theme'
 import { CategoryIcon } from '@/components/categories/CategoryIcon'
 import { GroupIcon } from '@/components/groups/GroupIcon'
-import type { YearWrap } from '@/hooks/useYearWrap'
+import { categoryIconEmoji } from '@/lib/categories/icons'
+import type { WrapCard, YearWrap } from '@/hooks/useYearWrap'
+import { Bob, Burst, DriftingSquares, Hover, RisingEmoji, Sky, Sparkles, SwayingEmoji } from './motion'
 import {
   Body,
   CARD_PADDING,
@@ -19,6 +35,7 @@ import {
   MONTHS_SHORT,
   Rise,
   Rule,
+  SlotNumber,
   Strong,
   dollars,
   percent,
@@ -33,6 +50,8 @@ export interface CardSpec {
   ink: string
   dark: boolean
   background: string | readonly string[]
+  /** What moves behind the content: drifting emoji, sparkles, clouds. Drawn over the background. */
+  backdrop?: ReactNode
   /** When, after the card appears, its big moment lands: a light buzz there. */
   hapticAt?: number
   confetti?: boolean
@@ -52,6 +71,7 @@ export function buildCards(wrap: YearWrap, masked: boolean, onRestart: () => voi
   if (wrap.lastYear) cards.push(lastYearCard(wrap, masked))
   if (wrap.purchases > 0) cards.push(heatmapCard(wrap, masked))
   if (wrap.categories.length >= 2) cards.push(categoriesCard(wrap))
+  if (wrap.cards.length > 0) cards.push(goToCard(wrap))
   if (wrap.favourite) cards.push(favouriteCard(wrap, masked))
   if (wrap.mostExpensive) cards.push(receiptCard(wrap, masked))
   if (wrap.trips.length > 0) cards.push(tripsCard(wrap, masked))
@@ -69,6 +89,7 @@ function introCard(wrap: YearWrap): CardSpec {
     ink: c.ink,
     dark: false,
     background: c.stops,
+    backdrop: <RisingEmoji emoji={['🍔', '✈️', '☕', '🛍️', '🏖️', '🚕', '🎁', '💸', '🎟️', '🍣']} count={14} opacity={0.35} />,
     content: (
       <CardFrame label="ToFi · Year in review" note="Tap to start" ink={c.ink}>
         <Rise step={0}>
@@ -92,12 +113,12 @@ function totalCard(wrap: YearWrap, masked: boolean): CardSpec {
     ink: c.ink,
     dark: true,
     background: c.stops,
-    hapticAt: 1850,
+    hapticAt: 2000,
     content: (
       <CardFrame label="The big number" note="Not counting transfers, card payments or money paid back to you." ink={c.ink}>
         <Headline text="You spent" color={c.ink} size={28} />
         <Rise step={0.8}>
-          <CountUp value={wrap.spent} format={(n) => dollars(n, masked)} color={c.ink} size={82} style={{ marginTop: 8 }} />
+          <SlotNumber value={wrap.spent} masked={masked} color={c.ink} style={{ marginTop: 8 }} />
         </Rise>
         <Rise step={2.5}>
           <Rule color={c.ink} style={{ marginTop: 24, marginBottom: 18 }} />
@@ -105,7 +126,7 @@ function totalCard(wrap: YearWrap, masked: boolean): CardSpec {
             {stats.map((s, i) => (
               <View key={s.label} style={{ flex: 1, paddingLeft: i ? 16 : 0, borderLeftWidth: i ? 1.5 : 0, borderColor: hexToRgba(c.ink, 0.18) }}>
                 <Text className="font-display" numberOfLines={1} adjustsFontSizeToFit style={[TABULAR, { color: c.ink, fontSize: 26 }]}>{s.value}</Text>
-                <Text className="font-sans" style={{ color: c.ink, opacity: 0.7, fontSize: 13, marginTop: 2 }}>{s.label}</Text>
+                <Text className="font-sans" style={{ color: c.ink, opacity: 0.8, fontSize: 13, marginTop: 2 }}>{s.label}</Text>
               </View>
             ))}
           </View>
@@ -118,45 +139,132 @@ function totalCard(wrap: YearWrap, masked: boolean): CardSpec {
 function lastYearCard(wrap: YearWrap, masked: boolean): CardSpec {
   const c = C.lastYear
   const last = wrap.lastYear!
-  const max = Math.max(last.spent, wrap.spent)
   const pct = Math.abs(Math.round(last.change * 100))
-  const headline = pct === 0 ? 'About the same\nas last year.' : `You spent ${pct}% ${last.change < 0 ? 'less' : 'more'}\nthan last year.`
+  const less = last.change < 0
   return {
     key: 'last-year',
     ink: c.ink,
     dark: true,
-    background: c.bg,
+    background: c.stops,
+    hapticAt: 2100,
     content: (
-      <CardFrame label={`Compared with ${wrap.year - 1}`} note={`January 1 to ${MONTHS_LONG[Number(wrap.through.slice(5, 7)) - 1]} ${Number(wrap.through.slice(8))}, both years.`} ink={c.ink}>
-        <Headline text={headline} color={c.ink} />
-        <Rise step={1.8} style={{ marginTop: 26, gap: 14 }}>
-          {[
-            { label: String(wrap.year - 1), amount: last.spent, color: c.before },
-            { label: String(wrap.year), amount: wrap.spent, color: c.ink },
-          ].map((row, i) => (
-            <View key={row.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Text className="font-display" style={{ color: c.ink, width: 44, fontSize: 15 }}>{row.label}</Text>
-              <View style={{ flex: 1 }}>
-                <GrowBar fraction={row.amount / max} color={row.color} track={hexToRgba(c.ink, 0.08)} height={16} delay={900 + i * 250} />
-              </View>
-              <Text className="font-display" style={[TABULAR, { color: c.ink, width: 78, textAlign: 'right', fontSize: 15 }]}>{dollars(row.amount, masked)}</Text>
-            </View>
-          ))}
+      <CardFrame label={`${wrap.year - 1} vs ${wrap.year}`} note={`January 1 to ${MONTHS_LONG[Number(wrap.through.slice(5, 7)) - 1]} ${Number(wrap.through.slice(8))}, both years.`} ink={c.ink}>
+        <Rise step={0.2}>
+          <Text className="font-display" numberOfLines={1} adjustsFontSizeToFit style={[TABULAR, { color: c.ink, fontSize: 88, lineHeight: 88, letterSpacing: -3.5 }]}>
+            {pct === 0 ? 'The same' : `${pct}% ${less ? 'less' : 'more'}`}
+          </Text>
+          <Body color={c.ink} style={{ fontSize: 18, marginTop: 6 }}>{pct === 0 ? 'as last year, give or take.' : 'spent than last year'}</Body>
         </Rise>
+        <Towers last={last.spent} now={wrap.spent} year={wrap.year} masked={masked} showGap={pct > 0} />
         {last.changes.length ? (
-          <Rise step={2.8} style={{ marginTop: 26 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 22 }}>
             {last.changes.map((ch, i) => (
-              <View key={ch.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, borderBottomWidth: i < last.changes.length - 1 ? 1 : 0, borderColor: hexToRgba(c.ink, 0.1) }}>
-                <CategoryIcon icon={ch.icon} size={18} color={ch.color} />
-                <Text className="font-display" style={{ color: c.ink, flex: 1, fontSize: 17 }}>{ch.name}</Text>
-                <Text className="font-display" style={[TABULAR, { color: ch.change < 0 ? c.down : c.up, fontSize: 17 }]}>{percent(ch.change, true)}</Text>
-              </View>
+              <Rise key={ch.name} step={2.6 + i * 0.3}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: c.pill, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 8, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }}>
+                  <Text allowFontScaling={false} style={{ fontSize: 14 }}>{categoryIconEmoji(ch.icon)}</Text>
+                  <Text className="font-display" style={{ color: c.ink, fontSize: 14 }}>{ch.name}</Text>
+                  <Text className="font-display" style={[TABULAR, { color: ch.change < 0 ? c.down : c.up, fontSize: 14 }]}>{percent(ch.change, true)}</Text>
+                </View>
+              </Rise>
             ))}
-          </Rise>
+          </View>
         ) : null}
       </CardFrame>
     ),
   }
+}
+
+/**
+ * Last year and this year as two towers side by side, the taller at full height. What's between
+ * them is drawn on this year's tower: a dashed green gap where the money not spent would have been,
+ * or a red band for the extra, labelled with the difference.
+ */
+function Towers({ last, now, year, masked, showGap }: { last: number; now: number; year: number; masked: boolean; showGap: boolean }) {
+  const c = C.lastYear
+  const max = Math.max(last, now, 1)
+  const less = now < last
+  const gap = 1 - Math.min(last, now) / max
+  const column = (label: string, amount: number, fraction: number, current: boolean, step: number) => (
+    <View style={{ width: 118, height: '100%', alignItems: 'center' }}>
+      <Rise step={step}>
+        <Text className="font-display" style={[TABULAR, { color: c.ink, fontSize: 18, marginBottom: 8 }]}>{dollars(amount, masked)}</Text>
+      </Rise>
+      <View style={{ flex: 1, width: '100%', justifyContent: 'flex-end' }}>
+        <Grow fraction={fraction} delay={current ? 950 : 700}>
+          {current ? (
+            <LinearGradient colors={c.tower as unknown as [string, string]} style={StyleSheet.absoluteFill} />
+          ) : (
+            <Stripes color={c.ink} />
+          )}
+        </Grow>
+        {current && showGap ? <Gap fraction={gap} less={less} label={dollars(Math.abs(last - now), masked, less ? '−' : '+')} /> : null}
+      </View>
+      <Text className="font-display" style={{ color: c.ink, opacity: 0.75, fontSize: 15, marginTop: 8 }}>{label}</Text>
+    </View>
+  )
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: 18, height: 270, marginTop: 22 }}>
+      {column(String(year - 1), last, last / max, false, 1.4)}
+      {column(String(year), now, now / max, true, 1.8)}
+    </View>
+  )
+}
+
+/** A tower's body, growing up from the floor to `fraction` of the column. */
+function Grow({ fraction, delay, children }: { fraction: number; delay: number; children: ReactNode }) {
+  const h = useSharedValue(0)
+  useEffect(() => {
+    h.value = withDelay(delay, withTiming(fraction, { duration: 1100, easing: Easing.bezier(0.2, 0.8, 0.2, 1) }))
+  }, [fraction, delay, h])
+  const style = useAnimatedStyle(() => ({ height: `${h.value * 100}%` }))
+  return <Animated.View style={[{ width: '100%', borderTopLeftRadius: 16, borderTopRightRadius: 16, borderBottomLeftRadius: 6, borderBottomRightRadius: 6, overflow: 'hidden' }, style]}>{children}</Animated.View>
+}
+
+/** Last year's tower: hatched, as something past, so this year's solid one reads as the one that counts. */
+function Stripes({ color }: { color: string }) {
+  return (
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: hexToRgba(color, 0.11) }]}>
+      <Svg width="100%" height="100%">
+        {Array.from({ length: 36 }, (_, i) => (
+          <Line key={i} x1={i * 20 - 300} y1={300} x2={i * 20} y2={0} stroke={hexToRgba(color, 0.07)} strokeWidth={7} />
+        ))}
+      </Svg>
+    </View>
+  )
+}
+
+function Gap({ fraction, less, label }: { fraction: number; less: boolean; label: string }) {
+  const c = C.lastYear
+  const color = less ? c.down : c.up
+  // A sliver of a gap can't hold its label, so the label sits on a pill centred on it instead.
+  const roomy = fraction >= 0.14
+  return (
+    <Animated.View
+      entering={FadeInDown.delay(2000).springify().damping(11)}
+      style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        top: 0,
+        height: `${fraction * 100}%`,
+        borderWidth: 2,
+        borderStyle: 'dashed',
+        borderColor: hexToRgba(color, 0.7),
+        borderTopLeftRadius: 16,
+        borderTopRightRadius: 16,
+        borderBottomLeftRadius: 4,
+        borderBottomRightRadius: 4,
+        backgroundColor: less ? hexToRgba(color, 0.08) : hexToRgba(color, 0.85),
+        alignItems: 'center',
+        justifyContent: 'center',
+        overflow: 'visible',
+      }}
+    >
+      <View style={roomy ? undefined : { position: 'absolute', backgroundColor: c.pill, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 3 }}>
+        <Text className="font-display" style={[TABULAR, { color: less || !roomy ? color : c.pill, fontSize: 14 }]}>{label}</Text>
+      </View>
+    </Animated.View>
+  )
 }
 
 function heatmapCard(wrap: YearWrap, masked: boolean): CardSpec {
@@ -166,6 +274,7 @@ function heatmapCard(wrap: YearWrap, masked: boolean): CardSpec {
     ink: c.ink,
     dark: true,
     background: c.bg,
+    backdrop: <DriftingSquares colors={c.scale.slice(1)} count={26} opacity={0.35} />,
     content: (
       <CardFrame label="Day by day" note="Darker squares are bigger spending days." ink={c.ink}>
         <Headline text={"Your year\nin spending"} color={c.ink} />
@@ -253,6 +362,7 @@ function categoriesCard(wrap: YearWrap): CardSpec {
     ink: c.ink,
     dark: false,
     background: c.stops,
+    backdrop: <CategoryOrbs wrap={wrap} />,
     content: (
       <CardFrame label="Top categories" note="Share of everything you spent." ink={c.ink}>
         <Headline text={runaway ? `${first.name} won.\nIt wasn’t close.` : `${first.name}\ntook the top spot.`} color={c.ink} />
@@ -272,6 +382,186 @@ function categoriesCard(wrap: YearWrap): CardSpec {
   }
 }
 
+function goToCard(wrap: YearWrap): CardSpec {
+  const c = C.goTo
+  const [top] = wrap.cards
+  const short = top.institutionName ?? top.name
+  return {
+    key: 'go-to',
+    ink: c.ink,
+    dark: false,
+    background: c.stops,
+    hapticAt: 1700,
+    content: (
+      <CardFrame label="Your go-to card" note={wrap.cards.length > 1 ? 'Share of your spending by the card it went on.' : undefined} ink={c.ink}>
+        <Wallet cards={wrap.cards} />
+        <Headline text={wrap.cards.length > 1 ? `${short} did the\nheavy lifting.` : `${short} did\nall the lifting.`} color={c.ink} style={{ marginTop: 10 }} />
+        <Rise step={2.2}>
+          <Body color={c.ink} style={{ marginTop: 8 }}>
+            {`${top.purchases.toLocaleString('en-US')} ${top.purchases === 1 ? 'purchase' : 'purchases'}`}
+            {wrap.cards.length > 1 ? <>, <Strong>{percent(top.share)}</Strong> of your spending.</> : '.'}
+          </Body>
+        </Rise>
+        {wrap.cards.length > 1 ? (
+          <Rise step={2.8} style={{ marginTop: 14 }}>
+            {wrap.cards.map((card, i) => (
+              <View key={card.accountId} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9 }}>
+                <AccountLogo card={card} size={28} face={c.faces[i]} />
+                <Text className="font-display" numberOfLines={1} style={{ color: c.ink, width: 116, fontSize: 14 }}>{card.name}</Text>
+                <View style={{ flex: 1 }}>
+                  <GrowBar fraction={card.share / top.share} color={c.bars[i]} track={hexToRgba(c.ink, 0.12)} height={8} delay={1300 + i * 150} />
+                </View>
+                <Text className="font-display" style={[TABULAR, { color: c.ink, width: 40, textAlign: 'right', fontSize: 14 }]}>{percent(card.share)}</Text>
+              </View>
+            ))}
+          </Rise>
+        ) : null}
+      </CardFrame>
+    ),
+  }
+}
+
+/**
+ * The cards as a little wallet: the runners-up fan out behind, the go-to card slides up in front
+ * and then tilts gently in the light, with a sheen passing over it now and then.
+ */
+function Wallet({ cards }: { cards: WrapCard[] }) {
+  const { width } = useWindowDimensions()
+  const faceWidth = Math.min(270, width - CARD_PADDING * 2 - 40)
+  const faceHeight = Math.round(faceWidth * 0.63)
+  return (
+    <View style={{ height: faceHeight + 50, marginTop: 6, alignItems: 'center' }}>
+      {cards[2] ? <BackCard card={cards[2]} index={2} side={1} width={faceWidth} height={faceHeight} /> : null}
+      {cards[1] ? <BackCard card={cards[1]} index={1} side={-1} width={faceWidth} height={faceHeight} /> : null}
+      <FrontCard card={cards[0]} width={faceWidth} height={faceHeight} />
+    </View>
+  )
+}
+
+const DEAL = Easing.bezier(0.2, 0.8, 0.2, 1)
+
+function BackCard({ card, index, side, width, height }: { card: WrapCard; index: number; side: 1 | -1; width: number; height: number }) {
+  const t = useSharedValue(0)
+  useEffect(() => {
+    t.value = withDelay(350 + (index - 1) * 100, withTiming(1, { duration: 900, easing: DEAL }))
+  }, [index, t])
+  const style = useAnimatedStyle(() => ({
+    opacity: t.value * 0.75,
+    transform: [
+      { translateX: side * 46 * t.value },
+      { translateY: 260 - 266 * t.value },
+      { rotate: `${side * 11 * t.value}deg` },
+      { scale: 1 - 0.1 * t.value },
+    ],
+  }))
+  return (
+    <Animated.View style={[{ position: 'absolute', top: 20 }, style]}>
+      <CardFace card={card} index={index} width={width} height={height} />
+    </Animated.View>
+  )
+}
+
+function FrontCard({ card, width, height }: { card: WrapCard; width: number; height: number }) {
+  const reduceMotion = useReducedMotion()
+  const enter = useSharedValue(reduceMotion ? 1 : 0)
+  const tilt = useSharedValue(0)
+  const sheen = useSharedValue(0)
+  useEffect(() => {
+    if (reduceMotion) return
+    enter.value = withDelay(600, withTiming(1, { duration: 1100, easing: DEAL }))
+    tilt.value = withDelay(2000, withRepeat(withTiming(1, { duration: 5000, easing: Easing.linear }), -1))
+    sheen.value = withDelay(1600, withRepeat(withTiming(1, { duration: 2200, easing: Easing.inOut(Easing.quad) }), -1))
+  }, [reduceMotion, enter, tilt, sheen])
+  const style = useAnimatedStyle(() => {
+    const a = tilt.value * Math.PI * 2
+    return {
+      opacity: enter.value,
+      transform: [
+        { perspective: 900 },
+        { translateY: 260 - 246 * enter.value - 3 * Math.sin(a) },
+        { rotateX: `${40 * (1 - enter.value) + 3.5 * Math.sin(a + Math.PI / 3)}deg` },
+        { rotateY: `${9 * Math.sin(a)}deg` },
+      ],
+    }
+  })
+  const sheenStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: interpolate(sheen.value, [0, 0.6, 1], [-width, width * 1.2, width * 1.2]) }, { rotate: '20deg' }],
+  }))
+  return (
+    <Animated.View style={[{ position: 'absolute', top: 20 }, style]}>
+      <CardFace card={card} index={0} width={width} height={height} chip>
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: -height * 0.5, left: 0, width: width * 0.35, height: height * 2 }, sheenStyle]}>
+          <LinearGradient colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.35)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
+        </Animated.View>
+      </CardFace>
+    </Animated.View>
+  )
+}
+
+/** A card face in one of the wallet's colours, with the bank's logo and the card's last four. */
+function CardFace({ card, index, width, height, chip = false, children }: { card: WrapCard; index: number; width: number; height: number; chip?: boolean; children?: ReactNode }) {
+  const c = C.goTo
+  const face = c.faces[index]
+  return (
+    <LinearGradient
+      colors={face as unknown as [string, string]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={{ width, height, borderRadius: 18, padding: 18, justifyContent: 'space-between', overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.28, shadowRadius: 15, shadowOffset: { width: 0, height: 16 } }}
+    >
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <AccountLogo card={card} size={34} face={face} light />
+        {chip ? <LinearGradient colors={c.chip as unknown as [string, string]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 34, height: 26, borderRadius: 6 }} /> : null}
+      </View>
+      {chip ? (
+        <View>
+          {card.mask ? <Text className="font-mono" style={{ color: c.faceInk, opacity: 0.9, fontSize: 15, letterSpacing: 2 }}>{`•••• •••• •••• ${card.mask}`}</Text> : null}
+          <Text className="font-display" numberOfLines={1} style={{ color: c.faceInk, opacity: 0.85, fontSize: 13, marginTop: 6 }}>{card.name}</Text>
+        </View>
+      ) : null}
+      {children}
+    </LinearGradient>
+  )
+}
+
+/**
+ * The bank's logo on a round chip: the logo Plaid sent, the Apple mark for an Apple account, or the
+ * bank's initial in the card's colour when there's neither.
+ */
+function AccountLogo({ card, size, face, light = false }: { card: WrapCard; size: number; face: readonly string[]; light?: boolean }) {
+  const initial = (card.institutionName ?? card.name).trim().charAt(0).toUpperCase()
+  const background = light || card.mark ? '#FFFFFF' : face[1]
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: background, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+      {card.mark?.kind === 'logo' ? (
+        <Image source={{ uri: `data:image/png;base64,${card.mark.logo}` }} style={{ width: size * 0.8, height: size * 0.8, borderRadius: size * 0.4 }} />
+      ) : card.mark?.kind === 'apple' ? (
+        <Ionicons name="logo-apple" size={size * 0.6} color="#111111" />
+      ) : (
+        <Text className="font-display" style={{ color: light ? face[1] : '#FFFFFF', fontSize: size * 0.44 }}>{initial}</Text>
+      )}
+    </View>
+  )
+}
+
+/** The top categories' own emoji, large and faint, swaying behind the bars: the biggest category biggest. */
+function CategoryOrbs({ wrap }: { wrap: YearWrap }) {
+  const { width, height } = useWindowDimensions()
+  // Laid out for a 390 × 844 phone, then scaled: clear of the headline and the bars' labels.
+  const spots: [size: number, x: number, y: number, rank: number][] = [
+    [120, 70, 8, 0], [84, 290, 70, 1], [70, 40, 620, 2], [62, 300, 560, 3], [54, 170, 720, 4], [46, 250, 160, 0], [40, 20, 330, 1],
+  ]
+  const cats = wrap.categories
+  const items = spots.map(([size, x, y, rank]) => ({
+    emoji: categoryIconEmoji(cats[rank % cats.length].icon),
+    size,
+    x: (x / 390) * width,
+    y: (y / 844) * height,
+    opacity: size > 80 ? 0.16 : 0.12,
+  }))
+  return <SwayingEmoji items={items} />
+}
+
 function favouriteCard(wrap: YearWrap, masked: boolean): CardSpec {
   const c = C.favourite
   const fav = wrap.favourite!
@@ -281,6 +571,7 @@ function favouriteCard(wrap: YearWrap, masked: boolean): CardSpec {
     dark: true,
     background: c.bg,
     hapticAt: 1700,
+    backdrop: <RisingEmoji emoji={favouriteEmoji(fav)} count={10} opacity={0.5} />,
     content: (
       <CardFrame
         label="Your favourite place"
@@ -304,6 +595,11 @@ function favouriteCard(wrap: YearWrap, masked: boolean): CardSpec {
   }
 }
 
+/** What drifts up behind the favourite place: coffee and pastries for a café, else its category's emoji. */
+function favouriteEmoji(fav: NonNullable<YearWrap['favourite']>): string[] {
+  return fav.coffee ? ['☕', '🥐', '☕', '🧁'] : [categoryIconEmoji(fav.icon)]
+}
+
 function receiptCard(wrap: YearWrap, masked: boolean): CardSpec {
   const c = C.receipt
   return {
@@ -311,7 +607,13 @@ function receiptCard(wrap: YearWrap, masked: boolean): CardSpec {
     ink: c.ink,
     dark: false,
     background: c.stops,
-    hapticAt: 1700,
+    hapticAt: 2400,
+    backdrop: (
+      <>
+        <Sparkles color={c.sparkle} count={20} opacity={0.95} />
+        <Burst color={c.sparkle} delay={2350} />
+      </>
+    ),
     content: (
       <CardFrame label="Your most expensive purchase" note="Rent and other bills aren’t counted." ink={c.ink}>
         <Receipt wrap={wrap} masked={masked} />
@@ -415,6 +717,7 @@ function tripsCard(wrap: YearWrap, masked: boolean): CardSpec {
     dark: true,
     background: c.bg,
     hapticAt: 1700,
+    backdrop: <Sky pathColor={hexToRgba(c.ink, 0.18)} />,
     content: (
       <CardFrame
         label="Trips & groups"
@@ -429,7 +732,9 @@ function tripsCard(wrap: YearWrap, masked: boolean): CardSpec {
           {shown.map((trip, i) => (
             <Rise key={trip.group.id} step={2 + i * 0.35}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.card, borderRadius: 18, padding: 12 }}>
-                <GroupIcon color={trip.group.color} icon={trip.group.icon} size={40} />
+                <Bob delay={i * 350}>
+                  <GroupIcon color={trip.group.color} icon={trip.group.icon} size={40} />
+                </Bob>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text className="font-display" numberOfLines={1} style={{ color: c.ink, fontSize: 16 }}>{trip.group.name}</Text>
                   <Text className="font-sans" style={{ color: c.ink, opacity: 0.7, fontSize: 13 }}>
@@ -501,20 +806,36 @@ function investmentsCard(wrap: YearWrap, masked: boolean, hasNetWorth: boolean):
   }
 }
 
+const AnimatedPath = Animated.createAnimatedComponent(Path)
+const AnimatedCircle = Animated.createAnimatedComponent(Circle)
+
+/** The year's net worth as a line that draws itself left to right, then a dot that pulses at today. */
 function Sparkline({ series, color, dot }: { series: number[]; color: string; dot: string }) {
   const { width } = useWindowDimensions()
+  const reduceMotion = useReducedMotion()
   const w = width - CARD_PADDING * 2
   const h = 80
   const min = Math.min(...series)
   const max = Math.max(...series)
   const span = max - min || 1
-  const pts = series.map((v, i) => [(i / Math.max(1, series.length - 1)) * (w - 8) + 4, h - 7 - ((v - min) / span) * (h - 14)])
+  const pts = series.map((v, i) => [(i / Math.max(1, series.length - 1)) * (w - 12) + 6, h - 9 - ((v - min) / span) * (h - 18)])
   const d = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ')
+  const length = pts.reduce((sum, [x, y], i) => (i ? sum + Math.hypot(x - pts[i - 1][0], y - pts[i - 1][1]) : 0), 0) + 1
   const [lx, ly] = pts[pts.length - 1]
+
+  const drawn = useSharedValue(reduceMotion ? 1 : 0)
+  const pulse = useSharedValue(0)
+  useEffect(() => {
+    if (reduceMotion) return
+    drawn.value = withDelay(900, withTiming(1, { duration: 1600, easing: Easing.bezier(0.4, 0, 0.2, 1) }))
+    pulse.value = withDelay(2700, withRepeat(withSequence(withTiming(1, { duration: 800, easing: Easing.inOut(Easing.sin) }), withTiming(0, { duration: 800, easing: Easing.inOut(Easing.sin) })), -1))
+  }, [reduceMotion, drawn, pulse])
+  const lineProps = useAnimatedProps(() => ({ strokeDashoffset: length * (1 - drawn.value) }))
+  const dotProps = useAnimatedProps(() => ({ r: 5 + 3 * pulse.value, opacity: drawn.value >= 1 ? 1 : 0 }))
   return (
-    <Svg width={w} height={h} style={{ marginTop: 16 }}>
-      <Path d={d} stroke={color} strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      <Circle cx={lx} cy={ly} r={5} fill={dot} />
+    <Svg width={w} height={h} style={{ marginTop: 16, overflow: 'visible' }}>
+      <AnimatedPath d={d} stroke={color} strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" fill="none" strokeDasharray={[length, length]} animatedProps={lineProps} />
+      <AnimatedCircle cx={lx} cy={ly} fill={dot} animatedProps={dotProps} />
     </Svg>
   )
 }
@@ -536,7 +857,9 @@ function personalityCard(wrap: YearWrap): CardSpec {
             entering={ZoomIn.delay(150).springify().damping(9)}
             style={{ width: 168, height: 168, borderRadius: 84, alignItems: 'center', justifyContent: 'center', backgroundColor: hexToRgba(c.ink, 0.18), borderWidth: 3, borderColor: hexToRgba(c.ink, 0.4) }}
           >
-            <Text style={{ fontSize: 80 }}>{p.emoji}</Text>
+            <Hover>
+              <Text style={{ fontSize: 80 }}>{p.emoji}</Text>
+            </Hover>
           </Animated.View>
           <Headline text={p.title} color={c.ink} size={42} center style={{ marginTop: 22 }} />
           <Rise step={2.6}><Body color={c.ink} style={{ marginTop: 12, textAlign: 'center' }}>{p.blurb}</Body></Rise>
@@ -560,6 +883,7 @@ function shareCard(wrap: YearWrap, masked: boolean, onRestart: () => void): Card
     ink: c.ink,
     dark: true,
     background: c.bg,
+    backdrop: <Sparkles color={c.sparkle} count={18} opacity={1} />,
     interactive: true,
     content: <ShareContent wrap={wrap} masked={masked} onRestart={onRestart} />,
   }

@@ -55,7 +55,14 @@ export interface YearWrapData {
   perDay: number
   categories: WrapCategory[]
   topCategory: WrapCategory | null
-  favourite: (WrapMerchant & { topWeekday: string | null; runnersUp: WrapMerchant[] }) | null
+  favourite: (WrapMerchant & {
+    topWeekday: string | null
+    /** The icon of the category most of its visits fell in, for what floats behind the card. */
+    icon: string | null
+    /** Most of its visits were coffee-shop purchases, by Plaid's own category. */
+    coffee: boolean
+    runnersUp: WrapMerchant[]
+  }) | null
   mostExpensive: (WrapPurchase & { isBiggestDay: boolean; runnersUp: WrapPurchase[] }) | null
   /** Jan–Dec; null for a month that hasn't started or has no data. */
   months: (number | null)[]
@@ -70,12 +77,18 @@ export interface YearWrapData {
     change: number
     changes: { name: string; color: string; icon: string | null; change: number }[]
   } | null
+  /**
+   * Spending by the account it went on, largest first: which card did the work. Purchases with no
+   * account (some manual entries) are left out, so the shares are of what can be put on a card.
+   */
+  accounts: { accountId: string; amount: number; purchases: number; share: number }[]
   /** Coffee-shop purchases, by Plaid's own category. */
   coffeeVisits: number
   /** Share of spending that fell on a Saturday or Sunday, 0–1. */
   weekendShare: number
 }
 
+const COFFEE = 'FOOD_AND_DRINK_COFFEE'
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 /** Too small a base and the percentage is noise ("+400%" on $20). */
 const MIN_COMPARABLE = 100
@@ -168,12 +181,14 @@ export function computeYearWrap(input: {
     .sort((a, b) => b.amount - a.amount)
 
   // Places, by how often rather than how much: the coffee shop beats the one big flight.
-  const byMerchant = new Map<string, WrapMerchant & { weekdays: number[] }>()
+  const byMerchant = new Map<string, WrapMerchant & { weekdays: number[]; categories: Map<string, number>; coffee: number }>()
   for (const item of purchases) {
     const key = merchantKey(item)
     if (!key) continue
-    const entry = byMerchant.get(key) ?? { name: item.merchantName.trim(), visits: 0, amount: 0, weekdays: [0, 0, 0, 0, 0, 0, 0] }
+    const entry = byMerchant.get(key) ?? { name: item.merchantName.trim(), visits: 0, amount: 0, weekdays: [0, 0, 0, 0, 0, 0, 0], categories: new Map<string, number>(), coffee: 0 }
     entry.visits += 1
+    if (item.pfcDetailed === COFFEE) entry.coffee += 1
+    if (item.categoryId) entry.categories.set(item.categoryId, (entry.categories.get(item.categoryId) ?? 0) + 1)
     entry.amount += spendOf(item)
     entry.weekdays[parse(item.date).getDay()] += 1
     byMerchant.set(key, entry)
@@ -187,6 +202,8 @@ export function computeYearWrap(input: {
           visits: top.visits,
           amount: round2(top.amount),
           topWeekday: mostCommonWeekday(top.weekdays, top.visits),
+          coffee: top.coffee * 2 > top.visits,
+          icon: categoryById.get([...top.categories].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '')?.icon ?? null,
           runnersUp: merchants.slice(1, 4).map(({ name, visits, amount }) => ({ name, visits, amount: round2(amount) })),
         }
       : null
@@ -236,7 +253,20 @@ export function computeYearWrap(input: {
   const biggestMonth = comparable.length ? comparable.reduce((a, b) => (b.amount > a.amount ? b : a)) : null
   const quietestMonth = comparable.length > 1 ? comparable.reduce((a, b) => (b.amount < a.amount ? b : a)) : null
 
-  const coffeeVisits = purchases.filter((i) => i.pfcDetailed === 'FOOD_AND_DRINK_COFFEE').length
+  const byAccount = new Map<string, { amount: number; purchases: number }>()
+  for (const item of purchases) {
+    if (!item.accountId) continue
+    const entry = byAccount.get(item.accountId) ?? { amount: 0, purchases: 0 }
+    entry.amount += spendOf(item)
+    entry.purchases += 1
+    byAccount.set(item.accountId, entry)
+  }
+  const onAccounts = [...byAccount.values()].reduce((sum, a) => sum + a.amount, 0)
+  const accounts = [...byAccount]
+    .map(([accountId, a]) => ({ accountId, amount: round2(a.amount), purchases: a.purchases, share: onAccounts > 0 ? a.amount / onAccounts : 0 }))
+    .sort((a, b) => b.amount - a.amount)
+
+  const coffeeVisits = purchases.filter((i) => i.pfcDetailed === COFFEE).length
   let weekendSpend = 0
   for (const item of purchases) {
     const weekday = parse(item.date).getDay()
@@ -262,6 +292,7 @@ export function computeYearWrap(input: {
     streak,
     biggestDay,
     lastYear: compareWithLastYear({ feed, categoryById, year, through, dataStart, spent, spendByCategory: totals.spendByCategory }),
+    accounts,
     coffeeVisits,
     weekendShare: spent > 0 ? weekendSpend / spent : 0,
   }
