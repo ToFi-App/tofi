@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native'
+import { Text, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from 'react-native'
 import Animated, { Easing, FadeInDown, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated'
 import { MASKED_AMOUNT } from '@/lib/format/money'
 
@@ -60,7 +60,7 @@ export function Rise({ step = 0, children, style }: { step?: number; children: R
 
 export function Kicker({ children, color, style }: { children: ReactNode; color: string; style?: StyleProp<TextStyle> }) {
   return (
-    <Text className="font-display" style={[{ color, opacity: 0.7, fontSize: 12, letterSpacing: 1.7, textTransform: 'uppercase' }, style]}>
+    <Text className="font-display" style={[{ color, opacity: 0.8, fontSize: 12, letterSpacing: 1.7, textTransform: 'uppercase' }, style]}>
       {children}
     </Text>
   )
@@ -99,7 +99,7 @@ export function Strong({ children }: { children: ReactNode }) {
 }
 
 export function Fine({ children, color, style }: { children: ReactNode; color: string; style?: StyleProp<TextStyle> }) {
-  return <Text className="font-sans" style={[{ color, fontSize: 12, lineHeight: 17, opacity: 0.6 }, style]}>{children}</Text>
+  return <Text className="font-sans" style={[{ color, fontSize: 12, lineHeight: 17, opacity: 0.75 }, style]}>{children}</Text>
 }
 
 /** A thin rule in the card's ink, between a card's headline number and its details. */
@@ -160,6 +160,74 @@ export function CountUp({
     >
       {format(shown)}
     </Text>
+  )
+}
+
+/**
+ * A dollar amount that lands like a slot machine: each digit is a reel that spins down to its
+ * number, the left ones first, and then stays exactly where it stopped — nothing is swapped in
+ * afterwards, so the number never jumps. Every reel is one digit wide (measured, not guessed, as the
+ * display font's digits are tabular, then drawn a touch tighter, as display type is), and the size comes from how many characters there are, so a
+ * seven-figure year fits on a small phone as well as a four-figure one.
+ *
+ * With Reduce Motion on the reels start on their numbers; masked amounts show the mask.
+ */
+export function SlotNumber({ value, masked, color, maxSize = 84, delay = 450, style }: { value: number; masked: boolean; color: string; maxSize?: number; delay?: number; style?: StyleProp<ViewStyle> }) {
+  const { width } = useWindowDimensions()
+  const text = dollars(value, masked)
+  const size = Math.floor(Math.min(maxSize, (width - CARD_PADDING * 2) / (text.length * 0.64)))
+  const line = Math.round(size * 1.04)
+  const [digit, setDigit] = useState(0)
+  const font = [TABULAR, { color, fontSize: size, lineHeight: line, letterSpacing: 0 }]
+
+  if (masked) {
+    return <Text className="font-display" numberOfLines={1} style={[font, style as StyleProp<TextStyle>]}>{text}</Text>
+  }
+
+  let reel = 0
+  return (
+    <View accessible accessibilityRole="text" accessibilityLabel={text} style={style}>
+      {/* Ten zeros, laid out once off-screen, give the width of one digit at this size. */}
+      <Text
+        className="font-display"
+        onLayout={(e) => setDigit(e.nativeEvent.layout.width / 10)}
+        style={[font, { position: 'absolute', opacity: 0, left: -9999 }]}
+      >
+        0000000000
+      </Text>
+      <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexDirection: 'row', height: line, opacity: digit ? 1 : 0 }}>
+        {digit
+          ? text.split('').map((ch, i) =>
+              /[0-9]/.test(ch) ? (
+                <Reel key={i} target={Number(ch)} index={reel++} width={digit * 0.94} line={line} delay={delay} font={font} />
+              ) : (
+                <Text key={i} className="font-display" style={[font, { marginHorizontal: -size * 0.02 }]}>{ch}</Text>
+              ),
+            )
+          : null}
+      </View>
+    </View>
+  )
+}
+
+function Reel({ target, index, width, line, delay, font }: { target: number; index: number; width: number; line: number; delay: number; font: StyleProp<TextStyle> }) {
+  const reduceMotion = useReducedMotion()
+  // Reels further right spin more turns, so the number settles from left to right.
+  const spins = (1 + Math.min(index, 2)) * 10 + target
+  const y = useSharedValue(reduceMotion ? -spins * line : 0)
+  useEffect(() => {
+    if (reduceMotion) return
+    y.value = withDelay(delay + index * 90, withTiming(-spins * line, { duration: 1400, easing: Easing.bezier(0.2, 0.8, 0.2, 1) }))
+  }, [delay, index, spins, line, reduceMotion, y])
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }))
+  return (
+    <View style={{ width, height: line, overflow: 'hidden' }}>
+      <Animated.View style={style}>
+        {Array.from({ length: spins + 1 }, (_, r) => (
+          <Text key={r} className="font-display" style={[font, { width, height: line, textAlign: 'center' }]}>{r % 10}</Text>
+        ))}
+      </Animated.View>
+    </View>
   )
 }
 

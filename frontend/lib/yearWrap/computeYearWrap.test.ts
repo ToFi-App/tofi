@@ -80,11 +80,11 @@ describe('computeYearWrap', () => {
 
   it('picks the favourite place by visits, not by amount', () => {
     const feed = [
-      ...Array.from({ length: 5 }, (_, i) => item(`c${i}`, 6, `2026-02-0${i + 1}`, { merchantName: 'Cafe Bonjour' })),
+      ...Array.from({ length: 5 }, (_, i) => item(`c${i}`, 6, `2026-02-0${i + 1}`, { merchantName: 'Cafe Bonjour', categoryId: i < 4 ? 'food' : 'shop', pfcDetailed: 'FOOD_AND_DRINK_COFFEE' })),
       item('flight', 480, '2026-02-10', { merchantName: 'Delta' }),
     ]
     const wrap = computeYearWrap({ feed, categoryById, year: 2026, today })
-    expect(wrap.favourite).toMatchObject({ name: 'Cafe Bonjour', visits: 5, amount: 30 })
+    expect(wrap.favourite).toMatchObject({ name: 'Cafe Bonjour', visits: 5, amount: 30, icon: 'food', coffee: true })
   })
 
   it('leaves bills and rent out of the most expensive purchase', () => {
@@ -128,6 +128,21 @@ describe('computeYearWrap', () => {
     expect(wrap.quietestMonth).toEqual({ month: 1, amount: 300 })
     expect(wrap.biggestMonth).toEqual({ month: 0, amount: 900 })
     expect(wrap.months[11]).toBe(5)
+  })
+})
+
+describe('accounts', () => {
+  it('ranks the cards by what was spent on them, with each one’s share', () => {
+    const feed = [
+      item('a', 60, '2026-03-01', { accountId: 'discover' }),
+      item('b', 40, '2026-03-02', { accountId: 'discover' }),
+      item('c', 50, '2026-03-03', { accountId: 'chase' }),
+      item('d', 999, '2026-03-04', { accountId: 'chase', transferId: 't', transferKind: 'credit_card_payment' as FeedItem['transferKind'], transferRole: 'expense' as FeedItem['transferRole'] }),
+      item('e', 25, '2026-03-05', { accountId: null }),
+    ]
+    const wrap = computeYearWrap({ feed, categoryById, year: 2026, today })
+    expect(wrap.accounts.map((a) => [a.accountId, a.amount, a.purchases])).toEqual([['discover', 100, 2], ['chase', 50, 1]])
+    expect(wrap.accounts[0].share).toBeCloseTo(2 / 3)
   })
 })
 

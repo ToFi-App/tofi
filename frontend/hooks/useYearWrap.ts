@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useTransactionFeed } from '@/hooks/useTransactionFeed'
 import { useTransactionGroups } from '@/hooks/useTransactionGroups'
 import { useInvestmentPortfolio } from '@/hooks/useInvestmentPortfolio'
+import { useAccountMarks, type AccountMark } from '@/hooks/useAccountMarks'
 import { useNetWorthTrendInputs } from '@/hooks/useNetWorthTrendInputs'
 import { computeFullTrend, overlayAccountHistories, trendNetWorth } from '@/lib/accounts/netWorthHistory'
 import { summarizeGroup } from '@/lib/groups/groups'
@@ -18,7 +19,22 @@ export interface WrapTrip {
   month: number
 }
 
+/** A card (or account) the year's spending went on, with what's needed to draw it. */
+export interface WrapCard {
+  accountId: string
+  /** The account's own name ("Discover it Cash Back"), or its bank's when it has none. */
+  name: string
+  institutionName: string | null
+  mask: string | null
+  mark: AccountMark | null
+  amount: number
+  purchases: number
+  share: number
+}
+
 export interface YearWrap extends YearWrapData {
+  /** Up to three cards, most spent on first; empty when no purchase can be tied to an account. */
+  cards: WrapCard[]
   trips: WrapTrip[]
   tripsSpent: number
   netWorth: ReturnType<typeof netWorthChange>
@@ -35,6 +51,7 @@ export function useYearWrap(today: Date = new Date()): YearWrap | null {
   const { feed, categoryById, isLoading } = useTransactionFeed()
   const groups = useTransactionGroups()
   const { liveAccounts, holdingsByAccount, histories } = useInvestmentPortfolio()
+  const accountMarks = useAccountMarks()
   const { linkedAccountIds, anchors, expectedSign } = useNetWorthTrendInputs(liveAccounts ?? [], feed)
   const year = wrapYear(today)
   const todayKey = today.toDateString()
@@ -83,6 +100,28 @@ export function useYearWrap(today: Date = new Date()): YearWrap | null {
     return historyToday ? bestInvestments({ accounts, year, today: historyToday }) : []
   }, [holdingsByAccount, histories, year])
 
+  const cards = useMemo(() => {
+    if (!base) return []
+    const byId = new Map((liveAccounts ?? []).map((a) => [a.account_id, a]))
+    return base.accounts
+      .map((a): WrapCard | null => {
+        const account = byId.get(a.accountId)
+        if (!account) return null
+        return {
+          accountId: a.accountId,
+          name: account.name || account.institutionName || 'Card',
+          institutionName: account.institutionName || null,
+          mask: account.mask ?? null,
+          mark: accountMarks.get(a.accountId) ?? null,
+          amount: a.amount,
+          purchases: a.purchases,
+          share: a.share,
+        }
+      })
+      .filter((c): c is WrapCard => c !== null)
+      .slice(0, 3)
+  }, [base, liveAccounts, accountMarks])
+
   return useMemo(() => {
     if (!base) return null
     const travel = base.categories.find((c) => c.name === 'Travel')
@@ -98,11 +137,12 @@ export function useYearWrap(today: Date = new Date()): YearWrap | null {
     })
     return {
       ...base,
+      cards,
       trips,
       tripsSpent: Math.round(trips.reduce((sum, t) => sum + t.spent, 0) * 100) / 100,
       netWorth,
       investments,
       personality,
     }
-  }, [base, trips, netWorth, investments])
+  }, [base, cards, trips, netWorth, investments])
 }

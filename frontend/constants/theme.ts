@@ -331,12 +331,14 @@ export function readableInk(backgrounds: string | readonly string[]): string {
  * The year-end recap's cards (components/yearWrap). Four colour families take turns through the
  * story — deep green, warm orange and pink, blue, and a light cream or mint — so it reads as one
  * designed set rather than a different colour on every card. Dark cards are soft top-to-bottom
- * gradients; `ink` is the text on each, chosen for contrast with its background.
+ * gradients; `ink` is the text on each, chosen for contrast with its background: every card's text
+ * clears 4.5:1 against the stop it sits on (checked when the recap's colours were reviewed), and its
+ * labels and notes, drawn fainter, stay clear of 4.5:1 on all but the mid-tone gradients.
  */
 export const yearWrapColors = {
   intro: { stops: ['#0F4C45', '#0B3B37', '#072A27'], ink: '#ECFDF5', accent: '#5EEAD4' },
-  total: { stops: ['#FB923C', '#F97316', '#EA580C'], ink: '#1C1C18' },
-  lastYear: { bg: '#FFF4E0', ink: '#1C1C18', down: '#047857', up: '#B91C1C', before: 'rgba(28,28,24,0.3)' },
+  total: { stops: ['#FDBA74', '#FB923C'], ink: '#1C1C18' },
+  lastYear: { stops: ['#FFF7E8', '#FFEFD2'], ink: '#1C1C18', down: '#047857', up: '#B91C1C', tower: ['#1C1C18', '#3F3F37'], pill: '#FFFFFF' },
   heatmap: {
     bg: '#ECFDF5',
     ink: '#1C1C18',
@@ -346,12 +348,21 @@ export const yearWrapColors = {
     biggest: '#E11D48',
   },
   categories: { stops: ['#1E3A8A', '#172554'], ink: '#FFFFFF' },
+  /** Graphite, like a wallet, so the coloured cards in it stand out and it breaks up the blues either side. */
+  goTo: {
+    stops: ['#27272A', '#09090B'],
+    ink: '#FFFFFF',
+    faces: [['#FB923C', '#C2410C'], ['#0EA5E9', '#1D4ED8'], ['#E5E7EB', '#9CA3AF']],
+    faceInk: '#FFFFFF',
+    chip: ['#F7E7A1', '#C9A64A'],
+    bars: ['#FB923C', '#60A5FA', '#D1D5DB'],
+  },
   favourite: { bg: '#E0F2FE', ink: '#0C1E3A', accent: '#2563EB' },
-  receipt: { stops: ['#DB2777', '#9D174D', '#6B0F35'], ink: '#FFF1F5', paper: '#FFFDF8', paperInk: '#1C1C18', slot: '#2A0414' },
+  receipt: { stops: ['#BE185D', '#831843', '#500724'], ink: '#FFF1F5', sparkle: '#FFF7D6', paper: '#FFFDF8', paperInk: '#1C1C18', slot: '#2A0414' },
   trips: { bg: '#FFF4E0', ink: '#1C1C18', card: 'rgba(255,255,255,0.75)', bars: ['#F97316', '#3B82F6', '#EC4899'] },
   investments: { stops: ['#0F4C45', '#065F46', '#064E3B'], ink: '#ECFDF5', accent: '#6EE7B7', up: '#4ADE80', down: '#FB923C' },
-  personality: { stops: ['#F97316', '#EC4899'], ink: '#FFFFFF' },
-  share: { bg: '#FAFAF8', ink: '#1C1C18', button: '#EFEFEA' },
+  personality: { stops: ['#C2410C', '#BE185D'], ink: '#FFFFFF' },
+  share: { bg: '#FAFAF8', ink: '#1C1C18', button: '#EFEFEA', sparkle: '#F59E0B' },
   banner: { stops: ['#F97316', '#EC4899'], ink: '#FFFFFF' },
   confetti: ['#FDE047', '#FFFFFF', '#5EEAD4', '#FB923C', '#F9A8D4', '#86EFAC'],
 } as const
