@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeYearWrap, isUnpairedMovement, longestNoSpendStreak, wrapYear } from './computeYearWrap'
+import { computeYearWrap, isCardPayment, longestNoSpendStreak, wrapYear } from './computeYearWrap'
 import type { FeedItem } from '@/lib/transactions/resolveFeed'
 import type { Category } from '@/types/domain'
 
@@ -146,34 +146,26 @@ describe('accounts', () => {
   })
 })
 
-describe('isUnpairedMovement', () => {
+describe('isCardPayment', () => {
   const payments = category('payments', 'Payments')
-  const transfersOut = category('out', 'Transfers Out')
   const rent = { ...category('rent', 'Rent'), isDefault: false }
-  const cats = new Map([payments, transfersOut, rent, food].map((c) => [c.id, c]))
+  const cats = new Map([payments, rent, food].map((c) => [c.id, c]))
 
-  it('leaves out card payments and transfers out that were never paired', () => {
-    expect(isUnpairedMovement(item('BofA autopay', 900, '2026-03-01', { pfcDetailed: 'LOAN_PAYMENTS_CREDIT_CARD_PAYMENT', categoryId: 'payments' }), cats)).toBe(true)
-    expect(isUnpairedMovement(item('To savings', 5000, '2026-03-01', { pfcDetailed: 'TRANSFER_OUT_ACCOUNT_TRANSFER', categoryId: 'out' }), cats)).toBe(true)
-    expect(isUnpairedMovement(item('Wire', 5000, '2026-03-01', { pfcDetailed: 'TRANSFER_OUT_WIRE' }), cats)).toBe(true)
+  it('picks out card payments, unless the user filed one somewhere of their own', () => {
+    expect(isCardPayment(item('autopay', 900, '2026-03-01', { pfcDetailed: 'LOAN_PAYMENTS_CREDIT_CARD_PAYMENT', categoryId: 'payments' }), cats)).toBe(true)
+    expect(isCardPayment(item('autopay', 900, '2026-03-01', { pfcDetailed: 'LOAN_PAYMENTS_CREDIT_CARD_PAYMENT' }), cats)).toBe(true)
+    expect(isCardPayment(item('student loan', 300, '2026-03-01', { pfcDetailed: 'LOAN_PAYMENTS_STUDENT_LOAN_PAYMENT', categoryId: 'payments' }), cats)).toBe(false)
+    expect(isCardPayment(item('landlord', 2000, '2026-03-01', { pfcDetailed: 'LOAN_PAYMENTS_CREDIT_CARD_PAYMENT', categoryId: 'rent' }), cats)).toBe(false)
   })
 
-  it('keeps payments to people, other loan payments, and anything the user recategorized', () => {
-    expect(isUnpairedMovement(item('Zelle to Sam', 40, '2026-03-01', { pfcDetailed: 'TRANSFER_OUT_ACCOUNT_TRANSFER', categoryId: 'out' }), cats)).toBe(false)
-    expect(isUnpairedMovement(item('Venmo', 40, '2026-03-01', { pfcDetailed: 'TRANSFER_OUT_TRANSFER_OUT_FROM_APPS', categoryId: 'out' }), cats)).toBe(false)
-    expect(isUnpairedMovement(item('Student loan', 300, '2026-03-01', { pfcDetailed: 'LOAN_PAYMENTS_STUDENT_LOAN_PAYMENT', categoryId: 'payments' }), cats)).toBe(false)
-    expect(isUnpairedMovement(item('Landlord ACH', 2000, '2026-03-01', { pfcDetailed: 'TRANSFER_OUT_ACCOUNT_TRANSFER', categoryId: 'rent' }), cats)).toBe(false)
-    expect(isUnpairedMovement(item('Cafe', 5, '2026-03-01', { pfcDetailed: 'LOAN_PAYMENTS_CREDIT_CARD_PAYMENT', categoryId: 'food' }), cats)).toBe(false)
-  })
-
-  it('keeps paying the cards from checking out of the go-to card and the total', () => {
+  it('leaves paying the cards out of the go-to card, but not out of the total', () => {
     const feed = [
       item('a', 60, '2026-03-01', { accountId: 'amex' }),
       item('autopay', 2000, '2026-03-02', { accountId: 'checking', pfcDetailed: 'LOAN_PAYMENTS_CREDIT_CARD_PAYMENT', categoryId: 'payments' }),
     ]
     const wrap = computeYearWrap({ feed, categoryById: cats, year: 2026, today })
-    expect(wrap.spent).toBe(60)
-    expect(wrap.accounts.map((a) => a.accountId)).toEqual(['amex'])
+    expect(wrap.spent).toBe(2060)
+    expect(wrap.accounts.map((a) => [a.accountId, a.share])).toEqual([['amex', 1]])
   })
 })
 
