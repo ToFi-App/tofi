@@ -28,7 +28,12 @@ export interface ShareText {
   anchor: 'start' | 'end'
   opacity: number
   letterSpacing?: number
+  /** Drawn just before `text`, faded, as in "CRWD +114%". */
+  lead?: string
 }
+
+/** A label, its value, and an optional number after the value that's drawn brighter than it. */
+export type ShareRow = [label: string, value: string, detail?: string]
 
 export interface ShareImageLayout {
   texts: ShareText[]
@@ -61,18 +66,6 @@ export function clip(text: string, maxChars: number): string {
   return chars.length <= maxChars ? text : `${chars.slice(0, Math.max(1, maxChars - 1)).join('').trimEnd()}…`
 }
 
-/**
- * Clips a row value like "Blue Bottle Coffee · 48×" from the name, so the count or percentage
- * after the last " · " always survives: "Blue Bottle Co… · 48×".
- */
-export function clipValue(value: string, maxChars: number): string {
-  const cut = value.lastIndexOf(' · ')
-  if (cut < 0 || Array.from(value).length <= maxChars) return clip(value, maxChars)
-  const tail = value.slice(cut)
-  const room = maxChars - Array.from(tail).length
-  return room < 4 ? clip(value, maxChars) : `${clip(value.slice(0, cut), room)}${tail}`
-}
-
 function charsFor(width: number, size: number, font: ShareFont): number {
   return Math.floor(width / (size * CHAR_WIDTH[font]))
 }
@@ -88,8 +81,8 @@ export function layoutShareImage({
   emoji: string
   title: string
   blurb: string
-  /** Label and value; values arrive already masked when amounts are hidden. */
-  rows: [string, string][]
+  /** Values arrive already masked when amounts are hidden. */
+  rows: ShareRow[]
 }): ShareImageLayout {
   const texts: ShareText[] = []
   const rules: number[] = []
@@ -101,7 +94,7 @@ export function layoutShareImage({
   texts.push({ text: 'tofi', x: PAD_X, y: footerY, size: 15, font: 'display', anchor: 'start', opacity: 0.8 })
   const ROW = 40
   const rowsTop = footerY - 26 - rows.length * ROW
-  rows.forEach(([label, value], i) => {
+  rows.forEach(([label, value, detail], i) => {
     const top = rowsTop + i * ROW
     rules.push(top)
     const baseline = top + 26
@@ -109,7 +102,14 @@ export function layoutShareImage({
     texts.push({ text: labelText, x: PAD_X, y: baseline, size: 15, font: 'sansSemi', anchor: 'start', opacity: 1 })
     // Whatever's left of the row once the label and a gap are taken.
     const valueWidth = CONTENT_WIDTH - Array.from(labelText).length * 15 * CHAR_WIDTH.sansSemi - 16
-    texts.push({ text: clipValue(value, charsFor(valueWidth, 15, 'display')), x: SHARE_IMAGE_WIDTH - PAD_X, y: baseline, size: 15, font: 'display', anchor: 'end', opacity: 1 })
+    const room = charsFor(valueWidth, 15, 'display')
+    if (detail) {
+      // The name gives way, so the count or percentage after it always survives.
+      const lead = `${clip(value, Math.max(1, room - Array.from(detail).length - 2))}\u00A0\u00A0`
+      texts.push({ text: detail, lead, x: SHARE_IMAGE_WIDTH - PAD_X, y: baseline, size: 15, font: 'display', anchor: 'end', opacity: 1 })
+    } else {
+      texts.push({ text: clip(value, room), x: SHARE_IMAGE_WIDTH - PAD_X, y: baseline, size: 15, font: 'display', anchor: 'end', opacity: 1 })
+    }
   })
 
   // The personality, centred in the space between the kicker and the rows.

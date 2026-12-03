@@ -1,8 +1,8 @@
 import { forwardRef, useMemo } from 'react'
-import Svg, { Defs, Line, LinearGradient, Rect, Stop, Text } from 'react-native-svg'
+import Svg, { Defs, Line, LinearGradient, Rect, Stop, TSpan, Text } from 'react-native-svg'
 import { yearWrapColors as C } from '@/constants/theme'
 import type { YearWrap } from '@/hooks/useYearWrap'
-import { SHARE_IMAGE_HEIGHT, SHARE_IMAGE_WIDTH, layoutShareImage, type ShareFont } from '@/lib/yearWrap/shareImageLayout'
+import { SHARE_IMAGE_HEIGHT, SHARE_IMAGE_WIDTH, layoutShareImage, type ShareFont, type ShareRow } from '@/lib/yearWrap/shareImageLayout'
 
 const FONT_FAMILY: Record<ShareFont, string> = { display: 'DMSans_700Bold', sans: 'Inter_400Regular', sansSemi: 'Inter_600SemiBold' }
 
@@ -11,11 +11,11 @@ const FONT_FAMILY: Record<ShareFont, string> = { display: 'DMSans_700Bold', sans
  * into a PNG with the Svg's own `toDataURL`. `rows` arrive already masked when amounts are hidden,
  * so the picture hides exactly what the card does.
  */
-export const ShareImage = forwardRef<Svg, { wrap: YearWrap; rows: [string, string][] }>(function ShareImage({ wrap, rows }, ref) {
+export const ShareImage = forwardRef<Svg, { wrap: YearWrap; rows: ShareRow[] }>(function ShareImage({ wrap, rows }, ref) {
   const ink = C.personality.ink
   const [from, to] = C.personality.stops
   const layout = useMemo(
-    () => layoutShareImage({ year: wrap.year, emoji: wrap.personality.emoji, title: wrap.personality.title, blurb: wrap.personality.blurb, rows }),
+    () => layoutShareImage({ year: wrap.year, emoji: `${wrap.personality.emoji}${wrap.personality.badge ?? ''}`, title: wrap.personality.title, blurb: wrap.personality.blurb, rows }),
     [wrap, rows],
   )
   return (
@@ -42,7 +42,8 @@ export const ShareImage = forwardRef<Svg, { wrap: YearWrap; rows: [string, strin
           textAnchor={t.anchor}
           letterSpacing={t.letterSpacing}
         >
-          {t.text}
+          {t.lead ? <TSpan fillOpacity={0.6}>{t.lead}</TSpan> : null}
+          {t.lead ? <TSpan>{t.text}</TSpan> : t.text}
         </Text>
       ))}
     </Svg>
