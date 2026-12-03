@@ -21,6 +21,7 @@ import { useYearWrap, type YearWrap } from '@/hooks/useYearWrap'
 import { haptics } from '@/lib/ui/haptics'
 import { buildCards, type CardSpec } from './cards'
 import { Confetti } from './Confetti'
+import { ToFiMark } from './ToFiMark'
 import { CARD_PADDING } from './primitives'
 
 /** How long a card stays before the story moves on by itself. */
@@ -169,7 +170,10 @@ export function YearWrapStoryView({ wrap, onClose, startAt = 0 }: { wrap: YearWr
           ))}
         </View>
         <View pointerEvents="box-none" style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, paddingHorizontal: 4 }}>
-          <Text className="font-display" style={{ color: card.ink, fontSize: 13 }}>{`Your ${wrap.year} in ToFi`}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+            <ToFiMark size={15} />
+            <Text className="font-display" style={{ color: card.ink, fontSize: 13 }}>{`Your ${wrap.year} in ToFi`}</Text>
+          </View>
           <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
             <Ionicons name="close" size={24} color={card.ink} />
           </Pressable>
