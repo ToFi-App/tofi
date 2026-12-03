@@ -11,6 +11,7 @@ import { deliverBudgetAlerts } from '@/lib/budgets/deliverAlerts'
 import { ensureNotificationPermission } from '@/lib/notifications/permission'
 import { getBudgetAlertsEnabled } from '@/lib/notifications/preference'
 import { resolveBudgetsForMonth } from '@/lib/budgets/budgetMath'
+import { refreshYearWrapAnnouncement } from '@/lib/yearWrap/announce'
 
 export const BUDGET_ALERT_TASK = 'budget-alert-sync'
 
@@ -106,8 +107,25 @@ export async function runBudgetAlertCheck(): Promise<'delivered' | 'no-alerts' |
   return delivered > 0 ? 'delivered' : 'no-alerts'
 }
 
+/**
+ * The year-end recap's announcement rides on the same wake (it's the only one the app has): the
+ * notification once the `year-wrap` flag comes on, even if the app hasn't been opened since.
+ * First, as it's cheap and the budget check can spend the rest of the wake syncing. Its own
+ * failure is reported and doesn't stop the budget check.
+ */
+async function runYearWrapCheck(): Promise<void> {
+  try {
+    const { data } = await supabaseAuth.auth.getSession()
+    if (!data.session) return
+    await refreshYearWrapAnnouncement()
+  } catch (err) {
+    reportError('year-wrap-background', err)
+  }
+}
+
 TaskManager.defineTask(BUDGET_ALERT_TASK, async () => {
   try {
+    await runYearWrapCheck()
     await runBudgetAlertCheck()
     return BackgroundTask.BackgroundTaskResult.Success
   } catch (err) {

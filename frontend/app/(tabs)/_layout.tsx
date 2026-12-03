@@ -17,6 +17,7 @@ import { requestHomeTop } from '@/hooks/useHomeTabReselect'
 import { setNetWorthScope } from '@/hooks/useNetWorthScope'
 import { haptics } from '@/lib/ui/haptics'
 import { WhatsNewSheet } from '@/components/whatsNew/WhatsNewSheet'
+import { YearWrapHost } from '@/components/yearWrap/YearWrapHost'
 
 // Rendered (not called) inside the authed layout so its data hooks never run logged-out.
 function BudgetAlertWatcher() {
@@ -102,6 +103,8 @@ export default function TabsLayout() {
     <TransactionFeedProvider>
       <BudgetAlertWatcher />
       <WhatsNewSheet />
+      {/* The year-end recap, its notification and the icon badge, for the whole tab tree. */}
+      <YearWrapHost />
       <AuthedShell>
       {/* On iOS 26 and later, NativeTabs: the system UITabBarController, built against the iOS 26
           SDK the floating Liquid Glass bar. The bar sits over screen content, so each tab's main
