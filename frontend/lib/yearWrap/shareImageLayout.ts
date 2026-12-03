@@ -28,8 +28,6 @@ export interface ShareText {
   anchor: 'start' | 'end'
   opacity: number
   letterSpacing?: number
-  /** Drawn just before `text`, faded, as in "CRWD +114%". */
-  lead?: string
 }
 
 /** A label, its value, and an optional number after the value that's drawn brighter than it. */
@@ -66,6 +64,17 @@ export function wrapText(text: string, maxChars: number): string[] {
 export function clip(text: string, maxChars: number): string {
   const chars = Array.from(text)
   return chars.length <= maxChars ? text : `${chars.slice(0, Math.max(1, maxChars - 1)).join('').trimEnd()}…`
+}
+
+/** DM Sans Bold's own advances for what a row's number is made of, as a fraction of the size. */
+const DISPLAY_ADVANCE: Record<string, number> = {
+  '0': 0.704, '1': 0.364, '2': 0.577, '3': 0.603, '4': 0.65, '5': 0.622, '6': 0.634, '7': 0.537, '8': 0.633, '9': 0.635,
+  '%': 0.902, '+': 0.579, '-': 0.576, '−': 0.579, '×': 0.579, '.': 0.252, ',': 0.246, '$': 0.604, '•': 0.387, ' ': 0.235,
+}
+
+/** How wide a row's number draws, so the faded name can end just before it. */
+export function displayWidth(text: string, size: number): number {
+  return Array.from(text).reduce((sum, ch) => sum + (DISPLAY_ADVANCE[ch] ?? CHAR_WIDTH.display) * size, 0)
 }
 
 function charsFor(width: number, size: number, font: ShareFont): number {
@@ -107,9 +116,12 @@ export function layoutShareImage({
     const valueWidth = CONTENT_WIDTH - Array.from(labelText).length * 15 * CHAR_WIDTH.sansSemi - 16
     const room = charsFor(valueWidth, 15, 'display')
     if (detail) {
-      // The name gives way, so the count or percentage after it always survives.
-      const lead = `${clip(value, Math.max(1, room - Array.from(detail).length - 2))}\u00A0\u00A0`
-      texts.push({ text: detail, lead, x: SHARE_IMAGE_WIDTH - PAD_X, y: baseline, size: 15, font: 'display', anchor: 'end', opacity: 1 })
+      // Two texts, each anchored on its own: the number at the edge, the faded name ending a gap
+      // before it. The name gives way, so the count or percentage always survives.
+      const detailWidth = displayWidth(detail, 15)
+      const nameRoom = charsFor(valueWidth - detailWidth - 7, 15, 'display')
+      texts.push({ text: detail, x: SHARE_IMAGE_WIDTH - PAD_X, y: baseline, size: 15, font: 'display', anchor: 'end', opacity: 1 })
+      texts.push({ text: clip(value, Math.max(1, nameRoom)), x: SHARE_IMAGE_WIDTH - PAD_X - detailWidth - 7, y: baseline, size: 15, font: 'display', anchor: 'end', opacity: 0.6 })
     } else {
       texts.push({ text: clip(value, room), x: SHARE_IMAGE_WIDTH - PAD_X, y: baseline, size: 15, font: 'display', anchor: 'end', opacity: 1 })
     }
