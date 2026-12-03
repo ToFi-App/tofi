@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Dimensions, Image, Pressable, Share, StyleSheet, Switch, Text, View, useWindowDimensions } from 'react-native'
 import Animated, {
   Easing,
@@ -24,6 +24,7 @@ import { categoryIconEmoji } from '@/lib/categories/icons'
 import type { WrapCard, YearWrap } from '@/hooks/useYearWrap'
 import { knownCardFace, type CardFaceColors } from '@/lib/yearWrap/cardFaces'
 import { Bob, Burst, DriftingSquares, Hover, RisingEmoji, Sky, Sparkles, SwayingEmoji } from './motion'
+import { shareSvgAsImage } from '@/lib/yearWrap/shareImage'
 import {
   Body,
   CARD_PADDING,
@@ -43,6 +44,7 @@ import {
   percent,
   shortDate,
 } from './primitives'
+import { ShareImage } from './ShareImage'
 
 const TABULAR = { fontVariant: ['tabular-nums' as const] }
 
@@ -918,8 +920,10 @@ function shareCard(wrap: YearWrap, masked: boolean, onRestart: () => void): Card
 
 /**
  * The card to show friends. Amounts are hidden by default — a top category and a favourite café
- * are fun to post, a salary isn't — and the share sheet sends the same card as text. A sheen
- * crosses it once as it appears, like a card being dealt.
+ * are fun to post, a salary isn't — and the share sheet sends the same card as a 9:16 picture,
+ * drawn off-screen as an SVG from the same rows, so it hides whatever the card hides. If the
+ * picture can't be made, it's sent as text instead. A sheen crosses the card once as it appears,
+ * like a card being dealt.
  */
 function ShareContent({ wrap, masked, onRestart }: { wrap: YearWrap; masked: boolean; onRestart: () => void }) {
   const c = C.share
@@ -935,13 +939,27 @@ function ShareContent({ wrap, masked, onRestart }: { wrap: YearWrap; masked: boo
   else if (wrap.trips.length) rows.push(['Trips', String(wrap.trips.length)])
   rows.push(['Spent', hidden ? '•••••' : dollars(wrap.spent, false)])
 
-  const share = () => {
-    const lines = [`My ${wrap.year} in ToFi: ${wrap.personality.title} ${wrap.personality.emoji}`, ...rows.filter(([k]) => !(hidden && k === 'Spent')).map(([k, v]) => `${k}: ${v}`)]
-    void Share.share({ message: lines.join('\n') })
+  const imageRef = useRef<Svg>(null)
+  const [sharing, setSharing] = useState(false)
+  const share = async () => {
+    if (sharing) return
+    setSharing(true)
+    try {
+      const title = `My ${wrap.year} in ToFi`
+      if (await shareSvgAsImage(imageRef)) return
+      const lines = [`${title}: ${wrap.personality.title} ${wrap.personality.emoji}`, ...rows.filter(([k]) => !(hidden && k === 'Spent')).map(([k, v]) => `${k}: ${v}`)]
+      await Share.share({ message: lines.join('\n') })
+    } finally {
+      setSharing(false)
+    }
   }
 
   return (
     <View style={{ flex: 1 }}>
+      {/* Off-screen but laid out, so it can be captured; never seen or read out. */}
+      <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: -10000, top: 0 }}>
+        <ShareImage ref={imageRef} wrap={wrap} rows={rows} />
+      </View>
       <Kicker color={c.ink} style={{ textAlign: 'center' }}>Share your year</Kicker>
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
         <Rise step={0.4}>
@@ -967,7 +985,7 @@ function ShareContent({ wrap, masked, onRestart }: { wrap: YearWrap; masked: boo
           <Text className="font-sans" style={{ color: c.ink, opacity: 0.8, fontSize: 13 }}>Hide amounts</Text>
         </View>
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
-          <Pressable onPress={share} accessibilityRole="button" style={{ flex: 1, backgroundColor: colors.primary, borderRadius: 16, paddingVertical: 15, alignItems: 'center' }}>
+          <Pressable onPress={share} disabled={sharing} accessibilityRole="button" accessibilityState={{ busy: sharing }} style={{ flex: 1, backgroundColor: colors.primary, borderRadius: 16, paddingVertical: 15, alignItems: 'center', opacity: sharing ? 0.6 : 1 }}>
             <Text className="font-display" style={{ color: colors.textInverse, fontSize: 15 }}>Share</Text>
           </Pressable>
           <Pressable onPress={onRestart} accessibilityRole="button" style={{ flex: 1, backgroundColor: c.button, borderRadius: 16, paddingVertical: 15, alignItems: 'center' }}>
