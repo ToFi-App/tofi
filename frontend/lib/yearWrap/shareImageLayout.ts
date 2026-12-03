@@ -39,6 +39,8 @@ export interface ShareImageLayout {
   texts: ShareText[]
   /** Hairlines above each row, as y positions running the content width. */
   rules: number[]
+  /** Where the app icon's wallet goes, by the wordmark. */
+  logo: { x: number; y: number; height: number }
   x1: number
   x2: number
 }
@@ -91,7 +93,8 @@ export function layoutShareImage({
 
   // Bottom up: the wordmark, then the rows above it.
   const footerY = SHARE_IMAGE_HEIGHT - 40
-  texts.push({ text: 'tofi', x: PAD_X, y: footerY, size: 15, font: 'display', anchor: 'start', opacity: 0.8 })
+  const logo = { x: PAD_X, y: footerY - 14, height: 17 }
+  texts.push({ text: 'tofi', x: PAD_X + logo.height * (751 / 559) + 7, y: footerY, size: 15, font: 'display', anchor: 'start', opacity: 0.9 })
   const ROW = 40
   const rowsTop = footerY - 26 - rows.length * ROW
   rows.forEach(([label, value, detail], i) => {
@@ -136,5 +139,5 @@ export function layoutShareImage({
     texts.push({ text: line, x: PAD_X, y: y - BLURB * 0.35, size: BLURB, font: 'sans', anchor: 'start', opacity: 0.9 })
   }
 
-  return { texts, rules, x1: PAD_X, x2: SHARE_IMAGE_WIDTH - PAD_X }
+  return { texts, rules, logo, x1: PAD_X, x2: SHARE_IMAGE_WIDTH - PAD_X }
 }
