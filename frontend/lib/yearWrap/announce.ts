@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useRef } from 'react'
 import * as Notifications from 'expo-notifications'
 import { MMKV } from 'react-native-mmkv'
 import { featureFlagClient } from '@/lib/featureFlags/client'
@@ -20,21 +20,8 @@ const BADGED_KEY = 'badged'
 const notifiedKey = (year: number) => `notified:${year}`
 const seenKey = (year: number) => `seen:${year}`
 
-const seenListeners = new Set<() => void>()
-
 export function isYearWrapSeen(today: Date = new Date()): boolean {
   return store.getBoolean(seenKey(wrapYear(today))) === true
-}
-
-/** Whether this year's recap has been opened on this install, kept up to date for the banner's dot. */
-export function useYearWrapSeen(): boolean {
-  return useSyncExternalStore(
-    (listener) => {
-      seenListeners.add(listener)
-      return () => seenListeners.delete(listener)
-    },
-    () => isYearWrapSeen(),
-  )
 }
 
 async function setBadge(count: 0 | 1): Promise<void> {
@@ -91,16 +78,10 @@ export async function refreshYearWrapAnnouncement(): Promise<void> {
   await announceYearWrap(client.isFeatureEnabled(YEAR_WRAP_FLAG) === true)
 }
 
-/**
- * The recap has been opened: no more badge, no notification left waiting in Notification Centre,
- * and no dot on the banner.
- */
+/** The recap has been opened: no more badge, and no notification left waiting in Notification Centre. */
 export async function markYearWrapSeen(today: Date = new Date()): Promise<void> {
   const year = wrapYear(today)
-  if (store.getBoolean(seenKey(year)) !== true) {
-    store.set(seenKey(year), true)
-    for (const listener of seenListeners) listener()
-  }
+  store.set(seenKey(year), true)
   if (store.getBoolean(BADGED_KEY) === true) await setBadge(0)
   const presented = await Notifications.getPresentedNotificationsAsync()
   await Promise.all(

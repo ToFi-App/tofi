@@ -54,7 +54,7 @@ Turning `year-wrap` on shows the recap's banner on Home, and also **announces** 
 
 - **A notification**, once per recap year per install: "Your 2026 in ToFi is ready ✨". Tapping it
   opens the recap from whichever tab the app was on.
-- **The red badge** on the app icon, and a red dot on the Home banner, until the recap is opened.
+- **The red badge** on the app icon until the recap is opened.
 
 Nothing is sent from a server. Each phone notices the flag itself: straight away when the app is
 open, or on its next background wake when it isn't (the same wake as the budget alerts, a few times

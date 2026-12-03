@@ -6,17 +6,15 @@ import { useFeatureFlag } from '@/lib/featureFlags/useFeatureFlag'
 import { wrapYear } from '@/lib/yearWrap/computeYearWrap'
 import { haptics } from '@/lib/ui/haptics'
 import { YEAR_WRAP_FLAG } from '@/lib/yearWrap/flag'
-import { requestYearWrapOpen, useYearWrapSeen } from '@/lib/yearWrap/announce'
+import { requestYearWrapOpen } from '@/lib/yearWrap/announce'
 
 /**
  * Home's way into the year-end recap: a bright card at the top of the sheet, there only while the
  * `year-wrap` flag is on, so the recap can be tried on a few accounts before everyone sees it, and
- * taken down again in the new year without an update. A red dot sits on it until the recap has
- * been opened, matching the badge on the app icon. The recap itself is shown by YearWrapHost.
+ * taken down again in the new year without an update. The recap itself is shown by YearWrapHost.
  */
 export function YearWrapBanner() {
   const enabled = useFeatureFlag(YEAR_WRAP_FLAG)
-  const seen = useYearWrapSeen()
   if (!enabled) return null
   const year = wrapYear(new Date())
   const c = yearWrapColors.banner
@@ -28,7 +26,7 @@ export function YearWrapBanner() {
         requestYearWrapOpen()
       }}
       accessibilityRole="button"
-      accessibilityLabel={`Your ${year} in ToFi. Open your year in review${seen ? '' : ', new'}`}
+      accessibilityLabel={`Your ${year} in ToFi. Open your year in review`}
       style={({ pressed }) => [{ borderRadius: borderRadius.lg, ...shadow.lift, opacity: pressed ? 0.9 : 1 }]}
     >
       <LinearGradient
@@ -48,12 +46,6 @@ export function YearWrapBanner() {
           <Ionicons name="play" size={14} color={c.ink} />
         </View>
       </LinearGradient>
-      {seen ? null : (
-        <View
-          pointerEvents="none"
-          style={{ position: 'absolute', top: -4, right: -4, width: 16, height: 16, borderRadius: 8, backgroundColor: c.dot, borderWidth: 2, borderColor: c.ink }}
-        />
-      )}
     </Pressable>
   )
 }

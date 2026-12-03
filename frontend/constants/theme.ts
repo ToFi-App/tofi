@@ -363,7 +363,6 @@ export const yearWrapColors = {
   investments: { stops: ['#0F4C45', '#065F46', '#064E3B'], ink: '#ECFDF5', accent: '#6EE7B7', up: '#4ADE80', down: '#FB923C' },
   personality: { stops: ['#C2410C', '#BE185D'], ink: '#FFFFFF' },
   share: { bg: '#FAFAF8', ink: '#1C1C18', button: '#EFEFEA', sparkle: '#F59E0B' },
-  // dot: the "new" dot until the recap is opened, in iOS's own badge red so it reads as the icon badge does.
-  banner: { stops: ['#F97316', '#EC4899'], ink: '#FFFFFF', dot: '#FF3B30' },
+  banner: { stops: ['#F97316', '#EC4899'], ink: '#FFFFFF' },
   confetti: ['#FDE047', '#FFFFFF', '#5EEAD4', '#FB923C', '#F9A8D4', '#86EFAC'],
 } as const
