@@ -101,7 +101,7 @@ function twistFor(input: PersonalityInput, kind: Kind): { word: string; emoji: s
     return { word: 'Caffeinated', emoji: '☕', line: `All fuelled by ${coffeeVisits} coffees.` }
   }
   if (kind !== 'weekend' && weekendShare >= 0.45) {
-    return { word: 'Weekend', emoji: '🎉', line: `Mostly on weekends, too: ${pct(weekendShare)} of it.` }
+    return { word: 'Weekend', emoji: '🎉', line: `And ${pct(weekendShare)} of it landed on a weekend.` }
   }
   return null
 }
