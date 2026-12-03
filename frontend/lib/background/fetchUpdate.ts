@@ -7,8 +7,7 @@ export const UPDATE_FETCH_TIMEOUT_MS = 10_000
  * Downloads a waiting over-the-air update on a background wake, so a phone picks up new versions
  * without anyone opening the app. The app only checks for updates when it starts and runs what it
  * downloaded the start after that, so without this, someone who rarely opens ToFi could sit on an
- * old version for weeks (and miss, say, the year-end recap's announcement, which only exists in
- * the new one).
+ * old version for weeks.
  *
  * Only downloads: the update takes over the next time the app starts, whether that's the user
  * opening it or the next background wake. Never reloads, which would cut the wake short.

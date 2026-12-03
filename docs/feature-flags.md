@@ -48,27 +48,6 @@ there.
 - What reaches PostHog: the user id and email on sign-in, and the flag requests themselves.
   Nothing about transactions or accounts.
 
-## `year-wrap`: the year-end recap
-
-Turning `year-wrap` on shows the recap's banner on Home, and also **announces** it on each phone:
-
-- **A notification**, once per recap year per install: "Your 2026 in ToFi is ready ✨". Tapping it
-  opens the recap from whichever tab the app was on.
-- **The red badge** on the app icon until the recap is opened.
-
-Nothing is sent from a server. Each phone notices the flag itself: straight away when the app is
-open, or on its next background wake when it isn't (the same wake as the budget alerts, a few times
-a day at iOS's discretion, and never if Background App Refresh is off). So the notification
-arrives over a few hours, not at one moment. Only people who have allowed notifications get the
-notification or the badge; the banner is there for everyone.
-
-Turning the flag off again takes the badge down and hides the banner. The notification doesn't
-come back if the flag is turned on a second time in the same recap year.
-
-Code: `lib/yearWrap/announce.ts` (with the decisions in `lib/yearWrap/announcement.ts`),
-`components/yearWrap/YearWrapHost.tsx`, and `runYearWrapCheck` in
-`lib/background/budgetAlertTask.ts`.
-
 ## Configuration
 
 Two values, both safe to ship in the app (PostHog's project key is designed to be public):
