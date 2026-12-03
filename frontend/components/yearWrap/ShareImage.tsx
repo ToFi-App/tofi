@@ -3,6 +3,7 @@ import Svg, { Defs, Line, LinearGradient, Rect, Stop, TSpan, Text } from 'react-
 import { yearWrapColors as C } from '@/constants/theme'
 import type { YearWrap } from '@/hooks/useYearWrap'
 import { SHARE_IMAGE_HEIGHT, SHARE_IMAGE_WIDTH, layoutShareImage, type ShareFont, type ShareRow } from '@/lib/yearWrap/shareImageLayout'
+import { ToFiMarkShapes } from './ToFiMark'
 
 const FONT_FAMILY: Record<ShareFont, string> = { display: 'DMSans_700Bold', sans: 'Inter_400Regular', sansSemi: 'Inter_600SemiBold' }
 
@@ -30,6 +31,7 @@ export const ShareImage = forwardRef<Svg, { wrap: YearWrap; rows: ShareRow[] }>(
       {layout.rules.map((y) => (
         <Line key={`rule-${y}`} x1={layout.x1} x2={layout.x2} y1={y} y2={y} stroke={ink} strokeOpacity={0.3} strokeWidth={1} />
       ))}
+      <ToFiMarkShapes id="share-logo" x={layout.logo.x} y={layout.logo.y} height={layout.logo.height} />
       {layout.texts.map((t, i) => (
         <Text
           key={i}

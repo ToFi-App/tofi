@@ -45,6 +45,7 @@ import {
   shortDate,
 } from './primitives'
 import { ShareImage } from './ShareImage'
+import { ToFiMark } from './ToFiMark'
 import type { ShareRow } from '@/lib/yearWrap/shareImageLayout'
 
 const TABULAR = { fontVariant: ['tabular-nums' as const] }
@@ -986,7 +987,10 @@ function ShareContent({ wrap, masked, onRestart }: { wrap: YearWrap; masked: boo
                 </View>
               </View>
             ))}
-            <Text className="font-display" style={{ color: p.ink, opacity: 0.8, fontSize: 13, marginTop: 14 }}>tofi</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14 }}>
+              <ToFiMark size={14} />
+              <Text className="font-display" style={{ color: p.ink, opacity: 0.9, fontSize: 13 }}>tofi</Text>
+            </View>
             <Sheen width={cardWidth} height={cardWidth * 1.4} />
           </LinearGradient>
         </Rise>
