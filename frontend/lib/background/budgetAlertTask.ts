@@ -11,7 +11,6 @@ import { deliverBudgetAlerts } from '@/lib/budgets/deliverAlerts'
 import { ensureNotificationPermission } from '@/lib/notifications/permission'
 import { getBudgetAlertsEnabled } from '@/lib/notifications/preference'
 import { resolveBudgetsForMonth } from '@/lib/budgets/budgetMath'
-import { refreshYearWrapAnnouncement } from '@/lib/yearWrap/announce'
 import { fetchUpdateInBackground } from '@/lib/background/fetchUpdate'
 
 export const BUDGET_ALERT_TASK = 'budget-alert-sync'
@@ -109,22 +108,6 @@ export async function runBudgetAlertCheck(): Promise<'delivered' | 'no-alerts' |
 }
 
 /**
- * The year-end recap's announcement rides on the same wake (it's the only one the app has): the
- * notification once the `year-wrap` flag comes on, even if the app hasn't been opened since.
- * First, as it's cheap and the budget check can spend the rest of the wake syncing. Its own
- * failure is reported and doesn't stop the budget check.
- */
-async function runYearWrapCheck(): Promise<void> {
-  try {
-    const { data } = await supabaseAuth.auth.getSession()
-    if (!data.session) return
-    await refreshYearWrapAnnouncement()
-  } catch (err) {
-    reportError('year-wrap-background', err)
-  }
-}
-
-/**
  * Downloads a waiting over-the-air update, so phones that are rarely opened still move to new
  * versions (fetchUpdate.ts). Signed in or not; bounded in time, and its failure doesn't stop the
  * budget check.
@@ -139,8 +122,7 @@ async function runUpdateFetch(): Promise<void> {
 
 TaskManager.defineTask(BUDGET_ALERT_TASK, async () => {
   try {
-    // Cheapest first: the budget check can spend the rest of the wake syncing.
-    await runYearWrapCheck()
+    // First, while the wake is fresh: the budget check can spend the rest of it syncing.
     await runUpdateFetch()
     await runBudgetAlertCheck()
     return BackgroundTask.BackgroundTaskResult.Success
