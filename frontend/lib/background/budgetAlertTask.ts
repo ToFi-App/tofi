@@ -122,7 +122,6 @@ async function runUpdateFetch(): Promise<void> {
 
 TaskManager.defineTask(BUDGET_ALERT_TASK, async () => {
   try {
-    // First, while the wake is fresh: the budget check can spend the rest of it syncing.
     await runUpdateFetch()
     await runBudgetAlertCheck()
     return BackgroundTask.BackgroundTaskResult.Success
