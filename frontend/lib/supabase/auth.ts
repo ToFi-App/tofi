@@ -4,6 +4,7 @@ import { createClient, type Session } from '@supabase/supabase-js'
 import * as SecureStore from 'expo-secure-store'
 import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
+import { forgetPushToken, unregisterPushToken } from '@/lib/notifications/pushToken'
 
 // Auth only: sign in, session, refresh — no data queries (see architecture.md).
 // Apple and Google are the identity providers; the Email provider is disabled in the Supabase
@@ -131,7 +132,11 @@ export async function signInWithApple() {
 // Google's own session is cleared too, not just Supabase's. Left signed in, the SDK would
 // hand back the previous account without a picker on the next tap, so signing out and back
 // in could never switch accounts.
+//
+// The push token comes off the server first, while the session that authorises that request still
+// exists; otherwise the next person to use this phone could get pushes meant for this account.
 export async function signOut() {
+  await unregisterPushToken()
   await GoogleSignin.signOut()
   const { error } = await supabaseAuth.auth.signOut()
   if (error) throw error
@@ -149,6 +154,8 @@ export async function signOut() {
  * Still emits SIGNED_OUT, so `useResetCacheOnUserChange` clears the query and MMKV caches.
  */
 export async function clearLocalSession() {
+  // The account's push tokens were deleted with it; only the local record is left to clear.
+  forgetPushToken()
   await GoogleSignin.signOut()
   await supabaseAuth.auth.signOut({ scope: 'local' })
 }

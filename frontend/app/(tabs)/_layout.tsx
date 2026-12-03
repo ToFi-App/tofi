@@ -5,6 +5,7 @@ import { NativeTabs } from 'expo-router/unstable-native-tabs'
 import { isLiquidGlassAvailable } from 'expo-glass-effect'
 import { useSession } from '@/lib/supabase/auth'
 import { useBudgetAlerts } from '@/hooks/useBudgetAlerts'
+import { usePushTokenRegistration } from '@/hooks/usePushTokenRegistration'
 import { TransactionFeedProvider } from '@/components/transactions/TransactionFeedProvider'
 import { AccountMarksProvider } from '@/hooks/useAccountMarks'
 import { TransactionEditorProvider } from '@/components/transactions/TransactionEditorProvider'
@@ -21,6 +22,12 @@ import { WhatsNewSheet } from '@/components/whatsNew/WhatsNewSheet'
 // Rendered (not called) inside the authed layout so its data hooks never run logged-out.
 function BudgetAlertWatcher() {
   useBudgetAlerts()
+  return null
+}
+
+// Gives the backend this phone's push address once notifications are allowed (never prompts).
+function PushTokenWatcher({ userId }: { userId: string }) {
+  usePushTokenRegistration(userId)
   return null
 }
 
@@ -101,6 +108,7 @@ export default function TabsLayout() {
     <AccountMarksProvider>
     <TransactionFeedProvider>
       <BudgetAlertWatcher />
+      <PushTokenWatcher userId={session.user.id} />
       <WhatsNewSheet />
       <AuthedShell>
       {/* On iOS 26 and later, NativeTabs: the system UITabBarController, built against the iOS 26

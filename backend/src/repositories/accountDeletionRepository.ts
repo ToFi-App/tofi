@@ -1,13 +1,17 @@
 import { eq } from 'drizzle-orm'
 import { db } from '../lib/db/client.js'
 import {
+  accountOrders,
   budgets,
   categories,
   manualTransactions,
   plaidCategoryMappings,
   plaidCredentials,
   plaidItems,
+  pushTokens,
   subcategories,
+  transactionGroupMembers,
+  transactionGroups,
   transactionOverrides,
   transferDismissals,
   transfers,
@@ -25,10 +29,20 @@ import {
  *
  * `transfers` also cascades from `manual_transactions`, but it is deleted explicitly first —
  * a transfer whose legs are both Plaid transactions has no cascade path at all.
+ * `transaction_group_members` cascades from both its group and `manual_transactions`, and is
+ * deleted first for the same reason: a member that holds a Plaid transaction id is only removed
+ * by its group's cascade, so it goes explicitly rather than relying on that.
+ *
+ * Every table with a `user_id` belongs here; a missing one makes the auth-user delete that
+ * follows fail, and the test checks this list against the schema.
  */
 const DELETION_ORDER = [
   transfers,
+  transactionGroupMembers,
+  transactionGroups,
   transferDismissals,
+  accountOrders,
+  pushTokens,
   budgets,
   transactionOverrides,
   manualTransactions,

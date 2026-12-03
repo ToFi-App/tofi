@@ -113,6 +113,13 @@
       "when": 1795732918668,
       "tag": "0015_add_transaction_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796265318516,
+      "tag": "0016_add_push_tokens",
+      "breakpoints": true
     }
   ]
 }
