@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SHARE_IMAGE_HEIGHT, clip, clipValue, layoutShareImage, wrapText } from './shareImageLayout'
+import { SHARE_IMAGE_HEIGHT, clip, layoutShareImage, wrapText, type ShareRow } from './shareImageLayout'
 
 describe('wrapText', () => {
   it('breaks between words without passing the limit', () => {
@@ -17,13 +17,6 @@ describe('clip', () => {
   })
 })
 
-describe('clipValue', () => {
-  it('clips the name and keeps the count after the last separator', () => {
-    expect(clipValue('Blue Bottle Coffee · 48×', 20)).toBe('Blue Bottle C… · 48×')
-    expect(clipValue('VTI · +18%', 20)).toBe('VTI · +18%')
-  })
-})
-
 describe('layoutShareImage', () => {
   const base = {
     year: 2026,
@@ -33,14 +26,21 @@ describe('layoutShareImage', () => {
   }
 
   it('draws only the values it is given, so masked rows stay masked', () => {
-    const layout = layoutShareImage({ ...base, rows: [['Top category', 'Food & Drink · 31%'], ['Spent', '•••••']] })
+    const layout = layoutShareImage({ ...base, rows: [['Top category', 'Food & Drink', '31%'], ['Spent', '•••••']] })
     const all = layout.texts.map((t) => t.text).join(' ')
     expect(all).toContain('•••••')
     expect(all).not.toMatch(/\$\d/)
   })
 
+  it('fades the name, keeps the number bright, and clips a long name rather than the number', () => {
+    const layout = layoutShareImage({ ...base, rows: [['Favourite', 'A very long café name indeed', '48×'], ['Best investment', 'VTI', '+18%']] })
+    const fav = layout.texts.find((t) => t.text === '48×')
+    expect(fav?.lead).toMatch(/^A very long.*…\u00A0\u00A0$/)
+    expect(layout.texts.find((t) => t.text === '+18%')?.lead).toBe('VTI\u00A0\u00A0')
+  })
+
   it('keeps everything inside the picture with the most rows', () => {
-    const rows: [string, string][] = [['Top category', 'Food & Drink · 31%'], ['Favourite', 'A very long café name indeed · 48×'], ['Best investment', 'VTI · +18%'], ['Spent', '$18,460']]
+    const rows: ShareRow[] = [['Top category', 'Food & Drink', '31%'], ['Favourite', 'A very long café name indeed', '48×'], ['Best investment', 'VTI', '+18%'], ['Spent', '$18,460']]
     const layout = layoutShareImage({ ...base, rows })
     for (const t of layout.texts) {
       expect(t.y).toBeGreaterThan(0)

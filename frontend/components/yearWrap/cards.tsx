@@ -45,6 +45,7 @@ import {
   shortDate,
 } from './primitives'
 import { ShareImage } from './ShareImage'
+import type { ShareRow } from '@/lib/yearWrap/shareImageLayout'
 
 const TABULAR = { fontVariant: ['tabular-nums' as const] }
 
@@ -95,7 +96,7 @@ function introCard(wrap: YearWrap): CardSpec {
     background: c.stops,
     backdrop: <RisingEmoji emoji={['🍔', '✈️', '☕', '🛍️', '🏖️', '🚕', '🎁', '💸', '🎟️', '🍣']} count={14} opacity={0.35} />,
     content: (
-      <CardFrame label="ToFi · Year in review" note="Tap to start" ink={c.ink}>
+      <CardFrame label="ToFi year in review" note="Tap to start" ink={c.ink}>
         <Rise step={0}>
           <Text className="font-display" style={[TABULAR, { color: c.accent, fontSize: 116, lineHeight: 120, letterSpacing: -5 }]}>{wrap.year}</Text>
         </Rise>
@@ -613,7 +614,7 @@ function favouriteCard(wrap: YearWrap, masked: boolean): CardSpec {
         </Rise>
         <Rise step={2.2}>
           <Body color={c.ink} style={{ fontSize: 20, opacity: 1, marginTop: 2 }}>
-            visits · <Strong>{dollars(fav.amount, masked)}</Strong> in total
+            visits and <Strong>{dollars(fav.amount, masked)}</Strong> in total
           </Body>
         </Rise>
         {fav.topWeekday ? (
@@ -767,7 +768,7 @@ function tripsCard(wrap: YearWrap, masked: boolean): CardSpec {
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text className="font-display" numberOfLines={1} style={{ color: c.ink, fontSize: 16 }}>{trip.group.name}</Text>
                   <Text className="font-sans" style={{ color: c.ink, opacity: 0.7, fontSize: 13 }}>
-                    {`${MONTHS_LONG[trip.month]} · ${trip.transactions} ${trip.transactions === 1 ? 'transaction' : 'transactions'}`}
+                    {`${trip.transactions} ${trip.transactions === 1 ? 'transaction' : 'transactions'} in ${MONTHS_LONG[trip.month]}`}
                   </Text>
                   <View style={{ marginTop: 8 }}>
                     <GrowBar fraction={trip.spent / top.spent} color={trip.group.color ?? c.bars[i]} track={hexToRgba(c.ink, 0.08)} height={6} delay={1300 + i * 200} />
@@ -823,7 +824,7 @@ function investmentsCard(wrap: YearWrap, masked: boolean, hasNetWorth: boolean):
               <View key={inv.symbol} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingVertical: 11, borderBottomWidth: i < holdings.length - 1 ? 1 : 0, borderColor: hexToRgba(c.ink, 0.14) }}>
                 <Text className="font-display" style={{ color: c.ink, fontSize: 17 }}>
                   {inv.symbol}
-                  {i === 0 ? <Text className="font-sansMed" style={{ fontSize: 13, opacity: 0.7 }}>{'  ·  best performer'}</Text> : null}
+                  {i === 0 ? <Text className="font-sansMed" style={{ fontSize: 13, opacity: 0.7 }}>{'  best performer'}</Text> : null}
                 </Text>
                 <Text className="font-display" style={[TABULAR, { color: inv.change >= 0 ? c.up : c.down, fontSize: 17 }]}>{percent(inv.change, true)}</Text>
               </View>
@@ -889,6 +890,14 @@ function personalityCard(wrap: YearWrap): CardSpec {
             <Hover>
               <Text style={{ fontSize: 80 }}>{p.emoji}</Text>
             </Hover>
+            {p.badge ? (
+              <Animated.View
+                entering={ZoomIn.delay(1400).springify().damping(8)}
+                style={{ position: 'absolute', right: -6, bottom: -2, width: 70, height: 70, borderRadius: 35, alignItems: 'center', justifyContent: 'center', backgroundColor: c.stops[1], borderWidth: 3, borderColor: hexToRgba(c.ink, 0.4), transform: [{ rotate: '12deg' }] }}
+              >
+                <Text style={{ fontSize: 36 }}>{p.badge}</Text>
+              </Animated.View>
+            ) : null}
           </Animated.View>
           <Headline text={p.title} color={c.ink} size={42} center style={{ marginTop: 22 }} />
           <Rise step={2.6}><Body color={c.ink} style={{ marginTop: 12, textAlign: 'center' }}>{p.blurb}</Body></Rise>
@@ -932,10 +941,10 @@ function ShareContent({ wrap, masked, onRestart }: { wrap: YearWrap; masked: boo
   const cardWidth = Math.min(340, width - CARD_PADDING * 2 - 24)
   const [hideAmounts, setHideAmounts] = useState(true)
   const hidden = hideAmounts || masked
-  const rows: [string, string][] = []
-  if (wrap.topCategory) rows.push(['Top category', `${wrap.topCategory.name} · ${percent(wrap.topCategory.share)}`])
-  if (wrap.favourite) rows.push(['Favourite', `${wrap.favourite.name} · ${wrap.favourite.visits}×`])
-  if (wrap.investments[0]) rows.push(['Best investment', `${wrap.investments[0].symbol} · ${percent(wrap.investments[0].change, true)}`])
+  const rows: ShareRow[] = []
+  if (wrap.topCategory) rows.push(['Top category', wrap.topCategory.name, percent(wrap.topCategory.share)])
+  if (wrap.favourite) rows.push(['Favourite', wrap.favourite.name, `${wrap.favourite.visits}×`])
+  if (wrap.investments[0]) rows.push(['Best investment', wrap.investments[0].symbol, percent(wrap.investments[0].change, true)])
   else if (wrap.trips.length) rows.push(['Trips', String(wrap.trips.length)])
   rows.push(['Spent', hidden ? '•••••' : dollars(wrap.spent, false)])
 
@@ -947,7 +956,7 @@ function ShareContent({ wrap, masked, onRestart }: { wrap: YearWrap; masked: boo
     try {
       const title = `My ${wrap.year} in ToFi`
       if (await shareSvgAsImage(imageRef)) return
-      const lines = [`${title}: ${wrap.personality.title} ${wrap.personality.emoji}`, ...rows.filter(([k]) => !(hidden && k === 'Spent')).map(([k, v]) => `${k}: ${v}`)]
+      const lines = [`${title}: ${wrap.personality.title} ${wrap.personality.emoji}${wrap.personality.badge ?? ''}`, ...rows.filter(([k]) => !(hidden && k === 'Spent')).map(([k, v, d]) => `${k}: ${d ? `${v} ${d}` : v}`)]
       await Share.share({ message: lines.join('\n') })
     } finally {
       setSharing(false)
@@ -965,13 +974,16 @@ function ShareContent({ wrap, masked, onRestart }: { wrap: YearWrap; masked: boo
         <Rise step={0.4}>
           <LinearGradient colors={p.stops as unknown as [string, string]} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={{ width: cardWidth, height: cardWidth * 1.4, borderRadius: 26, padding: 22, overflow: 'hidden' }}>
             <Text className="font-display" style={{ color: p.ink, opacity: 0.85, fontSize: 14, letterSpacing: 1.5 }}>{`MY ${wrap.year} IN TOFI`}</Text>
-            <Text style={{ fontSize: 52, marginTop: 12 }}>{wrap.personality.emoji}</Text>
+            <Text style={{ fontSize: 52, marginTop: 12 }}>{wrap.personality.emoji}{wrap.personality.badge ?? ''}</Text>
             <Text className="font-display" style={{ color: p.ink, fontSize: 30, lineHeight: 32, letterSpacing: -0.8, marginTop: 8 }}>{wrap.personality.title}</Text>
             <View style={{ flex: 1 }} />
-            {rows.map(([k, v]) => (
+            {rows.map(([k, v, d]) => (
               <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10, borderTopWidth: 1, borderColor: hexToRgba(p.ink, 0.3), paddingTop: 10, marginTop: 10 }}>
                 <Text className="font-sansSemi" style={{ color: p.ink, fontSize: 14 }}>{k}</Text>
-                <Text className="font-display" numberOfLines={1} style={[TABULAR, { color: p.ink, fontSize: 14, flexShrink: 1, textAlign: 'right' }]}>{v}</Text>
+                <View style={{ flexDirection: 'row', flexShrink: 1, gap: 6 }}>
+                  <Text className="font-display" numberOfLines={1} style={[TABULAR, { color: d ? hexToRgba(p.ink, 0.6) : p.ink, fontSize: 14, flexShrink: 1, textAlign: 'right' }]}>{v}</Text>
+                  {d ? <Text className="font-display" style={[TABULAR, { color: p.ink, fontSize: 14 }]}>{d}</Text> : null}
+                </View>
               </View>
             ))}
             <Text className="font-display" style={{ color: p.ink, opacity: 0.8, fontSize: 13, marginTop: 14 }}>tofi</Text>
