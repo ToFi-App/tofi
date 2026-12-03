@@ -975,9 +975,14 @@ function ShareContent({ wrap, masked, onRestart }: { wrap: YearWrap; masked: boo
         <Rise step={0.4}>
           <LinearGradient colors={p.stops as unknown as [string, string]} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={{ width: cardWidth, height: cardWidth * 1.4, borderRadius: 26, padding: 22, overflow: 'hidden' }}>
             <Text className="font-display" style={{ color: p.ink, opacity: 0.85, fontSize: 14, letterSpacing: 1.5 }}>{`MY ${wrap.year} IN TOFI`}</Text>
-            <Text style={{ fontSize: 52, marginTop: 12 }}>{wrap.personality.emoji}{wrap.personality.badge ?? ''}</Text>
-            <Text className="font-display" style={{ color: p.ink, fontSize: 30, lineHeight: 32, letterSpacing: -0.8, marginTop: 8 }}>{wrap.personality.title}</Text>
-            <View style={{ flex: 1 }} />
+            {/* Centred in the space between the kicker and the rows, as the shared picture is. */}
+            <View style={{ flex: 1, justifyContent: 'center', overflow: 'hidden' }}>
+              <Text style={{ fontSize: 52 }}>{wrap.personality.emoji}{wrap.personality.badge ?? ''}</Text>
+              <Text className="font-display" style={{ color: p.ink, fontSize: 30, lineHeight: 32, letterSpacing: -0.8, marginTop: 8 }}>{wrap.personality.title}</Text>
+              {cardWidth >= 300 ? (
+                <Text className="font-sans" numberOfLines={3} style={{ color: p.ink, opacity: 0.9, fontSize: 13, lineHeight: 18, marginTop: 8 }}>{wrap.personality.blurb}</Text>
+              ) : null}
+            </View>
             {rows.map(([k, v, d]) => (
               <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10, borderTopWidth: 1, borderColor: hexToRgba(p.ink, 0.3), paddingTop: 10, marginTop: 10 }}>
                 <Text className="font-sansSemi" style={{ color: p.ink, fontSize: 14 }}>{k}</Text>

@@ -1,5 +1,5 @@
 import { forwardRef, useMemo } from 'react'
-import Svg, { Defs, Line, LinearGradient, Rect, Stop, TSpan, Text } from 'react-native-svg'
+import Svg, { Defs, Line, LinearGradient, Rect, Stop, Text } from 'react-native-svg'
 import { yearWrapColors as C } from '@/constants/theme'
 import type { YearWrap } from '@/hooks/useYearWrap'
 import { SHARE_IMAGE_HEIGHT, SHARE_IMAGE_WIDTH, layoutShareImage, type ShareFont, type ShareRow } from '@/lib/yearWrap/shareImageLayout'
@@ -44,8 +44,7 @@ export const ShareImage = forwardRef<Svg, { wrap: YearWrap; rows: ShareRow[] }>(
           textAnchor={t.anchor}
           letterSpacing={t.letterSpacing}
         >
-          {t.lead ? <TSpan fillOpacity={0.6}>{t.lead}</TSpan> : null}
-          {t.lead ? <TSpan>{t.text}</TSpan> : t.text}
+          {t.text}
         </Text>
       ))}
     </Svg>

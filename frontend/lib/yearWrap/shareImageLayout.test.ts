@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SHARE_IMAGE_HEIGHT, clip, layoutShareImage, wrapText, type ShareRow } from './shareImageLayout'
+import { SHARE_IMAGE_HEIGHT, clip, displayWidth, layoutShareImage, wrapText, type ShareRow } from './shareImageLayout'
 
 describe('wrapText', () => {
   it('breaks between words without passing the limit', () => {
@@ -34,9 +34,15 @@ describe('layoutShareImage', () => {
 
   it('fades the name, keeps the number bright, and clips a long name rather than the number', () => {
     const layout = layoutShareImage({ ...base, rows: [['Favourite', 'A very long café name indeed', '48×'], ['Best investment', 'VTI', '+18%']] })
-    const fav = layout.texts.find((t) => t.text === '48×')
-    expect(fav?.lead).toMatch(/^A very long.*…\u00A0\u00A0$/)
-    expect(layout.texts.find((t) => t.text === '+18%')?.lead).toBe('VTI\u00A0\u00A0')
+    const count = layout.texts.find((t) => t.text === '48×')!
+    const name = layout.texts.find((t) => t.text.startsWith('A very long'))!
+    expect(name.text.endsWith('…')).toBe(true)
+    expect(name.opacity).toBeLessThan(1)
+    expect(count.opacity).toBe(1)
+    // Each drawn on its own, the name ending before the number starts.
+    expect(name.anchor).toBe('end')
+    expect(name.x).toBeLessThan(count.x - displayWidth('48×', 15))
+    expect(layout.texts.find((t) => t.text === 'VTI')?.opacity).toBe(0.6)
   })
 
   it('keeps everything inside the picture with the most rows', () => {
