@@ -295,3 +295,17 @@ export const transactionGroupMembers = pgTable('transaction_group_members', {
     .on(table.userId, table.manualTransactionId)
     .where(sql`${table.manualTransactionId} IS NOT NULL`),
 }))
+
+// One row per installed app that has notification permission: the Expo push token the backend
+// sends to (lib/push/expoPush.ts). The token alone is unique, not (user, token), because a phone
+// belongs to whoever signed in on it last: a second account on the same phone takes the row over,
+// so the first account's pushes stop landing on a phone they no longer use.
+export const pushTokens = pgTable('push_tokens', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull().references(() => authUsers.id),
+  token: text('token').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  tokenUnique: uniqueIndex('push_tokens_token_unique').on(table.token),
+}))

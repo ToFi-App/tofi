@@ -51,8 +51,28 @@ describe('accountDeletionRepository.deleteAllUserData', () => {
         'categories',
         'plaid_items',
         'plaid_credentials',
+        'account_orders',
+        'transaction_groups',
+        'transaction_group_members',
+        'push_tokens',
       ]),
     )
+  })
+
+  // The auth user is deleted right after this, and every user_id foreign key is ON DELETE no
+  // action, so a user-scoped table left off the list blocks deleting that user's account. This
+  // catches the next table added to the schema without being added here.
+  it('covers every table in the schema that has a user_id column', async () => {
+    const schema = await import('../lib/db/schema.js')
+    const { accountDeletionRepository } = await import('./accountDeletionRepository.js')
+
+    await accountDeletionRepository.deleteAllUserData('user-1')
+
+    const userScoped = Object.values(schema)
+      .filter((value): value is any => typeof value === 'object' && value !== null && 'userId' in value)
+      .map(name)
+    expect(userScoped.length).toBeGreaterThan(0)
+    expect(new Set(deleted.map((d) => name(d.table)))).toEqual(new Set(userScoped))
   })
 
   // Postgres rejects a delete that would orphan a referencing row, and none of these foreign
@@ -77,6 +97,8 @@ describe('accountDeletionRepository.deleteAllUserData', () => {
     }
     expect(before('subcategories', 'categories')).toBe(true)
     expect(before('transfers', 'manual_transactions')).toBe(true)
+    expect(before('transaction_group_members', 'transaction_groups')).toBe(true)
+    expect(before('transaction_group_members', 'manual_transactions')).toBe(true)
   })
 
   it('runs as a single transaction', async () => {
