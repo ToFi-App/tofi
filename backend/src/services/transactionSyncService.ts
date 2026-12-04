@@ -6,6 +6,17 @@ import { transactionRepository } from '../repositories/transactionRepository.js'
 import { isRateLimitError, plaidErrorOf, plaidItemErrorDetail } from '../lib/plaid/errors.js'
 import { preconditionError } from '../trpc/errors.js'
 import { reportPlaidItemError } from '../lib/observability/plaidItemEvents.js'
+import { DataProfile, type RowFacts } from '../lib/observability/dataProfile.js'
+import { reportDataProfile } from '../lib/observability/accountDataProfile.js'
+
+/** A synced transaction as the data profile sees it: the allowlisted shape fields only. */
+function syncRowFacts(txn: Transaction): RowFacts {
+  return {
+    accountId: txn.account_id,
+    date: txn.date,
+    shape: { type: txn.payment_channel ?? null, subtype: txn.transaction_code ?? null, amount: txn.amount, pending: txn.pending },
+  }
+}
 
 export interface TransactionSyncItemError {
   itemId: string
@@ -63,12 +74,20 @@ export const transactionSyncService = {
     for (const item of items) {
       const originalCursor = cursors[item.itemId] ?? ''
       let cursor = originalCursor
+      // Nothing is filtered here, so the profile is what Plaid sent: which accounts, how far back.
+      const profile = new DataProfile('transactions.sync')
+      let pages = 0
       try {
         // Drain this item page by page. The cursor is recorded after every successful page, so
         // an error partway through leaves a valid resume point (the client's merge is idempotent
         // by transaction_id, so re-fetching a page is harmless).
         for (let page = 1; ; page++) {
           const data = await transactionRepository.sync(client, item.accessToken, cursor)
+          pages = page
+          for (const a of data.accounts ?? []) profile.noteAccount(a.account_id, { type: a.type, subtype: a.subtype ?? null })
+          for (const txn of data.added) profile.record(syncRowFacts(txn), 'added')
+          for (const txn of data.modified) profile.record(syncRowFacts(txn), 'modified')
+          for (const txn of data.removed) profile.record({ accountId: txn.account_id, shape: {} }, 'removed')
           added.push(...data.added)
           modified.push(...data.modified)
           removed.push(...data.removed)
@@ -83,6 +102,17 @@ export const transactionSyncService = {
             break
           }
         }
+        profile.setContext('pages', pages)
+        profile.setContext('hasMore', hasMore[item.itemId] ?? false)
+        // An empty cursor is the item's first sync: the one whose depth is the history it keeps.
+        await reportDataProfile({
+          userId,
+          itemId: item.itemId,
+          institutionName: item.institutionName,
+          profile,
+          variant: originalCursor ? 'incremental' : 'initial',
+          plaid: { client, accessToken: item.accessToken },
+        })
       } catch (err) {
         // Throttling is handled before the generic failure path: no itemError, and hasMore is
         // set true rather than left unset, because unlike a broken item this one genuinely has

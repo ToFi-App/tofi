@@ -9,6 +9,8 @@ import { notFoundError, preconditionError } from '../trpc/errors.js'
 import { AlpacaRateLimitError, alpacaClientFromEnv } from '../lib/alpaca/client.js'
 import { TRPCError } from '@trpc/server'
 import { reportEmptyHoldings } from '../lib/observability/emptyHoldingsDiagnostic.js'
+import { DataProfile } from '../lib/observability/dataProfile.js'
+import { reportDataProfile } from '../lib/observability/accountDataProfile.js'
 import { resolveActivitySecurities, resolveHoldingTickers } from '../services/tickerResolutionService.js'
 
 /** YYYY-MM-DD, the only date format Plaid's investments endpoints accept. */
@@ -30,7 +32,7 @@ async function resolveItem(userId: string, itemId: string) {
   const item = items.find((i) => i.itemId === itemId)
   if (!item) throw notFoundError('This account is not linked to your profile.')
 
-  return { client, accessToken: item.accessToken }
+  return { client, accessToken: item.accessToken, institutionName: item.institutionName }
 }
 
 export const investmentsRouter = router({
@@ -40,8 +42,19 @@ export const investmentsRouter = router({
   holdings: protectedProcedure
     .input(z.object({ itemId: z.string().min(1), accountId: z.string().min(1) }))
     .query(async ({ ctx, input }) => {
-      const { client, accessToken } = await resolveItem(ctx.userId, input.itemId)
-      const holdings = await investmentRepository.getHoldings(client, accessToken, input.accountId)
+      const { client, accessToken, institutionName } = await resolveItem(ctx.userId, input.itemId)
+      const profile = new DataProfile('investments.holdings')
+      const holdings = await investmentRepository.getHoldings(client, accessToken, input.accountId, profile)
+      // Once a day per account (see accountDataProfile); shapes and counts only.
+      await reportDataProfile({
+        userId: ctx.userId,
+        itemId: input.itemId,
+        institutionName,
+        profile,
+        variant: 'account',
+        accountId: input.accountId,
+        plaid: { client, accessToken },
+      })
       // TEMPORARY: see emptyHoldingsDiagnostic. Awaited because the serverless invocation can
       // freeze once the response is sent; it only runs on an empty result and sendToAxiom is
       // bounded, so healthy accounts pay nothing.
@@ -75,14 +88,26 @@ export const investmentsRouter = router({
   activity: protectedProcedure
     .input(z.object({ itemId: z.string().min(1), accountId: z.string().min(1), startDate: isoDate, endDate: isoDate }))
     .query(async ({ ctx, input }) => {
-      const { client, accessToken } = await resolveItem(ctx.userId, input.itemId)
+      const { client, accessToken, institutionName } = await resolveItem(ctx.userId, input.itemId)
+      const profile = new DataProfile('investments.activity')
       const activity = await investmentRepository.getAccountActivity(
         client,
         accessToken,
         input.accountId,
         input.startDate,
         input.endDate,
+        profile,
       )
+      // Once a day per account (see accountDataProfile): what the history rebuild is given.
+      await reportDataProfile({
+        userId: ctx.userId,
+        itemId: input.itemId,
+        institutionName,
+        profile,
+        variant: 'account',
+        accountId: input.accountId,
+        plaid: { client, accessToken },
+      })
       // The same stale-ticker correction as holdings, for the stocks sold since: these price the
       // account's past value. See resolveActivitySecurities.
       let alpaca

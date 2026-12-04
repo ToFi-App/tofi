@@ -7,6 +7,7 @@ vi.mock('../repositories/plaidCredentialRepository.js', () => ({ plaidCredential
 vi.mock('../repositories/plaidItemRepository.js', () => ({ plaidItemRepository: itemRepoMock }))
 vi.mock('../repositories/investmentRepository.js', () => ({ investmentRepository: investmentRepoMock }))
 vi.mock('../lib/plaid/client.js', () => ({ createPlaidClient: vi.fn(() => ({ tag: 'client' })) }))
+const { DataProfile } = await import('../lib/observability/dataProfile.js')
 
 describe('investments router', () => {
   beforeEach(() => vi.clearAllMocks())
@@ -25,7 +26,7 @@ describe('investments router', () => {
 
     const result = await (await caller()).holdings({ itemId: 'item-1', accountId: 'acc-ira' })
 
-    expect(investmentRepoMock.getHoldings).toHaveBeenCalledWith({ tag: 'client' }, 'token-1', 'acc-ira')
+    expect(investmentRepoMock.getHoldings).toHaveBeenCalledWith({ tag: 'client' }, 'token-1', 'acc-ira', expect.any(DataProfile))
     expect(result).toEqual([{ securityId: 's1' }])
   })
 
@@ -84,6 +85,7 @@ describe('investments router', () => {
       'acc-ira',
       '2023-10-06',
       '2025-10-06',
+      expect.any(DataProfile),
     )
     expect(result).toEqual({ transactions: [], securities: [] })
   })
