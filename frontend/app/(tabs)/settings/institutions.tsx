@@ -1,16 +1,18 @@
 import { useMemo, useState } from 'react'
+import { Stack } from 'expo-router'
 import { Alert, Image, Pressable, ScrollView, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { borderRadius, colors, shadow } from '@/constants/theme'
 import { api } from '@/lib/api/client'
 import { useAccounts } from '@/hooks/useAccounts'
-import { useLinkSession } from '@/hooks/useLinkSession'
+import { useAddAccountFlow } from '@/hooks/useAddAccountFlow'
 import { formatAmount } from '@/lib/format/money'
 import { clearItemCache } from '@/lib/storage/mmkv'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { LoadingScreen } from '@/components/ui/LoadingScreen'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { StatusPill } from '@/components/settings/SettingsBlocks'
+import { AddAccountFlowSheet } from '@/components/accounts/AddAccountFlowSheet'
 import type { Account } from '@/types/domain'
 import { TabBarSpacer } from '@/components/navigation/FloatingTabs'
 import { haptics } from '@/lib/ui/haptics'
@@ -27,7 +29,10 @@ export default function InstitutionsScreen() {
   const utils = api.useUtils()
   const { data: institutions, isLoading } = api.accounts.listInstitutions.useQuery()
   const accounts = useAccounts()
-  const { openUpdateLink, isConnecting, error: linkError, setError: setLinkError } = useLinkSession()
+  // The same picker as Net Worth's "+": a bank already listed opens update mode, which is free,
+  // and only "a new bank" spends a Plaid connection.
+  const addAccount = useAddAccountFlow()
+  const { isConnecting, error: linkError, setError: setLinkError } = addAccount
 
   const refresh = () => {
     utils.accounts.listInstitutions.invalidate()
@@ -94,14 +99,53 @@ export default function InstitutionsScreen() {
 
   if (isLoading) return <LoadingScreen />
 
+  // In the navigation bar, as on Categories, so the page itself holds only the list.
+  const header = (
+    <Stack.Screen
+      options={{
+        headerRight: () => (
+          <Pressable
+            onPress={addAccount.beginAddAccount}
+            disabled={busy}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Add account"
+            style={{ opacity: busy ? 0.4 : 1 }}
+          >
+            <Ionicons name="add" size={26} color={colors.primary} />
+          </Pressable>
+        ),
+      }}
+    />
+  )
+
+  const linkErrorBanner = linkError ? <ErrorBanner message={linkError} onDismiss={() => setLinkError(null)} /> : null
+
   if (!institutions?.length) {
-    return <EmptyState message="No linked institutions" />
+    return (
+      <View className="flex-1">
+        {header}
+        {linkErrorBanner ? <View className="px-5 pt-4">{linkErrorBanner}</View> : null}
+        {/* No banks to choose between, so straight to Link, as Net Worth's empty state does. */}
+        <EmptyState
+          message="No linked institutions"
+          actionLabel="Link Account"
+          onAction={() => {
+            if (!busy) addAccount.connectFirstAccount()
+          }}
+        />
+        {/* The header "+" still opens the picker here: with no banks yet it offers a new bank and
+            Apple accounts. */}
+        <AddAccountFlowSheet flow={addAccount} />
+      </View>
+    )
   }
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" className="flex-1" contentContainerClassName="gap-3 px-5 py-4">
+      {header}
       {error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
-      {linkError ? <ErrorBanner message={linkError} onDismiss={() => setLinkError(null)} /> : null}
+      {linkErrorBanner}
 
       {institutions.map((item) => {
         const itemAccounts = accountsByItem.get(item.itemId) ?? []
@@ -153,7 +197,7 @@ export default function InstitutionsScreen() {
               // existing connection instead of replacing it, so account ids — and every
               // category override and transfer link keyed to them — survive.
               <Pressable
-                onPress={() => void openUpdateLink(item.itemId, { accountSelection: true })}
+                onPress={() => addAccount.manageInstitution(item.itemId)}
                 disabled={busy}
                 className="border-t py-3"
                 style={{ borderColor: colors.border }}
@@ -187,6 +231,8 @@ export default function InstitutionsScreen() {
         )
       })}
       <TabBarSpacer />
+      {/* Drawn by the sheet host or its own Modal, not in this scroll view, so it can sit anywhere. */}
+      <AddAccountFlowSheet flow={addAccount} />
     </ScrollView>
   )
 }

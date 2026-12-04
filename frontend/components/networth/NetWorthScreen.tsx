@@ -16,7 +16,7 @@ import { AccountGroup } from '@/components/networth/AccountGroup'
 import { HeaderIconButton, NetWorthHeader } from '@/components/networth/NetWorthHeader'
 import { SectionTitle } from '@/components/networth/ListCard'
 import { ReorderableList } from '@/components/accounts/ReorderableList'
-import { AddAccountSheet } from '@/components/accounts/AddAccountSheet'
+import { AddAccountFlowSheet } from '@/components/accounts/AddAccountFlowSheet'
 import { AccountDetailSheet } from '@/components/accounts/AccountDetailSheet'
 import { useInvestmentPortfolio } from '@/hooks/useInvestmentPortfolio'
 import { setInvestmentAccountFilter } from '@/hooks/useInvestmentAccountFilter'
@@ -335,27 +335,7 @@ export function NetWorthScreen() {
         <TabBarSpacer />
       </ScrollView>
 
-      <AddAccountSheet
-        visible={addAccount.pickerOpen}
-        onClose={addAccount.closePicker}
-        institutions={addAccount.connectedInstitutions}
-        logoByItemId={addAccount.logoByItemId}
-        onManageInstitution={addAccount.manageInstitution}
-        appleAccounts={{
-          // Hidden entirely when the device cannot serve FinanceKit data, and once the accounts are
-          // already connected there is nothing left for this row to do.
-          visible: accounts.financeKitStatus !== null && accounts.financeKitStatus !== 'unavailable',
-          isConnected: accounts.financeKitStatus === 'authorized',
-          onConnect: async () => {
-            addAccount.closePicker()
-            const outcome = await accounts.syncFinanceKit({ requestIfNeeded: true })
-            // Denied is terminal for this session: iOS will not re-prompt, so the only remedy is
-            // Settings. The item-error row above carries that affordance once status is denied.
-            if (outcome.status === 'denied') void Linking.openSettings()
-          },
-        }}
-        onConnectNewBank={addAccount.connectNewBank}
-      />
+      <AddAccountFlowSheet flow={addAccount} />
 
       <AccountDetailSheet
         visible={detail != null}
