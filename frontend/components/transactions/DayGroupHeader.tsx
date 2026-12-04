@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import { Text, View } from 'react-native'
-import { formatAmount } from '@/lib/format/money'
+import { formatMaskableAmount } from '@/lib/format/money'
+import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { formatDayLabel } from '@/lib/format/date'
 import { dayTotals, type DayTotals } from '@/lib/transactions/dayTotals'
 import type { FeedItem } from '@/lib/transactions/resolveFeed'
@@ -41,6 +42,9 @@ function DayGroupHeaderComponent({ date, items, className, totalsFor = dayTotals
   // Rounded to the cent so a hold and its reversal cancel to exactly zero, not 1e-16.
   const pendingNet = Math.round((pendingExpense - pendingIncome) * 100) / 100
   const hasTotals = income > 0 || expense > 0 || pendingNet !== 0
+  // Read here, not passed in, so every list with day headers honours the hide toggle.
+  const { isMasked } = useAmountsMasked()
+  const money = (amount: number) => formatMaskableAmount(amount, isMasked)
 
   return (
     <View className={className ?? 'flex-row items-center justify-between py-3'}>
@@ -49,14 +53,14 @@ function DayGroupHeaderComponent({ date, items, className, totalsFor = dayTotals
           this component is memoized on its props, so reading the clock does not add a render. */}
       <Text className="font-sansSemi text-sm text-textPrimary">{formatDayLabel(date, Date.now())}</Text>
       <View className="flex-row gap-3">
-        {income > 0 ? <Text className="font-sans text-xs text-income">IN {formatAmount(income)}</Text> : null}
-        {expense > 0 ? <Text className="font-sans text-xs text-expense">OUT {formatAmount(expense)}</Text> : null}
+        {income > 0 ? <Text className="font-sans text-xs text-income">IN {money(income)}</Text> : null}
+        {expense > 0 ? <Text className="font-sans text-xs text-expense">OUT {money(expense)}</Text> : null}
         {pendingNet !== 0 ? (
           <Text className="font-sans text-xs text-textMuted">
-            {formatAmount(Math.abs(pendingNet))} pending{pendingNet < 0 ? ' in' : ''}
+            {money(Math.abs(pendingNet))} pending{pendingNet < 0 ? ' in' : ''}
           </Text>
         ) : null}
-        {hasTotals ? null : <Text className="font-sans text-xs text-textMuted">{formatAmount(0)}</Text>}
+        {hasTotals ? null : <Text className="font-sans text-xs text-textMuted">{money(0)}</Text>}
       </View>
     </View>
   )

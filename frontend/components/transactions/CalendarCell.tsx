@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import { Pressable, Text } from 'react-native'
 import { colors } from '@/constants/theme'
+import { MASKED_AMOUNT } from '@/lib/format/money'
 import type { DayHeat, DaySquare } from '@/lib/transactions/daySquares'
 import { DayShade } from './DayShade'
 import { haptics } from '@/lib/ui/haptics'
@@ -18,6 +19,8 @@ interface CalendarCellProps {
   squares: DaySquare[]
   /** The cell's heat shade: the day's net direction and strength (see dayHeat). */
   heat: DayHeat
+  /** The app-wide hide toggle, read once by the grid rather than in each of the 42 cells. */
+  isMasked: boolean
 }
 
 function CalendarCellComponent({
@@ -29,6 +32,7 @@ function CalendarCellComponent({
   onPress,
   squares,
   heat,
+  isMasked,
 }: CalendarCellProps) {
   const amountColor = netAmount == null ? colors.textMuted : netAmount < 0 ? colors.income : colors.expense
   const dateColor = isToday ? colors.textInverse : colors.textPrimary
@@ -71,7 +75,7 @@ function CalendarCellComponent({
       </Text>
       {netAmount != null ? (
         <Text className="font-sans" style={{ color: amountColor, fontSize: 9, marginTop: 2 }}>
-          ${Math.abs(netAmount).toFixed(netAmount > 999 ? 0 : 2)}
+          {isMasked ? MASKED_AMOUNT : `$${Math.abs(netAmount).toFixed(netAmount > 999 ? 0 : 2)}`}
         </Text>
       ) : null}
     </Pressable>

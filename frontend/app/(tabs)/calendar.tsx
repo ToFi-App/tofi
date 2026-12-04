@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { pageBackdrop } from '@/constants/theme'
 import { useAccounts } from '@/hooks/useAccounts'
@@ -10,6 +11,7 @@ import { useSelectedMonth } from '@/hooks/useSelectedMonth'
 import { useSelectedAccountFilter } from '@/hooks/useSelectedAccountFilter'
 import { PageBackdrop } from '@/components/ui/PageBackdrop'
 import { CalendarFilterButton } from '@/components/transactions/CalendarFilterButton'
+import { MaskGlassButton } from '@/components/ui/MaskGlassButton'
 import { useCalendarFilter } from '@/hooks/useCalendarFilter'
 import { activeFilterCount } from '@/lib/transactions/calendarFilter'
 
@@ -20,7 +22,8 @@ import { activeFilterCount } from '@/lib/transactions/calendarFilter'
  * too (HomeHeader: the month pill centred, the account filter and "+" at the right), on the plain page
  * styling Home's Charts view uses. Calendar adds a filter of its own (useCalendarFilter, not shared
  * with Home): its button takes the header's left, which Calendar, having no view switch, leaves
- * free, so the account filter sits where it does on Home.
+ * free, so the account filter sits where it does on Home. The hide toggle sits beside it: Calendar has
+ * no headline figure to carry MaskToggle's eye, and here it stays in reach in the collapsed bar too.
  *
  * Its "+" (useCreateFlow) is the app's one write button: New transaction or New group. Home has none.
  */
@@ -32,7 +35,12 @@ export default function CalendarTab() {
   const [filterSheetOpen, setFilterSheetOpen] = useState(false)
   const create = useCreateFlow()
 
-  const filterButton = <CalendarFilterButton activeCount={activeFilterCount(filter)} onPress={() => setFilterSheetOpen(true)} />
+  const filterButton = (
+    <View className="flex-row items-center gap-2">
+      <CalendarFilterButton activeCount={activeFilterCount(filter)} onPress={() => setFilterSheetOpen(true)} />
+      <MaskGlassButton />
+    </View>
+  )
   // A function, so MonthCalendar can hand the month picker the months its filter matches.
   const renderHeader = (availableMonths?: Set<string>) => (
     <HeroSurfaceContext.Provider value="plain">
