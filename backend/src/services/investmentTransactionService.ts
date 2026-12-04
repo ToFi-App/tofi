@@ -9,6 +9,11 @@ import {
   reportInvestmentFetchAnomaly,
   reportPlaidItemError,
 } from '../lib/observability/plaidItemEvents.js'
+import { DataProfile, daysBetween } from '../lib/observability/dataProfile.js'
+import { reportDataProfile } from '../lib/observability/accountDataProfile.js'
+
+/** A window this wide is the client's 24-month backfill rather than its 30-day overlap. */
+const FULL_HISTORY_MIN_DAYS = 700
 
 export interface InvestmentTransactionItemError {
   itemId: string
@@ -38,9 +43,17 @@ export const investmentTransactionService = {
       const ctx = { userId, itemId: item.itemId, institutionName: item.institutionName }
       try {
         const stats = emptyInvestmentFetchStats()
-        byItem[item.itemId] = await investmentRepository.getTransactions(client, item.accessToken, startDate, endDate, stats)
+        const profile = new DataProfile('investments.transactions')
+        byItem[item.itemId] = await investmentRepository.getTransactions(client, item.accessToken, startDate, endDate, stats, profile)
         // Sends only when the result looks wrong (see plaidItemEvents).
         await reportInvestmentFetchAnomaly({ ...ctx, stats, window: { startDate, endDate } })
+        // Sends for every item, at most once a day per window kind (see accountDataProfile).
+        await reportDataProfile({
+          ...ctx,
+          profile,
+          variant: daysBetween(startDate, endDate) >= FULL_HISTORY_MIN_DAYS ? 'full' : 'overlap',
+          plaid: { client, accessToken: item.accessToken },
+        })
       } catch (err) {
         // Institutions without the investments product (PRODUCTS_NOT_SUPPORTED) and items
         // linked before optional_products was added (ADDITIONAL_CONSENT_REQUIRED) both land

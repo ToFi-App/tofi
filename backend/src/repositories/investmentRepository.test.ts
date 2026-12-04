@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { investmentRepository, MAX_INVESTMENT_PAGES } from './investmentRepository.js'
 import type { PlaidApi } from 'plaid'
+import { accountRef, DataProfile } from '../lib/observability/dataProfile.js'
 
 describe('investmentRepository.getHoldings', () => {
   it('joins holdings with their securities and maps to camelCase', async () => {
@@ -545,5 +546,85 @@ describe('investmentRepository.getTransactions: transfer-typed cash', () => {
       '2026-09-22',
     )
     expect(transactions).toEqual([])
+  })
+})
+
+describe('investmentRepository data profile', () => {
+  const base = { date: '2026-02-03', name: 'SECRET NAME', price: 1, fees: 0 }
+
+  it('attributes every dropped row to the cash-transfer filter, per account, and lists quiet accounts', async () => {
+    const investmentsTransactionsGet = vi.fn().mockResolvedValue({
+      data: {
+        accounts: [
+          { account_id: 'acc-1', type: 'investment', subtype: 'brokerage' },
+          { account_id: 'acc-quiet', type: 'investment', subtype: 'ira' },
+        ],
+        investment_transactions: [
+          { ...base, account_id: 'acc-1', investment_transaction_id: 'kept', security_id: null, amount: -1000, quantity: 0, type: 'cash', subtype: 'deposit' },
+          { ...base, account_id: 'acc-1', investment_transaction_id: 'gone', security_id: 'sec-etf', amount: -777, quantity: 0, type: 'cash', subtype: 'deposit' },
+        ],
+        securities: [{ security_id: 'sec-etf', type: 'etf' }],
+        total_investment_transactions: 2,
+      },
+    })
+    const profile = new DataProfile('investments.transactions', '2026-03-05')
+
+    await investmentRepository.getTransactions({ investmentsTransactionsGet } as unknown as PlaidApi, 't', '2026-02-03', '2026-03-05', undefined, profile)
+
+    const summary = profile.summary()
+    expect(summary.context).toEqual({ windowDays: 30, pages: 1, truncated: false })
+    const byRef = new Map(summary.accounts.map((a) => [a.account, a]))
+    expect(byRef.get(accountRef('acc-1'))).toMatchObject({
+      accountSubtype: 'brokerage',
+      received: 2,
+      kept: 1,
+      dropped: { 'cash-transfer:security': 1 },
+      oldestDaysAgo: 30,
+    })
+    expect(byRef.get(accountRef('acc-1'))?.shapes).toEqual(
+      expect.arrayContaining([{ shape: 'cash/deposit security=etf sign=in', outcome: 'dropped:cash-transfer:security', count: 1 }]),
+    )
+    expect(byRef.get(accountRef('acc-quiet'))).toMatchObject({ accountSubtype: 'ira', received: 0 })
+    expect(JSON.stringify(summary)).not.toMatch(/777|1000|SECRET|acc-1|2026-02-03/)
+  })
+
+  it('labels activity rows the way the app will read them, and flags paging cut short', async () => {
+    const investmentsTransactionsGet = vi.fn().mockResolvedValue({
+      data: {
+        accounts: [{ account_id: 'acc-1', type: 'investment' }],
+        investment_transactions: [
+          { ...base, account_id: 'acc-1', investment_transaction_id: 'b', security_id: 'sec-etf', amount: 50, quantity: 1, type: 'buy', subtype: 'buy' },
+          { ...base, account_id: 'acc-1', investment_transaction_id: 'd', security_id: null, amount: -50, quantity: 0, type: 'cash', subtype: 'deposit' },
+        ],
+        securities: [{ security_id: 'sec-etf', type: 'etf' }],
+        // Over-reported so every page looks like there is more: paging stops at the cap.
+        total_investment_transactions: 1_000_000,
+      },
+    })
+    const profile = new DataProfile('investments.activity', '2026-03-05')
+
+    await investmentRepository.getAccountActivity({ investmentsTransactionsGet } as unknown as PlaidApi, 't', 'acc-1', '2024-03-05', '2026-03-05', profile)
+
+    const summary = profile.summary()
+    expect(summary.context).toMatchObject({ windowDays: 730, pages: MAX_INVESTMENT_PAGES, truncated: true })
+    expect(summary.accounts[0].shapes).toEqual(
+      expect.arrayContaining([
+        { shape: 'buy/buy security=etf sign=out as=not-transfer:security', outcome: 'kept', count: MAX_INVESTMENT_PAGES },
+        { shape: 'cash/deposit security=none sign=in as=cash-transfer', outcome: 'kept', count: MAX_INVESTMENT_PAGES },
+      ]),
+    )
+  })
+
+  it('records holdings by security type and whether the account came back at all', async () => {
+    const investmentsHoldingsGet = vi.fn().mockResolvedValue({
+      data: { accounts: [], holdings: [], securities: [] },
+    })
+    const profile = new DataProfile('investments.holdings', '2026-03-05')
+
+    await investmentRepository.getHoldings({ investmentsHoldingsGet } as unknown as PlaidApi, 't', 'acc-1', profile)
+
+    const summary = profile.summary()
+    expect(summary.context).toEqual({ accountInResponse: false })
+    expect(summary.accounts).toEqual([expect.objectContaining({ account: accountRef('acc-1'), received: 0 })])
   })
 })

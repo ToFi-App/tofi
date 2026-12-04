@@ -1,5 +1,6 @@
 import type { InvestmentsTransactionsGetRequest, PlaidApi } from 'plaid'
 import type { InvestmentFetchStats } from '../lib/observability/plaidItemEvents.js'
+import { countedFilter, daysBetween, type DataProfile, type RowFacts } from '../lib/observability/dataProfile.js'
 
 // Holdings for one investment account, with the security catalog already joined in —
 // Plaid returns holdings and securities as two parallel arrays keyed by security_id, and
@@ -212,6 +213,32 @@ function isCashTransfer(txn: CashTransferCandidate, securityById?: Map<string, S
   return cashTransferRejection(txn, securityById) === null
 }
 
+/** A Plaid investment row as the data profile sees it: the allowlisted shape fields only. */
+function investmentRowFacts(
+  txn: CashTransferCandidate & { account_id: string; date: string; amount: number },
+  securityById: Map<string, SecurityLike>,
+  classify = false,
+): RowFacts {
+  const rejectedBy = classify ? cashTransferRejection(txn, securityById) : null
+  return {
+    accountId: txn.account_id,
+    date: txn.date,
+    shape: {
+      type: txn.type,
+      subtype: txn.subtype,
+      securityType: txn.security_id ? (securityById.get(txn.security_id)?.type ?? 'unknown') : 'none',
+      amount: txn.amount,
+      // Activity is passed on whole but labelled; how it was labelled is what the app acts on.
+      ...(classify ? { classification: rejectedBy ? `not-transfer:${rejectedBy}` : 'cash-transfer' } : {}),
+    },
+  }
+}
+
+/** Records the accounts a response lists, so one Plaid sent no rows for still shows up. */
+function noteResponseAccounts(profile: DataProfile | undefined, accounts: Array<{ account_id: string; type: string; subtype?: string | null }> | undefined): void {
+  for (const a of accounts ?? []) profile?.noteAccount(a.account_id, { type: a.type, subtype: a.subtype ?? null })
+}
+
 /**
  * Bounds one item's paging the way MAX_PAGES_PER_ITEM bounds transactionSyncService. Unlike
  * /transactions/sync there is no cursor to resume from, so an undrained item simply returns
@@ -223,13 +250,22 @@ export const MAX_INVESTMENT_PAGES = 10
 const INVESTMENT_PAGE_SIZE = 500
 
 export const investmentRepository = {
-  async getHoldings(client: PlaidApi, accessToken: string, accountId: string): Promise<Holding[]> {
+  async getHoldings(client: PlaidApi, accessToken: string, accountId: string, profile?: DataProfile): Promise<Holding[]> {
     const response = await client.investmentsHoldingsGet({
       access_token: accessToken,
       options: { account_ids: [accountId] },
     } as never)
 
     const securityById = new Map(response.data.securities.map((s) => [s.security_id, s]))
+    if (profile) {
+      profile.noteAccount(accountId)
+      noteResponseAccounts(profile, response.data.accounts)
+      profile.setContext('accountInResponse', (response.data.accounts ?? []).some((a) => a.account_id === accountId))
+      for (const holding of response.data.holdings) {
+        const security = securityById.get(holding.security_id)
+        profile.record({ accountId: holding.account_id, shape: { type: security ? (security.type ?? 'none') : 'unknown-security', subtype: null } })
+      }
+    }
     return response.data.holdings.map((holding) => {
       const security = securityById.get(holding.security_id)
       return {
@@ -273,11 +309,17 @@ export const investmentRepository = {
     accountId: string,
     startDate: string,
     endDate: string,
+    profile?: DataProfile,
   ): Promise<{ transactions: InvestmentActivity[]; securities: ActivitySecurity[] }> {
     const transactions: InvestmentActivity[] = []
     const securities = new Map<string, ActivitySecurity>()
+    profile?.noteAccount(accountId)
+    profile?.setContext('windowDays', daysBetween(startDate, endDate))
+    let pages = 0
+    let drained = false
 
     for (let page = 0; page < MAX_INVESTMENT_PAGES; page++) {
+      pages++
       const request: InvestmentsTransactionsGetRequest = {
         access_token: accessToken,
         start_date: startDate,
@@ -288,7 +330,9 @@ export const investmentRepository = {
 
       const rows = response.data.investment_transactions
       const activitySecurityById = new Map<string, SecurityLike>(response.data.securities.map((s) => [s.security_id, s]))
+      if (page === 0) noteResponseAccounts(profile, response.data.accounts)
       for (const txn of rows) {
+        profile?.record(investmentRowFacts(txn, activitySecurityById, true))
         transactions.push({
           investmentTransactionId: txn.investment_transaction_id,
           date: txn.date,
@@ -313,10 +357,15 @@ export const investmentRepository = {
       }
 
       // Same drain rules as getTransactions below.
-      if (rows.length === 0) break
-      if (transactions.length >= response.data.total_investment_transactions) break
+      if (rows.length === 0 || transactions.length >= response.data.total_investment_transactions) {
+        drained = true
+        break
+      }
     }
 
+    profile?.setContext('pages', pages)
+    // Paging stopped at MAX_INVESTMENT_PAGES with rows left: the oldest activity never arrived.
+    profile?.setContext('truncated', !drained)
     return { transactions, securities: [...securities.values()] }
   },
 
@@ -327,14 +376,19 @@ export const investmentRepository = {
     endDate: string,
     /** Filled in when passed: what Plaid returned and what the filter dropped, as shapes only. */
     stats?: InvestmentFetchStats,
+    /** Filled in when passed: every row per account, kept or dropped with its reason. */
+    profile?: DataProfile,
   ): Promise<InvestmentTransaction[]> {
     const collected: InvestmentTransaction[] = []
     // Paging offset counts rows Plaid RETURNED, not rows that survived the filter. Using the
     // filtered length would re-request everything a page dropped, and on an account that trades
     // heavily the drain would never advance past its first page.
     let fetchedCount = 0
+    let pages = 0
+    let drained = false
 
     for (let page = 0; page < MAX_INVESTMENT_PAGES; page++) {
+      pages++
       const request: InvestmentsTransactionsGetRequest = {
         access_token: accessToken,
         start_date: startDate,
@@ -349,10 +403,15 @@ export const investmentRepository = {
       if (stats && page === 0) {
         stats.investmentAccounts = (response.data.accounts ?? []).filter((a) => a.type === 'investment' || (a.type as string) === 'brokerage').length
       }
-      for (const txn of rows) {
-        const rejectedBy = cashTransferRejection(txn, securityById)
-        if (rejectedBy) {
-          if (stats && CASH_TRANSFER_SUBTYPES.has(txn.subtype.toLowerCase())) {
+      if (page === 0) noteResponseAccounts(profile, response.data.accounts)
+      const transfers = countedFilter(
+        rows,
+        profile,
+        'cash-transfer',
+        (txn) => investmentRowFacts(txn, securityById),
+        (txn) => {
+          const rejectedBy = cashTransferRejection(txn, securityById)
+          if (rejectedBy && stats && CASH_TRANSFER_SUBTYPES.has(txn.subtype.toLowerCase())) {
             const security = txn.security_id ? securityById.get(txn.security_id) : undefined
             stats.droppedTransferLike.push({
               type: txn.type,
@@ -363,8 +422,10 @@ export const investmentRepository = {
               sign: txn.amount > 0 ? 'out' : txn.amount < 0 ? 'in' : 'zero',
             })
           }
-          continue
-        }
+          return rejectedBy
+        },
+      )
+      for (const txn of transfers) {
         collected.push({
           investmentTransactionId: txn.investment_transaction_id,
           accountId: txn.account_id,
@@ -377,10 +438,15 @@ export const investmentRepository = {
 
       // An empty page ends the drain regardless of what total reports: some institutions
       // over-report total_investment_transactions, and trusting it would spin to MAX pages.
-      if (rows.length === 0) break
-      if (fetchedCount >= response.data.total_investment_transactions) break
+      if (rows.length === 0 || fetchedCount >= response.data.total_investment_transactions) {
+        drained = true
+        break
+      }
     }
 
+    profile?.setContext('windowDays', daysBetween(startDate, endDate))
+    profile?.setContext('pages', pages)
+    profile?.setContext('truncated', !drained)
     if (stats) {
       stats.fetched = fetchedCount
       stats.kept = collected.length

@@ -1,6 +1,6 @@
 import { plaidErrorOf } from '../plaid/errors.js'
-import { runAfterResponse } from './afterResponse.js'
-import { sendToAxiom } from './axiom.js'
+import { daysBetween } from './dataProfile.js'
+import { baseEvent, emit, type ItemContext } from './itemEvent.js'
 
 /**
  * Permanent, low-volume events about one linked Plaid item that the request/error events in
@@ -22,37 +22,6 @@ import { sendToAxiom } from './axiom.js'
  */
 
 export type PlaidItemOperation = 'accounts.list' | 'transactions.sync' | 'investments.transactions'
-
-interface ItemContext {
-  userId: string
-  itemId: string
-  institutionName: string
-}
-
-function baseEvent(diagnostic: string, msg: string, item: ItemContext) {
-  return {
-    _time: new Date().toISOString(),
-    level: 'warn',
-    service: 'tofi-backend',
-    env: process.env.VERCEL_ENV ?? process.env.NODE_ENV ?? 'development',
-    msg,
-    diagnostic,
-    userId: item.userId,
-    itemId: item.itemId,
-    institutionName: item.institutionName,
-  }
-}
-
-function emit(events: object[]): Promise<void> {
-  if (events.length === 0) return Promise.resolve()
-  try {
-    // stdout for live tail; Axiom for the copy that outlasts Vercel's hour of logs.
-    for (const event of events) console.warn(JSON.stringify(event))
-    return runAfterResponse(sendToAxiom(events)).catch(() => {})
-  } catch {
-    return Promise.resolve()
-  }
-}
 
 export async function reportPlaidItemError(input: ItemContext & { operation: PlaidItemOperation; err: unknown }): Promise<void> {
   try {
@@ -94,10 +63,7 @@ export function emptyInvestmentFetchStats(): InvestmentFetchStats {
 /** A window this wide is a full-history backfill (the client requests 730 days), not the 30-day overlap. */
 const FULL_HISTORY_MIN_DAYS = 700
 
-function windowDays(startDate: string, endDate: string): number {
-  const ms = new Date(`${endDate}T00:00:00Z`).getTime() - new Date(`${startDate}T00:00:00Z`).getTime()
-  return Number.isFinite(ms) ? Math.round(ms / 86_400_000) : 0
-}
+const windowDays = daysBetween
 
 /** Why a fetch is anomalous, or null when it looks healthy. Exported for tests. */
 export function investmentFetchAnomaly(
