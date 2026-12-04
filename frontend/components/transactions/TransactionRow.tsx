@@ -4,7 +4,8 @@ import { Ionicons } from '@expo/vector-icons'
 import { colors, hexToRgba } from '@/constants/theme'
 import { CategoryIcon } from '@/components/categories/CategoryIcon'
 import { TRANSFER_TYPES } from '@/lib/transfers/registry'
-import { formatAmount } from '@/lib/format/money'
+import { MASKED_AMOUNT, formatAmount } from '@/lib/format/money'
+import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { countsTowardTotals, isInvestmentSweep, isUnlinkedInternalTransfer } from '@/lib/transactions/totals'
 import { amountSign, transactionAmountColor } from '@/lib/transactions/amountDisplay'
 import { linkPillLabel } from '@/lib/transactions/linkSummary'
@@ -56,6 +57,8 @@ function TransactionRowComponent({
   // transactions list, account/category detail sheets, anything added later — shows the
   // bank badge without each parent re-wiring it. Rides the shared accounts query cache.
   const accountMarks = useAccountMarks()
+  // Same reasoning: every list of entries honours the hide toggle without its parent passing it.
+  const { isMasked } = useAmountsMasked()
   const accountMark = item.accountId ? accountMarks.get(item.accountId) ?? null : null
   const transferType = item.transferKind ? TRANSFER_TYPES[item.transferKind] : null
   // Greyed when the totals leave it out, so the row reads as "not spending, not income" at a
@@ -146,7 +149,7 @@ function TransactionRowComponent({
           {/* A reimbursed expense shows what was charged, matching the statement; the pill below
               carries what came back and the net. */}
           <Text className="font-mono text-base" style={{ color: amountColor }}>
-            {amountSign(item)}{formatAmount(Math.abs(item.amount))}
+            {isMasked ? MASKED_AMOUNT : `${amountSign(item)}${formatAmount(Math.abs(item.amount))}`}
           </Text>
           {/* Which card/bank this hit, at a glance — mirrors the amount-side bank chip in apps
               like the reference tracker. */}

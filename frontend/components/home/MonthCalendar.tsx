@@ -18,7 +18,8 @@ import { TransactionEditorErrorBanner, useTransactionEditorActions } from '@/com
 import { TransferSuggestionsBanner, TransferSuggestionsSheet } from '@/components/transfers/TransferSuggestionsSheet'
 import { useTransferDismissals } from '@/hooks/useTransferDismissals'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
-import { formatAmount } from '@/lib/format/money'
+import { formatMaskableAmount } from '@/lib/format/money'
+import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { filterByMonth, type YearMonth } from '@/lib/transactions/filterByMonth'
 import { aggregateMonth } from '@/lib/transactions/aggregateMonth'
 import { toDateKey } from '@/lib/dates/dateKey'
@@ -118,6 +119,7 @@ function MonthCalendarContent({
   const accounts = useAccounts()
   const transfers = useTransfers()
   const subcategories = useSubcategories()
+  const { isMasked } = useAmountsMasked()
 
   const accountFilteredFeed = useMemo(
     () => (selectedAccountId ? feed.filter((item) => item.accountId === selectedAccountId) : feed),
@@ -363,6 +365,7 @@ function MonthCalendarContent({
                             onPress={handleDatePress}
                             squares={dayActivity.get(cell.dateKey)?.squares ?? NO_SQUARES}
                             heat={dayActivity.get(cell.dateKey)?.heat ?? NO_HEAT}
+                            isMasked={isMasked}
                           />
                         </View>
                       ) : (
@@ -374,15 +377,15 @@ function MonthCalendarContent({
                   <View className="mt-3 flex-row justify-between border-t px-2 pt-3" style={{ borderColor: colors.border }}>
                     <View className="items-start">
                       <Text className="font-sansMed text-xs text-textPrimary">Income</Text>
-                      <Text className="font-display text-md text-income">{formatAmount(totalIncome)}</Text>
+                      <Text className="font-display text-md text-income">{formatMaskableAmount(totalIncome, isMasked)}</Text>
                     </View>
                     <View className="items-center">
                       <Text className="font-sansMed text-xs text-textPrimary">Expenses</Text>
-                      <Text className="font-display text-md text-expense">{formatAmount(totalExpense)}</Text>
+                      <Text className="font-display text-md text-expense">{formatMaskableAmount(totalExpense, isMasked)}</Text>
                     </View>
                     <View className="items-end">
                       <Text className="font-sansMed text-xs text-textPrimary">Balance</Text>
-                      <Text className="font-display text-md text-textPrimary">{formatAmount(totalIncome - totalExpense)}</Text>
+                      <Text className="font-display text-md text-textPrimary">{formatMaskableAmount(totalIncome - totalExpense, isMasked)}</Text>
                     </View>
                   </View>
                 </View>

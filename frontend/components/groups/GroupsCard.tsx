@@ -2,7 +2,8 @@ import { memo } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { colors, shadow } from '@/constants/theme'
-import { formatAmount } from '@/lib/format/money'
+import { MASKED_AMOUNT, formatAmount, formatMaskableAmount } from '@/lib/format/money'
+import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { transactionCountLabel, type GroupSummary } from '@/lib/groups/groups'
 import { GroupIcon } from './GroupIcon'
 
@@ -14,6 +15,7 @@ import { GroupIcon } from './GroupIcon'
  * Totals are the whole group's, never the visible month's slice.
  */
 function GroupsCardComponent({ summaries, onOpen }: { summaries: GroupSummary[]; onOpen: (groupId: string) => void }) {
+  const { isMasked } = useAmountsMasked()
   if (summaries.length === 0) return null
   return (
     <View className="mx-5 mb-3 rounded-xl bg-surface px-4" style={shadow.sm}>
@@ -25,7 +27,7 @@ function GroupsCardComponent({ summaries, onOpen }: { summaries: GroupSummary[];
           key={summary.group.id}
           onPress={() => onOpen(summary.group.id)}
           accessibilityRole="button"
-          accessibilityLabel={`${summary.group.name}, ${transactionCountLabel(summary.items.length)}, ${formatAmount(summary.net)}`}
+          accessibilityLabel={`${summary.group.name}, ${transactionCountLabel(summary.items.length)}, ${formatMaskableAmount(summary.net, isMasked)}`}
           className="flex-row items-center gap-3 border-t py-3 active:opacity-70"
           style={{ borderColor: colors.border }}
         >
@@ -42,8 +44,7 @@ function GroupsCardComponent({ summaries, onOpen }: { summaries: GroupSummary[];
             className="font-mono text-base"
             style={{ color: summary.net < 0 ? colors.expense : summary.net > 0 ? colors.income : colors.textPrimary }}
           >
-            {summary.net > 0 ? '+' : ''}
-            {formatAmount(summary.net)}
+            {isMasked ? MASKED_AMOUNT : `${summary.net > 0 ? '+' : ''}${formatAmount(summary.net)}`}
           </Text>
           <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
         </Pressable>
