@@ -6,8 +6,8 @@ import { useLinkSession } from '@/hooks/useLinkSession'
 import { usePlaidCredentials } from '@/hooks/usePlaidCredentials'
 
 /**
- * The "+" flow, shared by both accounts screens so the two stay in step: open the picker, route
- * an existing bank into update mode and a new one into create mode.
+ * The "+" flow, shared by Net Worth and Settings → Linked Institutions so the two stay in step:
+ * open the picker, route an existing bank into update mode and a new one into create mode.
  *
  * Reconnecting a broken item goes through the same update-mode call as managing accounts — from
  * Plaid's side they are the same request, differing only in whether account selection is enabled.
