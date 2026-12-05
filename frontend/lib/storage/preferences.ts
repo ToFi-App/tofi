@@ -13,3 +13,7 @@ export const SPENDING_CHART_VIEW_KEY = 'spendingChartView'
 export const GROUPS_MENU_SEEN_KEY = 'groupsMenuSeen'
 /** The id of the last What's New release the user closed (lib/whatsNew). */
 export const WHATS_NEW_SEEN_KEY = 'whatsNewSeenId'
+/** Whether ToFi asks for Face ID (or the passcode) on launch and on return (lib/appLock). */
+export const APP_LOCK_ENABLED_KEY = 'appLockEnabled'
+/** What the lock was last called on this device ('Face ID' | 'Touch ID' | 'Passcode'), so Settings names it right at once. */
+export const APP_LOCK_LABEL_KEY = 'appLockLabel'

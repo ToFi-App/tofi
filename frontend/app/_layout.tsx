@@ -28,6 +28,8 @@ import { api, createApiClient } from '@/lib/api/client'
 // launches the app headless for a background wake — not just when the UI mounts.
 import { registerBudgetAlertTask } from '@/lib/background/budgetAlertTask'
 import { colors } from '@/constants/theme'
+import { AppLockProvider } from '@/components/lock/AppLockProvider'
+import { AppLockCover } from '@/components/lock/AppLockCover'
 // Side-effect import: it records whether this is the first launch before the fresh-install purge
 // writes the install marker, so What's New can skip new users.
 import '@/lib/whatsNew/seen'
@@ -111,15 +113,20 @@ export default function RootLayout() {
       >
         <api.Provider client={trpcClient} queryClient={queryClient}>
           {isReady ? (
-            <View className="flex-1 bg-background">
-              <StatusBar style="dark" />
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                  contentStyle: { backgroundColor: colors.background },
-                }}
-              />
-            </View>
+            // The lock wraps the stack so every screen and modal under it shares one lock state;
+            // its cover is the last child, drawn over the stack in the same frame the splash lifts.
+            <AppLockProvider>
+              <View className="flex-1 bg-background">
+                <StatusBar style="dark" />
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                    contentStyle: { backgroundColor: colors.background },
+                  }}
+                />
+                <AppLockCover />
+              </View>
+            </AppLockProvider>
           ) : (
             // Splash is still covering the window; this only has to hold the space.
             <View className="flex-1 bg-background" />

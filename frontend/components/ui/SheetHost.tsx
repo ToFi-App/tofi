@@ -1,5 +1,5 @@
 import { createContext, Fragment, useContext, useEffect, useSyncExternalStore, type ReactNode } from 'react'
-import { Modal } from 'react-native'
+import { AppModal } from '@/components/ui/AppModal'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { getSheetLayers, setHostPresented, subscribeSheetLayers } from '@/lib/ui/sheetRegistry'
 
@@ -44,7 +44,7 @@ function SheetHostLayers() {
   if (layers.length === 0) return null
 
   return (
-    <Modal
+    <AppModal
       transparent
       visible
       statusBarTranslucent
@@ -61,7 +61,7 @@ function SheetHostLayers() {
           <Fragment key={layer.id}>{layer.node}</Fragment>
         ))}
       </GestureHandlerRootView>
-    </Modal>
+    </AppModal>
   )
 }
 

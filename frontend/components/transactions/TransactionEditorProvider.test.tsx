@@ -16,10 +16,12 @@ import TestRenderer, { act } from 'react-test-renderer'
  * causes it, which is what this asserts.
  */
 
-// react-native cannot be imported under vitest's node environment; SheetHost only needs Modal to
-// exist as a component, and the host renders no layers in this test anyway.
-vi.mock('react-native', () => ({
-  Modal: ({ children }: { children?: ReactNode }) => children ?? null,
+// react-native cannot be imported under vitest's node environment, nor can the app lock AppModal
+// carries; SheetHost only needs its modal to exist as a component, and the host renders no layers
+// in this test anyway.
+vi.mock('react-native', () => ({}))
+vi.mock('@/components/ui/AppModal', () => ({
+  AppModal: ({ children }: { children?: ReactNode }) => children ?? null,
 }))
 vi.mock('react-native-gesture-handler', () => ({
   GestureHandlerRootView: ({ children }: { children?: ReactNode }) => children ?? null,

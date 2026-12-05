@@ -8,10 +8,12 @@ import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { DeleteAccountSheet } from '@/components/settings/DeleteAccountSheet'
 import { LOGO_DEV_URL, PRIVACY_POLICY_URL, SUPPORT_URL, TERMS_URL } from '@/constants/links'
 import { TabBarSpacer } from '@/components/navigation/FloatingTabs'
+import { useLockAvailability } from '@/hooks/useLockAvailability'
 
 export default function SettingsIndexScreen() {
   const [error, setError] = useState<string | null>(null)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+  const lock = useLockAvailability()
 
   async function handleSignOut() {
     try {
@@ -33,6 +35,7 @@ export default function SettingsIndexScreen() {
 
       <SettingsGroup title="Preferences">
         <SettingsRow icon="notifications" label="Notifications" onPress={() => router.push('/(tabs)/settings/notifications')} />
+        <SettingsRow icon="lock-closed" label={lock.label} onPress={() => router.push('/(tabs)/settings/app-lock')} />
         <SettingsRow icon="card" label="Apple Accounts" onPress={() => router.push('/(tabs)/settings/apple-accounts')} />
       </SettingsGroup>
 

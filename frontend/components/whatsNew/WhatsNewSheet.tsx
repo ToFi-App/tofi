@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Modal, Pressable, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
+import { AppModal } from '@/components/ui/AppModal'
 import { Ionicons } from '@expo/vector-icons'
 import { colors } from '@/constants/theme'
 import { useFeatureFlag } from '@/lib/featureFlags/useFeatureFlag'
@@ -43,7 +44,7 @@ export function WhatsNewSheet() {
   }
 
   return (
-    <Modal
+    <AppModal
       visible={release != null}
       animationType="slide"
       presentationStyle="pageSheet"
@@ -74,6 +75,6 @@ export function WhatsNewSheet() {
           </View>
         ))}
       </View>
-    </Modal>
+    </AppModal>
   )
 }

@@ -26,6 +26,10 @@ export type WhatsNewRelease = {
 
 export const WHATS_NEW_RELEASES: WhatsNewRelease[] = [
   {
+    id: '1.0.6',
+    items: [{ icon: 'lock-closed-outline', title: 'App lock', subtitle: 'Turn it on in Settings.' }],
+  },
+  {
     id: '1.0.5',
     items: [
       { icon: 'albums-outline', title: 'Transaction groups', subtitle: "Keep a trip's spending together." },
