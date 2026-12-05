@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Modal, Pressable, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
+import { AppModal } from '@/components/ui/AppModal'
 import { Ionicons } from '@expo/vector-icons'
 import { colors } from '@/constants/theme'
 import { api } from '@/lib/api/client'
@@ -56,7 +57,7 @@ export function FreshnessInfo({
       >
         <Ionicons name="information-circle-outline" size={16} color={colors.textSecondary} />
       </Pressable>
-      <Modal visible={isOpen} transparent animationType="fade" onRequestClose={() => setOpenedAt(null)}>
+      <AppModal visible={isOpen} transparent animationType="fade" onRequestClose={() => setOpenedAt(null)}>
         <Pressable
           className="flex-1 items-center justify-center px-10"
           style={{ backgroundColor: 'rgba(0,0,0,0.45)' }}
@@ -80,7 +81,7 @@ export function FreshnessInfo({
             ) : null}
           </View>
         </Pressable>
-      </Modal>
+      </AppModal>
     </>
   )
 }

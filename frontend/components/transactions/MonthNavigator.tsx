@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Ionicons } from '@expo/vector-icons'
-import { Dimensions, Modal, Pressable, Text, View } from 'react-native'
+import { Dimensions, Pressable, Text, View } from 'react-native'
+import { AppModal } from '@/components/ui/AppModal'
 import { colors, hexToRgba, shadow } from '@/constants/theme'
 import { HeroGlass, useHeroInk } from '@/components/ui/HeroGlass'
 import { currentMonth, monthLabel, type YearMonth } from '@/lib/transactions/filterByMonth'
@@ -172,7 +173,7 @@ export function MonthNavigator({
         </View>
       )}
 
-      <Modal transparent visible={anchor != null} animationType="fade" onRequestClose={close}>
+      <AppModal transparent visible={anchor != null} animationType="fade" onRequestClose={close}>
         {/* Full-screen backdrop: any tap outside the card dismisses. Kept transparent — the
             popover is a passing menu, and dimming the screen would make it as heavy as the
             sheet it replaced. */}
@@ -248,7 +249,7 @@ export function MonthNavigator({
             </Pressable>
           ) : null}
         </Pressable>
-      </Modal>
+      </AppModal>
     </>
   )
 }

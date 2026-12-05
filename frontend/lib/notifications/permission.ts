@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications'
+import { whileSystemPromptOpen } from '@/lib/appLock/systemPrompt'
 
 export interface NotificationPermission {
   granted: boolean
@@ -24,5 +25,5 @@ export async function ensureNotificationPermission({ canPrompt }: { canPrompt: b
   const { granted, canAskAgain } = await readNotificationPermission()
   if (granted) return true
   if (!canAskAgain || !canPrompt) return false
-  return (await Notifications.requestPermissionsAsync()).granted
+  return (await whileSystemPromptOpen(() => Notifications.requestPermissionsAsync())).granted
 }

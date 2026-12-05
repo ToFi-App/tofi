@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { Dimensions, KeyboardAvoidingView, Modal, Platform, Pressable, View } from 'react-native'
+import { Dimensions, KeyboardAvoidingView, Platform, Pressable, View } from 'react-native'
+import { AppModal } from '@/components/ui/AppModal'
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler'
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -332,7 +333,7 @@ export function BottomSheet({
   if (!isMounted) return null
 
   return (
-    <Modal
+    <AppModal
       transparent
       visible={isMounted}
       statusBarTranslucent
@@ -343,6 +344,6 @@ export function BottomSheet({
           sits outside any root-level gesture handler, so gestures registered here would never be
           recognized without a root of their own. */}
       <GestureHandlerRootView style={{ flex: 1 }}>{content}</GestureHandlerRootView>
-    </Modal>
+    </AppModal>
   )
 }

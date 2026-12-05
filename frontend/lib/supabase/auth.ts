@@ -160,6 +160,22 @@ export async function clearLocalSession() {
   await supabaseAuth.auth.signOut({ scope: 'local' })
 }
 
+/**
+ * Whether a session is stored on this device, whether or not it has refreshed yet.
+ *
+ * Not the same as `getSession()` returning one: with an expired access token and no network,
+ * getSession reports null while the refresh token stays stored, and the session comes back on its
+ * own once the network does. The app lock keys off this instead, so going offline can't pass for
+ * signing out and drop the lock just before the session returns.
+ */
+export async function hasStoredSession(): Promise<boolean> {
+  // Element access: the client keeps its storage key protected, and we need the exact key it
+  // writes under rather than a copy of supabase's naming rule.
+  const key = supabaseAuth.auth['storageKey']
+  if (Platform.OS === 'web') return globalThis.localStorage?.getItem(key) != null
+  return (await SecureStore.getItemAsync(key)) != null
+}
+
 interface SessionState {
   session: Session | null
   isLoading: boolean

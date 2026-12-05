@@ -1,4 +1,5 @@
-import { Dimensions, Modal, Pressable, Text, View } from 'react-native'
+import { Dimensions, Pressable, Text, View } from 'react-native'
+import { AppModal } from '@/components/ui/AppModal'
 import { Ionicons } from '@expo/vector-icons'
 import { SquarePen } from 'lucide-react-native'
 import { colors, hexToRgba, shadow } from '@/constants/theme'
@@ -36,7 +37,7 @@ export function CreateMenu({
   const top = anchor ? anchor.y + anchor.height + 8 : 0
 
   return (
-    <Modal transparent visible={anchor != null} animationType="fade" onRequestClose={onClose}>
+    <AppModal transparent visible={anchor != null} animationType="fade" onRequestClose={onClose}>
       <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Dismiss menu">
         {anchor ? (
           <Pressable
@@ -74,7 +75,7 @@ export function CreateMenu({
           </Pressable>
         ) : null}
       </Pressable>
-    </Modal>
+    </AppModal>
   )
 }
 

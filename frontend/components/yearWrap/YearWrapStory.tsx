@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { AppModal } from '@/components/ui/AppModal'
 import Animated, {
   Easing,
   cancelAnimation,
@@ -39,9 +40,9 @@ const TURN = { duration: 550, easing: Easing.bezier(0.2, 0.8, 0.2, 1) }
  */
 export function YearWrapStory({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   return (
-    <Modal visible={visible} animationType="fade" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={onClose}>
+    <AppModal visible={visible} animationType="fade" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={onClose}>
       {visible ? <Story onClose={onClose} /> : null}
-    </Modal>
+    </AppModal>
   )
 }
 

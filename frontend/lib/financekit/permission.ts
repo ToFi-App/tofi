@@ -1,5 +1,6 @@
 import type { FinanceKitModule } from './syncEngine'
 import type { AuthorizationStatus } from './types'
+import { whileSystemPromptOpen } from '@/lib/appLock/systemPrompt'
 
 /**
  * The one place the FinanceKit permission prompt is raised, so every caller gets the same rules —
@@ -19,5 +20,5 @@ export async function ensureFinanceKitAccess(
 ): Promise<AuthorizationStatus> {
   const status = await financeKit.authorizationStatus()
   if (status !== 'notDetermined' || !canPrompt) return status
-  return financeKit.requestAuthorization()
+  return whileSystemPromptOpen(() => financeKit.requestAuthorization())
 }
