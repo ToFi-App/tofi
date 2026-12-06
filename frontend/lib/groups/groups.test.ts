@@ -3,6 +3,8 @@ import {
   canJoinGroup,
   effectiveGroupIdByItemId,
   groupIdByItemId,
+  groupShowsInMonth,
+  groupStartMonthKey,
   hideActiveGroupMembers,
   memberItemId,
   memberRefFor,
@@ -224,5 +226,30 @@ describe('transactionCountLabel', () => {
   it('pluralises', () => {
     expect(transactionCountLabel(1)).toBe('1 transaction')
     expect(transactionCountLabel(7)).toBe('7 transactions')
+  })
+})
+
+describe('groupStartMonthKey / groupShowsInMonth', () => {
+  // group() is created 2026-11-01T00:00:00Z; mid-month avoids timezone edges.
+  const created = { ...group('trip'), createdAt: '2026-11-15T12:00:00Z' }
+
+  it('starts at the creation month when every transaction is later', () => {
+    const summary = { group: created, items: [item('a', 20, '2026-12-02')] }
+    expect(groupStartMonthKey(summary)).toBe('2026-11')
+    expect(groupShowsInMonth(summary, '2026-10')).toBe(false)
+    expect(groupShowsInMonth(summary, '2026-11')).toBe(true)
+    expect(groupShowsInMonth(summary, '2027-02')).toBe(true)
+  })
+
+  it('starts at the earliest transaction when the trip began before the group was made', () => {
+    const summary = { group: created, items: [item('a', 20, '2026-11-20'), item('b', 50, '2026-09-28')] }
+    expect(groupStartMonthKey(summary)).toBe('2026-09')
+    expect(groupShowsInMonth(summary, '2026-08')).toBe(false)
+    expect(groupShowsInMonth(summary, '2026-09')).toBe(true)
+  })
+
+  it('an empty group starts at its creation month', () => {
+    expect(groupShowsInMonth({ group: created, items: [] }, '2026-10')).toBe(false)
+    expect(groupShowsInMonth({ group: created, items: [] }, '2026-11')).toBe(true)
   })
 })

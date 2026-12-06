@@ -38,7 +38,7 @@ import {
 import { CalendarFilterSheet } from '@/components/transactions/CalendarFilterSheet'
 import { GroupsCard } from '@/components/groups/GroupsCard'
 import { useTransactionGroups } from '@/hooks/useTransactionGroups'
-import { hideActiveGroupMembers, summarizeGroup } from '@/lib/groups/groups'
+import { groupShowsInMonth, hideActiveGroupMembers, summarizeGroup } from '@/lib/groups/groups'
 import type { RowGroup } from '@/components/transactions/DayGroupedTransactions'
 
 /** Shared empty values, so a quiet day passes the same objects every render. */
@@ -139,14 +139,14 @@ function MonthCalendarContent({
     [filterMatches, transactionGroups.groups, transactionGroups.groupIdByItem],
   )
   // Whole-group figures, from the whole feed: a trip's card shows the trip, not this month's slice
-  // of it or one account's.
-  const activeGroupSummaries = useMemo(
-    () =>
-      transactionGroups.groups
-        .filter((group) => group.resolvedAt === null)
-        .map((group) => summarizeGroup(group, transactionGroups.groupIdByItem, transactionGroups.feedById)),
-    [transactionGroups.groups, transactionGroups.groupIdByItem, transactionGroups.feedById],
-  )
+  // of it or one account's. Months before the group began don't show it (groupShowsInMonth).
+  const activeGroupSummaries = useMemo(() => {
+    const key = monthKey(month)
+    return transactionGroups.groups
+      .filter((group) => group.resolvedAt === null)
+      .map((group) => summarizeGroup(group, transactionGroups.groupIdByItem, transactionGroups.feedById))
+      .filter((summary) => groupShowsInMonth(summary, key))
+  }, [transactionGroups.groups, transactionGroups.groupIdByItem, transactionGroups.feedById, month])
   // The pill on a resolved group's rows. Stable while groups don't change, so the list memo holds.
   const groupFor = useCallback(
     (item: FeedItem): RowGroup | null => {

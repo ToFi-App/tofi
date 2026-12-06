@@ -123,6 +123,29 @@ export function hideActiveGroupMembers(items: FeedItem[], groups: TransactionGro
 }
 
 /**
+ * The first month an active group's card belongs on: the month it was created, or the month of
+ * its earliest transaction if that's earlier (a trip started before the user made the group). An
+ * earlier month's statement has nothing of the trip in it, so the card stays out of it; from this
+ * month on it shows in every month while the group is active. "YYYY-MM", compared as strings.
+ */
+export function groupStartMonthKey(summary: Pick<GroupSummary, 'group' | 'items'>): string {
+  const created = new Date(summary.group.createdAt)
+  let start = Number.isNaN(created.getTime())
+    ? ''
+    : `${created.getFullYear()}-${String(created.getMonth() + 1).padStart(2, '0')}`
+  for (const item of summary.items) {
+    const key = item.date.slice(0, 7)
+    if (!start || key < start) start = key
+  }
+  return start
+}
+
+/** Whether an active group's card shows in the month keyed `monthKey` ("YYYY-MM"). */
+export function groupShowsInMonth(summary: Pick<GroupSummary, 'group' | 'items'>, monthKey: string): boolean {
+  return monthKey >= groupStartMonthKey(summary)
+}
+
+/**
  * The colours a group can wear, offered as swatches when it's created. Drawn from the category
  * palette so a group pill sits in the same family as the category icons beside it.
  *
