@@ -3,16 +3,23 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { colors, hexToRgba } from '@/constants/theme'
+import { blendOver, colors, hexToRgba, shadow } from '@/constants/theme'
 import type { SheetScroll } from '@/components/ui/BottomSheet'
 import { Button } from '@/components/ui/Button'
 import { formatAmount } from '@/lib/format/money'
+import { amountSign } from '@/lib/transactions/amountDisplay'
 import { TRANSFER_TYPE_LIST, daysBetween } from '@/lib/transfers/registry'
-import { remainingExpense, remainingIncome, searchReimbursementCandidates, suggestReimbursements } from '@/lib/reimbursements/suggest'
+import { nearestByDate, remainingExpense, remainingIncome, searchReimbursementCandidates, suggestReimbursements } from '@/lib/reimbursements/suggest'
 import { checkSplit, parseShare, suggestShare } from '@/lib/reimbursements/split'
 import type { FeedItem } from '@/lib/transactions/resolveFeed'
 import type { Account, TransferKind } from '@/types/domain'
 import { SheetHeader } from '@/components/ui/SheetHeader'
+import { ScrollingText } from '@/components/ui/ScrollingText'
+import { SectionTitle } from '@/components/networth/ListCard'
+import { ShowAllRow } from '@/components/ui/ShowAllRow'
+import { AccountMarkChip } from '@/components/accounts/AccountMarkChip'
+import { AccountsFilterDropdown } from '@/components/ui/AccountsFilterDropdown'
+import { useAccountMarks } from '@/hooks/useAccountMarks'
 
 interface TransferSheetProps {
   /** Owned by the single sheet host, so drag-to-dismiss tracks whichever content is showing. */
@@ -30,6 +37,13 @@ interface TransferSheetProps {
   onSave: (input: { kind: TransferKind; counterpartIds: string[]; amounts?: Record<string, number> }) => void
 }
 
+/**
+ * How many nearest-by-date rows show at first, and how many each "Show more" adds: about three
+ * screens of cards — enough to scroll a few weeks either side of the transaction without making
+ * the sheet render a card's whole history at once.
+ */
+const NEAREST_PAGE = 25
+
 export function TransferSheet({ sheetScroll, item, candidateItems, accounts, forcedKind, onClose, onSave }: TransferSheetProps) {
   const applicableTypes = useMemo(
     () => (item ? TRANSFER_TYPE_LIST.filter((type) => type.kind !== 'reimbursement' && type.appliesTo(item, { accounts })) : []),
@@ -37,9 +51,17 @@ export function TransferSheet({ sheetScroll, item, candidateItems, accounts, for
   )
 
   const insets = useSafeAreaInsets()
+  // The same bank chip the feed row wears, so two Ubers a day apart can be told apart by the card
+  // they hit and not by date alone.
+  const accountMarks = useAccountMarks()
+  const markFor = (row: FeedItem) => (row.accountId ? accountMarks.get(row.accountId) ?? null : null)
   const [kindOverride, setKindOverride] = useState<TransferKind | null>(null)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [searchQuery, setSearchQuery] = useState('')
+  // The account the list is narrowed to; null shows every account.
+  const [accountFilter, setAccountFilter] = useState<string | null>(null)
+  // How many nearest-by-date rows are showing; "Show more" raises it a page at a time.
+  const [nearestLimit, setNearestLimit] = useState(NEAREST_PAGE)
   // Splitting one income across several charges. Off by default, so picking one charge records the
   // whole income against it exactly as before; on, the list multi-selects and each pick gets a share.
   const [isSplit, setIsSplit] = useState(false)
@@ -49,6 +71,7 @@ export function TransferSheet({ sheetScroll, item, candidateItems, accounts, for
     setKindOverride(null)
     setSelectedIds([])
     setSearchQuery('')
+    setAccountFilter(null)
     setIsSplit(false)
     setShares({})
   }, [item?.id])
@@ -66,6 +89,11 @@ export function TransferSheet({ sheetScroll, item, candidateItems, accounts, for
   const isMultiSelect = selectedType?.multiSelect === true || (isReimbursement && isStartingFromExpense) || isSplitting
   const incomeAvailable = item && canSplit ? remainingIncome(item) : 0
 
+  // A fresh list starts from its first page again.
+  useEffect(() => {
+    setNearestLimit(NEAREST_PAGE)
+  }, [item?.id, kind, accountFilter])
+
   // Reset selection when switching kinds
   useEffect(() => {
     setSelectedIds([])
@@ -74,15 +102,44 @@ export function TransferSheet({ sheetScroll, item, candidateItems, accounts, for
     setShares({})
   }, [kind])
 
-  const matches = useMemo(() => {
-    if (!item || !selectedType) return []
+  // The accounts the candidates actually come from, in the app's account order, so the filter
+  // never offers one that would empty the list.
+  const filterAccounts = useMemo(() => {
+    const used = new Set(candidateItems.map((candidate) => candidate.accountId).filter(Boolean))
+    return accounts.filter((account) => used.has(account.account_id))
+  }, [candidateItems, accounts])
+
+  // Narrowed to the chosen account before suggesting, searching or falling back, so every list the
+  // sheet can show is that account's. A ticked row stays whatever the filter: switching accounts
+  // must never silently drop a pick.
+  const pool = useMemo(
+    () =>
+      accountFilter === null
+        ? candidateItems
+        : candidateItems.filter((candidate) => selectedIds.includes(candidate.id) || candidate.accountId === accountFilter),
+    [candidateItems, accountFilter, selectedIds],
+  )
+
+  // `isNearestFallback` says the reimbursement list is showing the nearest-by-date fallback rather
+  // than suggestions, so the heading can say which.
+  // `nearestHidden` counts the nearest-by-date rows past the current page, for "Show more".
+  const { matches, isNearestFallback, nearestHidden } = useMemo((): {
+    matches: FeedItem[]
+    isNearestFallback: boolean
+    nearestHidden: number
+  } => {
+    if (!item || !selectedType) return { matches: [], isNearestFallback: false, nearestHidden: 0 }
 
     if (selectedType.kind === 'reimbursement') {
-      const selected = candidateItems.filter((candidate) => selectedIds.includes(candidate.id))
-      const rest = candidateItems.filter((candidate) => !selectedIds.includes(candidate.id))
+      const selected = pool.filter((candidate) => selectedIds.includes(candidate.id))
+      const rest = pool.filter((candidate) => !selectedIds.includes(candidate.id))
       let list: FeedItem[]
       if (searchQuery.trim()) {
         list = searchReimbursementCandidates(searchQuery, rest)
+      } else if (accountFilter !== null) {
+        // Picking an account means "show me what's there", not "rank it": scoring would hide all
+        // but the few plausible rows, so a chosen account lists every transaction by date instead.
+        list = []
       } else if (item.amount > 0) {
         // Score against what's still owed, so linking the $60 makes the $20 surface next.
         const remaining = Math.max(0, remainingExpense(item) - selected.reduce((sum, c) => sum + remainingIncome(c), 0))
@@ -90,14 +147,24 @@ export function TransferSheet({ sheetScroll, item, candidateItems, accounts, for
       } else {
         list = suggestReimbursements(item, rest).map((scored) => scored.item)
       }
+      // An account picked, or nothing plausible enough to suggest: list the transactions nearest
+      // in date instead of an empty list that leaves the user guessing what to search for.
+      const isFallback = !searchQuery.trim() && list.length === 0
+      // Ordered in full, then cut to the page, so "Show more" knows how many are left.
+      let hidden = 0
+      if (isFallback) {
+        const nearest = nearestByDate(item, rest, Infinity)
+        hidden = Math.max(0, nearest.length - nearestLimit)
+        list = nearest.slice(0, nearestLimit)
+      }
       // Selections stay pinned on top: re-ranking against the shrinking remainder (or a new
       // search) must never make a ticked row vanish.
-      return [...selected, ...list]
+      return { matches: [...selected, ...list], isNearestFallback: isFallback, nearestHidden: hidden }
     }
 
     // The other kinds pair whole transactions, so an income already paying something back —
     // offered only for the rest of it — doesn't belong here.
-    return candidateItems
+    const paired = pool
       .filter((candidate) => !candidate.isReimbursementIncome && selectedType.matches(item, candidate, { accounts }))
       .sort((a, b) => {
         const dayDelta = daysBetween(item.postedDate, a.postedDate) - daysBetween(item.postedDate, b.postedDate)
@@ -105,7 +172,8 @@ export function TransferSheet({ sheetScroll, item, candidateItems, accounts, for
         const target = Math.abs(item.amount)
         return Math.abs(Math.abs(a.amount) - target) - Math.abs(Math.abs(b.amount) - target)
       })
-  }, [item, selectedType, candidateItems, accounts, selectedIds, searchQuery])
+    return { matches: paired, isNearestFallback: false, nearestHidden: 0 }
+  }, [item, selectedType, pool, accounts, selectedIds, searchQuery, accountFilter, nearestLimit])
 
   // Prune against the full candidate pool, not `matches`: for reimbursements the visible list
   // shifts under search and re-ranking, and a still-valid selection must survive that.
@@ -189,21 +257,38 @@ export function TransferSheet({ sheetScroll, item, candidateItems, accounts, for
   const listHeading = isReimbursement
     ? searchQuery.trim()
       ? 'Search results'
-      : 'Suggested'
+      : isNearestFallback
+        ? 'Nearest by date'
+        : 'Suggested'
     : isStartingFromExpense
       ? 'Matching income'
       : 'Matching expense'
 
   const accent = selectedType.color
 
+  const accountFilterButton =
+    filterAccounts.length > 1 ? (
+      <AccountsFilterDropdown variant="circle" accounts={filterAccounts} selectedAccountId={accountFilter} onSelect={setAccountFilter} />
+    ) : null
+
   return (
     <>
       <SheetHeader title="Transfer" onClose={onClose} />
 
       <ScrollView {...sheetScroll.scrollProps} className="px-5" contentContainerClassName="gap-4 pb-10" keyboardShouldPersistTaps="handled">
-        <Text className={`font-mono text-base ${isStartingFromExpense ? 'text-expense' : 'text-income'}`}>
-          {item.merchantName} {formatAmount(item.amount)}
-        </Text>
+        {/* The transaction being paired, all in its direction's colour and read left to right: name,
+            signed amount, bank chip. The name is in Inter and the amount in mono, so it doesn't read
+            as code; one Text, so a long name wraps with the amount after it rather than cutting off. */}
+        <View className="flex-row items-center gap-1.5">
+          <Text className={`shrink text-base ${isStartingFromExpense ? 'text-expense' : 'text-income'}`}>
+            <Text className="font-sansSemi">{item.merchantName}</Text>{' '}
+            <Text className="font-mono">
+              {amountSign(item)}
+              {formatAmount(Math.abs(item.amount))}
+            </Text>
+          </Text>
+          <AccountMarkChip mark={markFor(item)} ringColor={isStartingFromExpense ? colors.expense : colors.income} size={17} />
+        </View>
 
         {forcedKind ? null : <View className="flex-row flex-wrap gap-2">
           {applicableTypes.map((type) => {
@@ -229,64 +314,87 @@ export function TransferSheet({ sheetScroll, item, candidateItems, accounts, for
           })}
         </View>}
 
-        {/* The split control sits on the list's heading: it changes how the list below is picked
-            from, and it's out of the way for the usual one-charge case. */}
-        <View className="flex-row items-center justify-between gap-3">
-          <Text className="font-display text-base text-textPrimary">{listHeading}</Text>
-          {canSplit ? (
-            <Pressable
-              onPress={() => setSplitting(!isSplitting)}
-              accessibilityRole="switch"
-              accessibilityState={{ checked: isSplitting }}
-              accessibilityLabel="Split across several charges"
-              hitSlop={6}
-              className="flex-row items-center gap-1.5 rounded-full border px-3 py-1.5"
-              style={{
-                borderColor: isSplitting ? accent : colors.border,
-                backgroundColor: isSplitting ? hexToRgba(accent, 0.12) : 'transparent',
-              }}
+        {isReimbursement ? (
+          // The account filter rides beside search rather than as a row of its own: the same logo
+          // button Home uses — the wallet glyph showing everything, the picked account's bank logo
+          // once narrowed — opening the account sheet on top of this one.
+          <View className="flex-row items-center gap-3">
+            {/* One surface for the whole sheet — white, the card rim, 14pt corners, the day cards'
+                soft shadow — shared by this field, the filter circle beside it and the cards below,
+                so they read as one set. The shadow is what lifts them: on a white sheet a white box
+                with only a light rim faded into the background. */}
+            <View
+              className="h-10 flex-1 flex-row items-center gap-2 rounded-md border bg-surface px-3"
+              style={[shadow.sm, { borderColor: colors.borderCard }]}
             >
-              <Ionicons name="git-branch-outline" size={14} color={isSplitting ? accent : colors.textPrimary} />
-              <Text className="font-sansMed text-sm" style={{ color: isSplitting ? accent : colors.textPrimary }}>
-                Split
-              </Text>
-            </Pressable>
-          ) : null}
+              <Ionicons name="search" size={16} color={colors.textSecondary} />
+              <TextInput
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder="Search all by amount or name"
+                placeholderTextColor={colors.textSecondary}
+                autoCapitalize="none"
+                autoCorrect={false}
+                className="flex-1 py-0 font-sans text-sm text-textPrimary"
+                accessibilityLabel="Search reimbursement candidates"
+              />
+              {searchQuery ? (
+                <Pressable onPress={() => setSearchQuery('')} hitSlop={8} accessibilityLabel="Clear search">
+                  <Ionicons name="close-circle" size={16} color={colors.textSecondary} />
+                </Pressable>
+              ) : null}
+            </View>
+            {accountFilterButton}
+          </View>
+        ) : null}
+
+        {/* The split control sits on the list's heading: it changes how the list below is picked
+            from, and it's out of the way for the usual one-charge case. The heading comes after
+            search and the account filter, so it names the list those produce. */}
+        {/* The app's own heading for a list of cards (Net Worth, Investments, the holding sheet), not
+            a one-off: a 13pt label read as a caption beside the 15pt card titles. 24pt above and
+            12pt below (the margins against the list's 16pt gap), as the holding sheet spaces its
+            heading, so it sits with the list it names rather than halfway up to the search row. */}
+        <View className="-mb-1 mt-2">
+          <SectionTitle
+            title={listHeading}
+            right={
+              // No search box on the other kinds, so the filter sits on their heading instead.
+              !isReimbursement ? accountFilterButton : canSplit ? (
+                <Pressable
+                  onPress={() => setSplitting(!isSplitting)}
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: isSplitting }}
+                  accessibilityLabel="Split across several charges"
+                  hitSlop={6}
+                  className="flex-row items-center gap-1.5 rounded-full border px-3 py-1.5"
+                  style={{
+                    borderColor: isSplitting ? accent : colors.border,
+                    backgroundColor: isSplitting ? hexToRgba(accent, 0.12) : 'transparent',
+                  }}
+                >
+                  <Ionicons name="git-branch-outline" size={14} color={isSplitting ? accent : colors.textPrimary} />
+                  <Text className="font-sansMed text-sm" style={{ color: isSplitting ? accent : colors.textPrimary }}>
+                    Split
+                  </Text>
+                </Pressable>
+              ) : null
+            }
+          />
         </View>
 
         {isSplitting ? (
-          <Text className="-mt-2 font-sans text-sm text-textPrimary">
+          <Text className="font-sans text-sm text-textPrimary">
             Pick each charge this paid toward, then set how much of the {formatAmount(incomeAvailable)} went to each.
           </Text>
         ) : null}
 
-        {isReimbursement ? (
-          <View className="flex-row items-center gap-2 rounded-lg border px-3 py-2" style={{ borderColor: colors.border }}>
-            <Ionicons name="search" size={16} color={colors.textMuted} />
-            <TextInput
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              placeholder="Search all by amount or name"
-              placeholderTextColor={colors.textMuted}
-              autoCapitalize="none"
-              autoCorrect={false}
-              className="flex-1 py-0 font-sans text-sm text-textPrimary"
-              accessibilityLabel="Search reimbursement candidates"
-            />
-            {searchQuery ? (
-              <Pressable onPress={() => setSearchQuery('')} hitSlop={8} accessibilityLabel="Clear search">
-                <Ionicons name="close-circle" size={16} color={colors.textMuted} />
-              </Pressable>
-            ) : null}
-          </View>
-        ) : null}
-
         {matches.length === 0 ? (
-          <Text className="font-sans text-sm text-textMuted">
+          <Text className="font-sans text-sm text-textSecondary">
             {isReimbursement
               ? searchQuery.trim()
                 ? 'Nothing matches that search.'
-                : 'No likely matches — try searching by amount or name.'
+                : `No ${isStartingFromExpense ? 'income' : 'expenses'} to link this to yet.`
               : `No matching ${isStartingFromExpense ? 'income' : 'expense'} found.`}
           </Text>
         ) : (
@@ -297,32 +405,54 @@ export function TransferSheet({ sheetScroll, item, candidateItems, accounts, for
             const incomeLeftover = candidate.isReimbursementIncome ? remainingIncome(candidate) : null
             const shownAmount = incomeLeftover ?? Math.abs(candidate.amount)
             const shareError = split?.rowErrors[candidate.id]
+            // Opaque, not a see-through tint: the card's shadow and the name's fade both need a
+            // solid colour to match.
+            const cardBackground = isSelected ? blendOver(accent, 0.1, colors.surface) : colors.surface
             return (
               <Pressable
                 key={candidate.id}
                 onPress={() => toggleId(candidate.id)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isSelected }}
-                className="rounded-lg border px-3 py-3"
-                style={{
-                  borderColor: isSelected ? accent : colors.border,
-                  backgroundColor: isSelected ? hexToRgba(accent, 0.1) : 'transparent',
-                }}
+                className="rounded-md border px-3 py-3"
+                style={[
+                  // The sheet's one surface, as the search field: white, the card rim, the soft
+                  // shadow. Picking a card swaps the border's colour, never its width, so the layout
+                  // doesn't move.
+                  shadow.sm,
+                  { borderColor: isSelected ? accent : colors.borderCard, backgroundColor: cardBackground },
+                ]}
               >
                 <View className="flex-row items-center justify-between">
                   <View className="flex-1 gap-0.5 pr-3">
-                    <Text className="font-sans text-base text-textPrimary" numberOfLines={1}>
+                    <ScrollingText
+                      className="font-sansSemi text-base text-textPrimary"
+                      pressProps={{ onPress: () => toggleId(candidate.id) }}
+                      fadeColor={cardBackground}
+                    >
                       {candidate.merchantName}
-                    </Text>
-                    <Text className="font-sans text-xs text-textMuted">
-                      {candidate.date}
-                      {daysApart === 0 ? ' · same day' : ` · ${daysApart} day${daysApart === 1 ? '' : 's'} apart`}
-                      {incomeLeftover != null ? ` · left of ${formatAmount(Math.abs(candidate.amount))}` : ''}
-                    </Text>
+                    </ScrollingText>
+                    {/* Separate Texts with a gap, not joined by " · " (design.md: no dot separators). */}
+                    <View className="flex-row gap-2">
+                      <Text className="font-sans text-sm text-textSecondary">{candidate.date}</Text>
+                      <Text className="font-sans text-sm text-textSecondary">
+                        {daysApart === 0 ? 'same day' : `${daysApart} day${daysApart === 1 ? '' : 's'} apart`}
+                      </Text>
+                    </View>
+                    {/* An income already paying back another charge is offered for what it has left
+                        (the amount on the right); this line says where the rest went. */}
+                    {incomeLeftover != null ? (
+                      <Text className="font-sans text-sm text-textSecondary">
+                        {formatAmount(Math.round((Math.abs(candidate.amount) - incomeLeftover) * 100) / 100)} already used
+                      </Text>
+                    ) : null}
                   </View>
-                  <Text className={`font-mono text-sm ${candidate.amount > 0 ? 'text-expense' : 'text-income'}`}>
-                    {formatAmount(shownAmount)}
-                  </Text>
+                  <View className="flex-row items-center gap-1.5">
+                    <Text className={`font-mono text-base ${candidate.amount > 0 ? 'text-expense' : 'text-income'}`}>
+                      {formatAmount(shownAmount)}
+                    </Text>
+                    <AccountMarkChip mark={markFor(candidate)} ringColor={candidate.amount > 0 ? colors.expense : colors.income} size={17} />
+                  </View>
                   {isSelected ? (
                     <Ionicons name="checkmark-circle" size={18} color={accent} style={{ marginLeft: 8 }} />
                   ) : null}
@@ -337,7 +467,7 @@ export function TransferSheet({ sheetScroll, item, candidateItems, accounts, for
                         Toward this · {formatAmount(remainingExpense(candidate))} owed
                       </Text>
                       <View
-                        className="flex-row items-center rounded-lg border px-2.5 py-1.5"
+                        className="flex-row items-center rounded-sm border px-2.5 py-1.5"
                         style={{ borderColor: shareError ? colors.expense : hexToRgba(accent, 0.45), backgroundColor: colors.surface }}
                       >
                         <Text className="font-mono text-base text-textPrimary">$</Text>
@@ -364,6 +494,15 @@ export function TransferSheet({ sheetScroll, item, candidateItems, accounts, for
             )
           })
         )}
+
+        {/* The app's Show all row, here paging: the nearest list is cut to a page so a card's whole
+            history isn't rendered at once, and each tap opens the next page in place. */}
+        {nearestHidden > 0 ? (
+          <ShowAllRow
+            label={`Show ${Math.min(NEAREST_PAGE, nearestHidden)} more`}
+            onPress={() => setNearestLimit((limit) => limit + NEAREST_PAGE)}
+          />
+        ) : null}
 
         {/* With nothing picked, a kind that allows it can still be saved on its own — last in the
             list, since it's the fallback rather than the point of the sheet. */}

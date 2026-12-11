@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  nearestByDate,
   parseAmountQuery,
   remainingExpense,
   scoreReimbursement,
@@ -176,5 +177,32 @@ describe('searchReimbursementCandidates', () => {
 
   it('returns nothing for a blank query', () => {
     expect(searchReimbursementCandidates('  ', pool)).toEqual([])
+  })
+})
+
+describe('nearestByDate', () => {
+  const target = item({ id: 'target', amount: 3.66, date: '2026-12-10' })
+
+  it('orders the pool by days from the transaction, before or after', () => {
+    const pool = [
+      item({ id: 'week-after', amount: -5, date: '2026-12-17' }),
+      item({ id: 'day-before', amount: -5, date: '2026-12-09' }),
+      item({ id: 'months-before', amount: -5, date: '2026-08-01' }),
+      item({ id: 'two-days-after', amount: -5, date: '2026-12-12' }),
+    ]
+    expect(nearestByDate(target, pool).map((r) => r.id)).toEqual(['day-before', 'two-days-after', 'week-after', 'months-before'])
+  })
+
+  it('breaks a tie on date with the amount nearest the transaction', () => {
+    const pool = [
+      item({ id: 'far-amount', amount: -40, date: '2026-12-11' }),
+      item({ id: 'near-amount', amount: -3.5, date: '2026-12-09' }),
+    ]
+    expect(nearestByDate(target, pool).map((r) => r.id)).toEqual(['near-amount', 'far-amount'])
+  })
+
+  it('caps the list', () => {
+    const pool = Array.from({ length: 5 }, (_, i) => item({ id: `p${i}`, amount: -1, date: `2026-12-0${i + 1}` }))
+    expect(nearestByDate(target, pool, 2)).toHaveLength(2)
   })
 })
