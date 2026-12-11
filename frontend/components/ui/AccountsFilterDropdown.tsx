@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useState } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { WalletCards } from 'lucide-react-native'
-import { colors } from '@/constants/theme'
+import { colors, shadow } from '@/constants/theme'
 import { BottomSheet } from './BottomSheet'
 import { GlassButton } from './GlassButton'
 import { useHeroInk } from './HeroGlass'
@@ -18,8 +18,9 @@ interface AccountsFilterDropdownProps {
    *  replaced by the picked account's own bank logo while one is picked, so a narrowed view never
    *  goes unnoticed. Defaults to the
    *  account's name with a chevron. 'glass' is the same glyph in a round glass button, for
-   *  Home's header on its mint top section. */
-  variant?: 'inline' | 'icon' | 'glass'
+   *  Home's header on its mint top section. 'circle' is the same glyph in a white, rimmed, lifted
+   *  circle the height of a search field, for sitting beside one on a white sheet (the transfer sheet). */
+  variant?: 'inline' | 'icon' | 'glass' | 'circle'
   /** 'inverse' draws the icon white, for a header on the brand colour. Icon variant only. */
   tone?: 'default' | 'inverse'
 }
@@ -49,11 +50,11 @@ export function AccountsFilterDropdown({
       logo={selectedAccount.institutionLogo}
       variant={accountVariant(selectedAccount)}
       itemId={selectedAccount.itemId}
-      size={variant === 'glass' ? 22 : 24}
+      size={variant === 'glass' || variant === 'circle' ? 22 : 24}
     />
   ) : (
     <View>
-      <WalletCards size={variant === 'glass' ? 18 : 22} strokeWidth={2} color={ink} />
+      <WalletCards size={variant === 'glass' || variant === 'circle' ? 18 : 22} strokeWidth={2} color={ink} />
     </View>
   )
 
@@ -63,6 +64,23 @@ export function AccountsFilterDropdown({
         <GlassButton onPress={() => setIsOpen(true)} accessibilityLabel={triggerLabel}>
           {glyph}
         </GlassButton>
+      ) : variant === 'circle' ? (
+        // Shadow on the outer view, the clip on the inner one: iOS drops a shadow from a view that
+        // clips its own content, and the clip is what keeps a square bank logo inside the circle.
+        <Pressable
+          onPress={() => setIsOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={triggerLabel}
+          className="h-10 w-10 rounded-full bg-surface"
+          style={shadow.sm}
+        >
+          <View
+            className="h-10 w-10 items-center justify-center overflow-hidden rounded-full border"
+            style={{ borderColor: colors.borderCard }}
+          >
+            {glyph}
+          </View>
+        </Pressable>
       ) : variant === 'icon' ? (
         <Pressable onPress={() => setIsOpen(true)} hitSlop={8} accessibilityRole="button" accessibilityLabel={triggerLabel}>
           {glyph}

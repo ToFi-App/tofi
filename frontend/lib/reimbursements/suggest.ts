@@ -185,3 +185,16 @@ export function searchReimbursementCandidates(query: string, pool: FeedItem[], l
     .sort((a, b) => (a.date < b.date ? 1 : -1))
     .slice(0, limit)
 }
+
+/**
+ * The fallback when nothing scores as a suggestion: the pool ordered by how many days it sits from
+ * `item`, before or after, so the picker still opens on the likeliest neighbours instead of an
+ * empty list. A tie on date goes to the amount nearer the transaction's own.
+ */
+export function nearestByDate(item: FeedItem, pool: FeedItem[], limit = SEARCH_LIMIT): FeedItem[] {
+  const target = Math.abs(item.amount)
+  const distance = (candidate: FeedItem) => Math.abs(signedDays(item.postedDate, candidate.postedDate))
+  return [...pool]
+    .sort((a, b) => distance(a) - distance(b) || Math.abs(Math.abs(a.amount) - target) - Math.abs(Math.abs(b.amount) - target))
+    .slice(0, limit)
+}
