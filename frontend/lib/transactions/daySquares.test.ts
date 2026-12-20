@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blendStops, dayHeat, daySquares } from './daySquares'
+import { blendStops, dayHeat, daySquares, isCalendarShade, monthDayActivity, netShadeLevel } from './daySquares'
 
 const colorOf = (id: string | null) => (id ? `#${id}` : '#none')
 
@@ -68,5 +68,45 @@ describe('blendStops', () => {
 
   it('is empty with no categories', () => {
     expect(blendStops([])).toEqual([])
+  })
+})
+
+describe('isCalendarShade', () => {
+  it('accepts the two looks and nothing else, so a stale stored value falls back', () => {
+    expect(isCalendarShade('category')).toBe(true)
+    expect(isCalendarShade('net')).toBe(true)
+    expect(isCalendarShade('heatmap')).toBe(false)
+    expect(isCalendarShade(undefined)).toBe(false)
+  })
+})
+
+describe('monthDayActivity', () => {
+  it('scales each day against the month’s biggest day of its own direction', () => {
+    const activity = monthDayActivity(
+      new Map([
+        ['2026-12-01', { net: 50 }],
+        ['2026-12-02', { net: 200 }],
+        ['2026-12-03', { net: -1000 }],
+        ['2026-12-04', { net: -250 }],
+      ]),
+      new Map(),
+      colorOf,
+    )
+    expect(activity.get('2026-12-01')?.heat).toEqual({ tone: 'expense', intensity: 0.25 })
+    expect(activity.get('2026-12-02')?.heat).toEqual({ tone: 'expense', intensity: 1 })
+    expect(activity.get('2026-12-03')?.heat).toEqual({ tone: 'income', intensity: 1 })
+    expect(activity.get('2026-12-04')?.heat).toEqual({ tone: 'income', intensity: 0.25 })
+  })
+})
+
+describe('netShadeLevel', () => {
+  it('follows a square root, so a day a quarter the size of the biggest reads half as dark', () => {
+    expect(netShadeLevel(0.25)).toBe(0.5)
+    expect(netShadeLevel(0.01)).toBeCloseTo(0.1)
+  })
+
+  it('keeps the ends where they were', () => {
+    expect(netShadeLevel(0)).toBe(0)
+    expect(netShadeLevel(1)).toBe(1)
   })
 })

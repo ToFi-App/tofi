@@ -37,6 +37,7 @@ export default function SettingsIndexScreen() {
         <SettingsRow icon="notifications" label="Notifications" onPress={() => router.push('/(tabs)/settings/notifications')} />
         <SettingsRow icon="lock-closed" label={lock.label} onPress={() => router.push('/(tabs)/settings/app-lock')} />
         <SettingsRow icon="card" label="Apple Accounts" onPress={() => router.push('/(tabs)/settings/apple-accounts')} />
+        <SettingsRow icon="calendar" label="Calendar" onPress={() => router.push('/(tabs)/settings/calendar-display')} />
       </SettingsGroup>
 
       <SettingsGroup title="Legal">

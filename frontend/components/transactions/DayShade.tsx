@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { colors, hexToRgba } from '@/constants/theme'
-import { blendStops, type DayHeat, type DaySquare } from '@/lib/transactions/daySquares'
+import { blendStops, netShadeLevel, type CalendarShade, type DayHeat, type DaySquare } from '@/lib/transactions/daySquares'
 
 // Shade range: faint enough at the top that the date and amount stay readable on it. The category
 // blend runs a touch stronger than a flat tint, since its colours share the cell between them.
@@ -9,22 +9,43 @@ const HEAT_MIN = 0.04
 const HEAT_MAX = 0.2
 const BLEND_MIN = 0.15
 const BLEND_MAX = 0.4
+// The net view's red/green carries the whole picture, so it spans a wider range for the steps
+// between a small and a big day to read. Capped where the day's red or green amount, printed on
+// it in the same hue, still reads.
+const NET_MIN = 0.08
+const NET_MAX = 0.38
 
 /**
  * A day's heat shade, filling its parent (which should clip it: overflow hidden, rounded). GitHub-
- * activity style, stronger the bigger the day: a net income day is a flat green; a net spending day
- * blends its categories' colours diagonally, in proportion (see blendStops). The calendar grid's
- * cells and the collapsed day strip both draw it, so a day looks the same in either.
+ * activity style, stronger the bigger the day. How it's drawn follows the calendar's `mode`:
+ * - 'category': a net income day is a flat green; a net spending day blends its categories'
+ *   colours diagonally, in proportion (see blendStops).
+ * - 'net': a flat red or green by the day's net, on a stronger scale and a square-root curve
+ *   (netShadeLevel), so one huge day doesn't leave the rest all alike.
+ * The calendar grid's cells and the collapsed day strip both draw it, so a day looks the same in
+ * either.
  */
-export function DayShade({ id, squares, heat }: { id: string; squares: DaySquare[]; heat: DayHeat }) {
+export function DayShade({
+  id,
+  squares,
+  heat,
+  mode = 'category',
+}: {
+  id: string
+  squares: DaySquare[]
+  heat: DayHeat
+  mode?: CalendarShade
+}) {
   if (heat.intensity <= 0) return null
-  const stops = heat.tone === 'expense' ? blendStops(squares) : []
+  const stops = mode === 'category' && heat.tone === 'expense' ? blendStops(squares) : []
   if (stops.length === 0) {
     const tint = heat.tone === 'income' ? colors.income : colors.expense
+    const [min, max] = mode === 'net' ? [NET_MIN, NET_MAX] : [HEAT_MIN, HEAT_MAX]
+    const level = mode === 'net' ? netShadeLevel(heat.intensity) : heat.intensity
     return (
       <View
         pointerEvents="none"
-        style={[StyleSheet.absoluteFill, { backgroundColor: hexToRgba(tint, HEAT_MIN + (HEAT_MAX - HEAT_MIN) * heat.intensity) }]}
+        style={[StyleSheet.absoluteFill, { backgroundColor: hexToRgba(tint, min + (max - min) * level) }]}
       />
     )
   }

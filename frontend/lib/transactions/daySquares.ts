@@ -1,3 +1,17 @@
+/**
+ * How the calendar shades its days, chosen in Settings:
+ * - 'category': a spending day blends its categories' colours; an income day is a faint green.
+ * - 'net': every day is a flat red (net spending) or green (net income), darker the bigger the day
+ *   against the month's other days of the same tone — a plain in/out heat map.
+ */
+export type CalendarShade = 'category' | 'net'
+
+export const CALENDAR_SHADES: readonly CalendarShade[] = ['category', 'net']
+
+export function isCalendarShade(value: unknown): value is CalendarShade {
+  return typeof value === 'string' && (CALENDAR_SHADES as readonly string[]).includes(value)
+}
+
 /** How many category squares a calendar cell has room for; any further categories become "+". */
 export const MAX_DAY_SQUARES = 4
 
@@ -51,6 +65,17 @@ export function dayHeat(net: number | null, extremes: { biggestSpend: number; bi
     return { tone: 'expense', intensity: extremes.biggestSpend > 0 ? Math.min(net / extremes.biggestSpend, 1) : 0 }
   }
   return { tone: 'income', intensity: extremes.biggestIncome > 0 ? Math.min(-net / extremes.biggestIncome, 1) : 0 }
+}
+
+/**
+ * How dark the net view draws a day, 0..1, from its intensity. A square-root curve rather than a
+ * straight line: one outsized day (rent, a paycheck) sets the scale, and on a straight line it
+ * leaves every ordinary day in the same faint shade. The root lifts the small and middling days
+ * apart — a day a quarter the size of the biggest reads half as dark — while the biggest still
+ * reads darkest.
+ */
+export function netShadeLevel(intensity: number): number {
+  return Math.sqrt(Math.min(Math.max(intensity, 0), 1))
 }
 
 /**

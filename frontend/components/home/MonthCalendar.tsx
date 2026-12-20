@@ -20,6 +20,7 @@ import { useTransferDismissals } from '@/hooks/useTransferDismissals'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { formatMaskableAmount } from '@/lib/format/money'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
+import { useCalendarShade } from '@/hooks/useCalendarShade'
 import { filterByMonth, type YearMonth } from '@/lib/transactions/filterByMonth'
 import { aggregateMonth } from '@/lib/transactions/aggregateMonth'
 import { toDateKey } from '@/lib/dates/dateKey'
@@ -120,6 +121,7 @@ function MonthCalendarContent({
   const transfers = useTransfers()
   const subcategories = useSubcategories()
   const { isMasked } = useAmountsMasked()
+  const [shadeMode] = useCalendarShade()
 
   const accountFilteredFeed = useMemo(
     () => (selectedAccountId ? feed.filter((item) => item.accountId === selectedAccountId) : feed),
@@ -365,6 +367,7 @@ function MonthCalendarContent({
                             onPress={handleDatePress}
                             squares={dayActivity.get(cell.dateKey)?.squares ?? NO_SQUARES}
                             heat={dayActivity.get(cell.dateKey)?.heat ?? NO_HEAT}
+                            shadeMode={shadeMode}
                             isMasked={isMasked}
                           />
                         </View>
@@ -438,6 +441,7 @@ function MonthCalendarContent({
           month={month}
           days={monthDays}
           dayActivity={dayActivity}
+          shadeMode={shadeMode}
           datesWithRows={datesWithRows}
           todayKey={todayKey}
           scrollY={scrollY}
