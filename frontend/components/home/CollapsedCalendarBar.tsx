@@ -9,7 +9,7 @@ import { HeroSurfaceContext } from '@/components/ui/HeroGlass'
 import { DayShade } from '@/components/transactions/DayShade'
 import { monthLabel, type YearMonth } from '@/lib/transactions/filterByMonth'
 import { activeDayAt, centredStripOffset, isScrolledToEnd, type DayOffset } from '@/lib/transactions/dayStrip'
-import type { DayHeat, DaySquare } from '@/lib/transactions/daySquares'
+import type { CalendarShade, DayHeat, DaySquare } from '@/lib/transactions/daySquares'
 
 const DAY_WIDTH = 46
 const PADDING_TOP = 8
@@ -32,6 +32,8 @@ interface CollapsedCalendarBarProps {
   /** Every day of the month, in order. */
   days: { day: number; dateKey: string }[]
   dayActivity: Map<string, { squares: DaySquare[]; heat: DayHeat }>
+  /** How the calendar shades its days, so a day in the strip looks as it does in the grid. */
+  shadeMode: CalendarShade
   /** Days with a row in the list below; the rest are faded and can't be tapped. */
   datesWithRows: Set<string>
   todayKey: string
@@ -63,6 +65,7 @@ export function CollapsedCalendarBar({
   month,
   days,
   dayActivity,
+  shadeMode,
   datesWithRows,
   todayKey,
   scrollY,
@@ -158,6 +161,7 @@ export function CollapsedCalendarBar({
             hasRows={datesWithRows.has(dateKey)}
             squares={dayActivity.get(dateKey)?.squares ?? NO_SQUARES}
             heat={dayActivity.get(dateKey)?.heat ?? NO_HEAT}
+            shadeMode={shadeMode}
             onPress={onDayPress}
           />
         ))}
@@ -175,6 +179,7 @@ const StripDay = memo(function StripDay({
   hasRows,
   squares,
   heat,
+  shadeMode,
   onPress,
 }: {
   dateKey: string
@@ -185,6 +190,7 @@ const StripDay = memo(function StripDay({
   hasRows: boolean
   squares: DaySquare[]
   heat: DayHeat
+  shadeMode: CalendarShade
   onPress: (dateKey: string) => void
 }) {
   return (
@@ -204,7 +210,7 @@ const StripDay = memo(function StripDay({
           opacity: hasRows ? 1 : 0.35,
         }}
       >
-        <DayShade id={`strip-${dateKey}`} squares={squares} heat={heat} />
+        <DayShade id={`strip-${dateKey}`} squares={squares} heat={heat} mode={shadeMode} />
         <Text className="font-sansMed text-xs text-textPrimary">{weekday}</Text>
         <Text
           className="font-sansSemi text-sm"

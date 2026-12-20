@@ -26,6 +26,11 @@ export type WhatsNewRelease = {
 
 export const WHATS_NEW_RELEASES: WhatsNewRelease[] = [
   {
+    // Ships as an over-the-air update on the 1.0.6 binary, so it can't reuse that id.
+    id: '1.0.6-calendar',
+    items: [{ icon: 'calendar-outline', title: 'Calendar colors', subtitle: 'Color days by net in Settings.' }],
+  },
+  {
     id: '1.0.6',
     items: [{ icon: 'lock-closed-outline', title: 'App lock', subtitle: 'Turn it on in Settings.' }],
   },

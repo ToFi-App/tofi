@@ -17,3 +17,5 @@ export const WHATS_NEW_SEEN_KEY = 'whatsNewSeenId'
 export const APP_LOCK_ENABLED_KEY = 'appLockEnabled'
 /** What the lock was last called on this device ('Face ID' | 'Touch ID' | 'Passcode'), so Settings names it right at once. */
 export const APP_LOCK_LABEL_KEY = 'appLockLabel'
+/** How the Calendar shades its days: 'category' (a blend of the day's categories) or 'net' (red or green by the day's net). */
+export const CALENDAR_SHADE_KEY = 'calendarShade'
