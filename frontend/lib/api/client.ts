@@ -9,7 +9,7 @@ export const api = createTRPCReact<AppRouter>()
 // user's Plaid secret in the body — a plaintext API URL must never reach a release
 // build. EXPO_PUBLIC_API_URL comes from EAS's remote environment at build time, so a
 // bad value would otherwise ship without anything in this repo catching it.
-function resolveApiUrl(): string {
+export function resolveApiUrl(): string {
   const url = process.env.EXPO_PUBLIC_API_URL
   if (!url) throw new Error('EXPO_PUBLIC_API_URL is not set')
   if (!__DEV__ && !url.startsWith('https://')) {

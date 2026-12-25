@@ -9,11 +9,16 @@ import { DeleteAccountSheet } from '@/components/settings/DeleteAccountSheet'
 import { LOGO_DEV_URL, PRIVACY_POLICY_URL, SUPPORT_URL, TERMS_URL } from '@/constants/links'
 import { TabBarSpacer } from '@/components/navigation/FloatingTabs'
 import { useLockAvailability } from '@/hooks/useLockAvailability'
+import { useFeatureFlag } from '@/lib/featureFlags/useFeatureFlag'
+
+/** Turned on per person in PostHog (docs/feature-flags.md); always on in development builds. */
+const ASSISTANT_FLAG = 'assistant'
 
 export default function SettingsIndexScreen() {
   const [error, setError] = useState<string | null>(null)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const lock = useLockAvailability()
+  const hasAssistant = useFeatureFlag(ASSISTANT_FLAG) || __DEV__
 
   async function handleSignOut() {
     try {
@@ -26,6 +31,12 @@ export default function SettingsIndexScreen() {
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" className="flex-1" contentContainerClassName="gap-6 px-5 py-6">
       {error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
+
+      {hasAssistant ? (
+        <SettingsGroup>
+          <SettingsRow icon="chatbubble-ellipses" label="Assistant" onPress={() => router.push('/(tabs)/settings/assistant')} />
+        </SettingsGroup>
+      ) : null}
 
       <SettingsGroup title="Accounts">
         <SettingsRow icon="link" label="Linked Institutions" onPress={() => router.push('/(tabs)/settings/institutions')} />

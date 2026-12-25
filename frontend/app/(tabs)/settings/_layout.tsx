@@ -29,6 +29,7 @@ export default function SettingsLayout() {
       <Stack.Screen name="app-lock" options={{ title: 'Face ID' }} />
       <Stack.Screen name="apple-accounts" options={{ title: 'Apple Accounts' }} />
       <Stack.Screen name="calendar-display" options={{ title: 'Calendar' }} />
+      <Stack.Screen name="assistant" options={{ title: 'Assistant' }} />
     </Stack>
   )
 }

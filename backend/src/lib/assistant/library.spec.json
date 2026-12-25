@@ -1,0 +1,611 @@
+{
+  "root": "Response",
+  "components": {
+    "Response": {
+      "signature": "Response(children: (Text | List | Callout | StatRow | Card | Table | BarChart | LineChart | Button | Form | FollowUps)[])",
+      "description": "The whole reply, top to bottom."
+    },
+    "Card": {
+      "signature": "Card(title: string, children: (Text | List | StatRow | Table | BarChart | LineChart | Button | Form)[])",
+      "description": "Groups related content under a title."
+    },
+    "Text": {
+      "signature": "Text(text: string, style?: \"body\" | \"heading\" | \"caption\")",
+      "description": "A paragraph of plain text (no Markdown). style: body (default), heading for a section title, caption for a small note."
+    },
+    "List": {
+      "signature": "List(items: string[], ordered?: boolean)",
+      "description": "A short list of plain-text points. ordered: true numbers them, for steps."
+    },
+    "Callout": {
+      "signature": "Callout(title: string, body: string, tone?: \"info\" | \"success\" | \"warning\")",
+      "description": "A highlighted note, for the one thing not to miss."
+    },
+    "StatRow": {
+      "signature": "StatRow(stats: Stat[])",
+      "description": "Two or three Stats side by side."
+    },
+    "Stat": {
+      "signature": "Stat(label: string, value: string, note?: string)",
+      "description": "One key figure. value is preformatted, e.g. \"$1,240\" or \"8.4%\". note is a few words of context."
+    },
+    "Table": {
+      "signature": "Table(columns: string[], rows: (string | number)[][])",
+      "description": "Compares things across columns. Every row has one cell per column. Keep to four columns or fewer: it is read on a phone."
+    },
+    "BarChart": {
+      "signature": "BarChart(title: string, labels: string[], values: number[], unit?: string)",
+      "description": "Compares amounts between categories. One value per label, none negative. unit is \"$\", \"%\" or a short word such as \"kg\"."
+    },
+    "LineChart": {
+      "signature": "LineChart(title: string, labels: string[], values: number[], unit?: string)",
+      "description": "A trend over time. One value per label, oldest first, at least two. unit as in BarChart."
+    },
+    "Button": {
+      "signature": "Button(label: string, action: ActionExpression)",
+      "description": "A button. Use @ToAssistant to continue the chat, or @OpenUrl for a web page."
+    },
+    "Form": {
+      "signature": "Form(name: string, fields: (TextInput | Choice)[], submit: Button)",
+      "description": "Collects details from the user. The submit Button sends every field back to you with its message."
+    },
+    "TextInput": {
+      "signature": "TextInput(name: string, label: string, placeholder?: string, keyboard?: \"text\" | \"number\" | \"email\")",
+      "description": "A text field, only inside a Form."
+    },
+    "Choice": {
+      "signature": "Choice(name: string, label: string, options: string[])",
+      "description": "Pick one of a few short options, only inside a Form."
+    },
+    "FollowUps": {
+      "signature": "FollowUps(questions: string[])",
+      "description": "Two or three short questions the user might ask next, tappable. Last in the Response."
+    }
+  },
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "Response": {
+        "$ref": "#/$defs/Response"
+      },
+      "Card": {
+        "$ref": "#/$defs/Card"
+      },
+      "Text": {
+        "$ref": "#/$defs/Text"
+      },
+      "List": {
+        "$ref": "#/$defs/List"
+      },
+      "Callout": {
+        "$ref": "#/$defs/Callout"
+      },
+      "StatRow": {
+        "$ref": "#/$defs/StatRow"
+      },
+      "Stat": {
+        "$ref": "#/$defs/Stat"
+      },
+      "Table": {
+        "$ref": "#/$defs/Table"
+      },
+      "BarChart": {
+        "$ref": "#/$defs/BarChart"
+      },
+      "LineChart": {
+        "$ref": "#/$defs/LineChart"
+      },
+      "Button": {
+        "$ref": "#/$defs/Button"
+      },
+      "Form": {
+        "$ref": "#/$defs/Form"
+      },
+      "TextInput": {
+        "$ref": "#/$defs/TextInput"
+      },
+      "Choice": {
+        "$ref": "#/$defs/Choice"
+      },
+      "FollowUps": {
+        "$ref": "#/$defs/FollowUps"
+      }
+    },
+    "required": [
+      "Response",
+      "Card",
+      "Text",
+      "List",
+      "Callout",
+      "StatRow",
+      "Stat",
+      "Table",
+      "BarChart",
+      "LineChart",
+      "Button",
+      "Form",
+      "TextInput",
+      "Choice",
+      "FollowUps"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+      "Response": {
+        "type": "object",
+        "properties": {
+          "children": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Text"
+                },
+                {
+                  "$ref": "#/$defs/List"
+                },
+                {
+                  "$ref": "#/$defs/Callout"
+                },
+                {
+                  "$ref": "#/$defs/StatRow"
+                },
+                {
+                  "$ref": "#/$defs/Card"
+                },
+                {
+                  "$ref": "#/$defs/Table"
+                },
+                {
+                  "$ref": "#/$defs/BarChart"
+                },
+                {
+                  "$ref": "#/$defs/LineChart"
+                },
+                {
+                  "$ref": "#/$defs/Button"
+                },
+                {
+                  "$ref": "#/$defs/Form"
+                },
+                {
+                  "$ref": "#/$defs/FollowUps"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "children"
+        ],
+        "additionalProperties": false,
+        "description": "The whole reply, top to bottom."
+      },
+      "Text": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "body",
+              "heading",
+              "caption"
+            ]
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false,
+        "description": "A paragraph of plain text (no Markdown). style: body (default), heading for a section title, caption for a small note."
+      },
+      "List": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ordered": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false,
+        "description": "A short list of plain-text points. ordered: true numbers them, for steps."
+      },
+      "Callout": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "info",
+              "success",
+              "warning"
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "body"
+        ],
+        "additionalProperties": false,
+        "description": "A highlighted note, for the one thing not to miss."
+      },
+      "StatRow": {
+        "type": "object",
+        "properties": {
+          "stats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Stat"
+            }
+          }
+        },
+        "required": [
+          "stats"
+        ],
+        "additionalProperties": false,
+        "description": "Two or three Stats side by side."
+      },
+      "Stat": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "value"
+        ],
+        "additionalProperties": false,
+        "description": "One key figure. value is preformatted, e.g. \"$1,240\" or \"8.4%\". note is a few words of context."
+      },
+      "Card": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Text"
+                },
+                {
+                  "$ref": "#/$defs/List"
+                },
+                {
+                  "$ref": "#/$defs/StatRow"
+                },
+                {
+                  "$ref": "#/$defs/Table"
+                },
+                {
+                  "$ref": "#/$defs/BarChart"
+                },
+                {
+                  "$ref": "#/$defs/LineChart"
+                },
+                {
+                  "$ref": "#/$defs/Button"
+                },
+                {
+                  "$ref": "#/$defs/Form"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "title",
+          "children"
+        ],
+        "additionalProperties": false,
+        "description": "Groups related content under a title."
+      },
+      "Table": {
+        "type": "object",
+        "properties": {
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "required": [
+          "columns",
+          "rows"
+        ],
+        "additionalProperties": false,
+        "description": "Compares things across columns. Every row has one cell per column. Keep to four columns or fewer: it is read on a phone."
+      },
+      "BarChart": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "labels",
+          "values"
+        ],
+        "additionalProperties": false,
+        "description": "Compares amounts between categories. One value per label, none negative. unit is \"$\", \"%\" or a short word such as \"kg\"."
+      },
+      "LineChart": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "labels",
+          "values"
+        ],
+        "additionalProperties": false,
+        "description": "A trend over time. One value per label, oldest first, at least two. unit as in BarChart."
+      },
+      "Button": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "action": {
+            "$ref": "#/$defs/ActionExpression"
+          }
+        },
+        "required": [
+          "label",
+          "action"
+        ],
+        "additionalProperties": false,
+        "description": "A button. Use @ToAssistant to continue the chat, or @OpenUrl for a web page."
+      },
+      "ActionExpression": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "open_url"
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "url"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "continue_conversation"
+              },
+              "context": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "params": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "Form": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/TextInput"
+                },
+                {
+                  "$ref": "#/$defs/Choice"
+                }
+              ]
+            }
+          },
+          "submit": {
+            "$ref": "#/$defs/Button"
+          }
+        },
+        "required": [
+          "name",
+          "fields",
+          "submit"
+        ],
+        "additionalProperties": false,
+        "description": "Collects details from the user. The submit Button sends every field back to you with its message."
+      },
+      "TextInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "keyboard": {
+            "type": "string",
+            "enum": [
+              "text",
+              "number",
+              "email"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "label"
+        ],
+        "additionalProperties": false,
+        "description": "A text field, only inside a Form."
+      },
+      "Choice": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "options"
+        ],
+        "additionalProperties": false,
+        "description": "Pick one of a few short options, only inside a Form."
+      },
+      "FollowUps": {
+        "type": "object",
+        "properties": {
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "questions"
+        ],
+        "additionalProperties": false,
+        "description": "Two or three short questions the user might ask next, tappable. Last in the Response."
+      }
+    }
+  },
+  "id": "tofi-assistant",
+  "promptOptions": {
+    "additionalRules": [
+      "Replies are read on a phone: keep them short, and lead with the answer.",
+      "Start every Response with a Text that answers the question in one or two sentences.",
+      "Prefer a Table for comparisons, BarChart or LineChart for numbers worth seeing, and Text or List for everything else. A simple question needs only Text.",
+      "Text is plain. Never use Markdown.",
+      "Only chart numbers the user gave you or that you are confident of, and say when figures are estimates."
+    ],
+    "examples": [
+      "root = Response([intro, compare, next])\nintro = Text(\"A train is usually the easiest for that distance. Times and prices are rough estimates.\")\ncompare = Table([\"\", \"Time\", \"Cost\"], [[\"Train\", \"4 h\", \"$90\"], [\"Bus\", \"5 h\", \"$35\"]])\nnext = FollowUps([\"What should I pack?\", \"Is it cheaper midweek?\"])",
+      "root = Response([intro, form])\nintro = Text(\"Tell me a little about the trip and I'll sketch a plan.\")\nform = Form(\"trip\", [where, pace], send)\nwhere = TextInput(\"where\", \"Where to?\", \"Lisbon\")\npace = Choice(\"pace\", \"Pace\", [\"Relaxed\", \"Packed\"])\nsend = Button(\"Plan it\", @ToAssistant(\"Plan my trip\"))"
+    ]
+  }
+}

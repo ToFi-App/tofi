@@ -5,6 +5,7 @@ import rateLimit from '@fastify/rate-limit'
 import { fastifyTRPCPlugin, type FastifyTRPCPluginOptions } from '@trpc/server/adapters/fastify'
 import { appRouter, type AppRouter } from './trpc/router.js'
 import { createContext } from './trpc/context.js'
+import { assistantChatRoutes } from './routes/assistantChat.js'
 import { logTrpcError, toAxiomEvent } from './trpc/errorLogging.js'
 import { assertAxiomEnvironment, isAxiomConfigured, sendToAxiom } from './lib/observability/axiom.js'
 import { bufferErrorEvent, takeErrorEvents } from './lib/observability/requestErrorBuffer.js'
@@ -56,6 +57,8 @@ export function buildServer(options: { logDestination?: NodeJS.WritableStream } 
   })
 
   server.get('/health', async () => ({ status: 'ok' }))
+
+  server.register(assistantChatRoutes)
 
   // Ships every request — the completed request itself, plus any errors it raised — to Axiom.
   //
