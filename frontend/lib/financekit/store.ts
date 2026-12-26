@@ -1,4 +1,4 @@
-import { MMKV } from 'react-native-mmkv'
+import { openStore } from '@/lib/storage/openStore'
 import type { AdaptedTransaction } from './adaptTransaction'
 
 /**
@@ -10,7 +10,7 @@ import type { AdaptedTransaction } from './adaptTransaction'
  * Nothing here is ever transmitted. The FinanceKit entitlement request states that Apple Card,
  * Apple Cash, and Savings data stays on the device, so this module is the end of the line for it.
  */
-const storage = new MMKV({ id: 'tofi-financekit' })
+const storage = openStore('tofi-financekit')
 
 const LAST_SYNCED_AT_KEY = 'last-synced-at'
 const SCHEMA_VERSION_KEY = 'schema-version'

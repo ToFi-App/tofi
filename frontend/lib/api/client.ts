@@ -1,6 +1,7 @@
 import { createTRPCReact } from '@trpc/react-query'
 import { createTRPCProxyClient, httpBatchLink } from '@trpc/client'
 import type { AppRouter } from '@/types/backend'
+import { demo } from '@/lib/demo'
 import { supabaseAuth } from '@/lib/supabase/auth'
 
 export const api = createTRPCReact<AppRouter>()
@@ -19,6 +20,7 @@ function resolveApiUrl(): string {
 }
 
 function authedLinks() {
+  if (demo) return [demo.link]
   return [
     httpBatchLink({
       url: `${resolveApiUrl()}/trpc`,

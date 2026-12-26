@@ -43,3 +43,6 @@ yarn-error.*
 
 # local EAS build artifacts
 /build-*.ipa
+
+# npm run screenshots
+/screenshots

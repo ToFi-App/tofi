@@ -1,4 +1,4 @@
-import { MMKV } from 'react-native-mmkv'
+import { openStore } from '@/lib/storage/openStore'
 
 /**
  * A marker for "this install has been launched before".
@@ -13,7 +13,7 @@ import { MMKV } from 'react-native-mmkv'
  * Its own MMKV instance on purpose: the transaction cache is wiped wholesale on user change
  * and `ledge-preferences` is about display settings, so neither can hold this safely.
  */
-const storage = new MMKV({ id: 'ledge-install' })
+const storage = openStore('ledge-install')
 
 const INSTALL_MARKER_KEY = 'install-marker'
 

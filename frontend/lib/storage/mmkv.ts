@@ -1,8 +1,8 @@
-import { MMKV } from 'react-native-mmkv'
+import { openStore } from '@/lib/storage/openStore'
 import { reportError } from '@/lib/observability/log'
 import type { DailyClose, InvestmentTransaction, PlaidTransaction, Split } from '@/types/domain'
 
-const storage = new MMKV({ id: 'ledge-transaction-cache' })
+const storage = openStore('ledge-transaction-cache')
 
 function transactionsKey(itemId: string): string {
   return `transactions:${itemId}`

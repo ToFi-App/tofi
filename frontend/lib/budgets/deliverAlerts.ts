@@ -1,5 +1,5 @@
 import * as Notifications from 'expo-notifications'
-import { MMKV } from 'react-native-mmkv'
+import { openStore } from '@/lib/storage/openStore'
 import { monthKey, resolveBudgetsForMonth } from '@/lib/budgets/budgetMath'
 import { findCrossedAlerts } from '@/lib/budgets/alertCheck'
 import { categoryIconEmoji } from '@/lib/categories/icons'
@@ -11,7 +11,7 @@ import { formatAmount } from '@/lib/format/money'
 import type { Budget, Category } from '@/types/domain'
 import type { FeedItem } from '@/lib/transactions/resolveFeed'
 
-const firedStore = new MMKV({ id: 'ledge-budget-alerts' })
+const firedStore = openStore('ledge-budget-alerts')
 // Not a fired mark: records the month the store was last pruned, so the sweep below runs once
 // per month instead of on every pass. Excluded from the sweep by name.
 const LAST_PRUNE_KEY = 'lastPrunedMonth'

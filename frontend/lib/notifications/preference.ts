@@ -1,6 +1,6 @@
-import { MMKV } from 'react-native-mmkv'
+import { openStore } from '@/lib/storage/openStore'
 
-const store = new MMKV({ id: 'ledge-notification-settings' })
+const store = openStore('ledge-notification-settings')
 const BUDGET_ALERTS_KEY = 'budgetAlertsEnabled'
 
 /**

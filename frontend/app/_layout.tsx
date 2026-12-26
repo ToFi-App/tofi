@@ -24,6 +24,7 @@ import { usePurgeSessionOnFreshInstall } from '@/hooks/usePurgeSessionOnFreshIns
 import { useResetCacheOnUserChange } from '@/hooks/useResetCacheOnUserChange'
 import { useFeatureFlagIdentity } from '@/hooks/useFeatureFlagIdentity'
 import { api, createApiClient } from '@/lib/api/client'
+import { demo } from '@/lib/demo'
 // Side-effect import: defineTask must run at module scope so the task exists when iOS
 // launches the app headless for a background wake — not just when the UI mounts.
 import { registerBudgetAlertTask } from '@/lib/background/budgetAlertTask'
@@ -89,7 +90,7 @@ export default function RootLayout() {
   const isReady = fontsLoaded && !isPurgingSession && isCacheRestored
 
   useEffect(() => {
-    void registerBudgetAlertTask()
+    if (!demo) void registerBudgetAlertTask()
   }, [])
 
   useEffect(() => {

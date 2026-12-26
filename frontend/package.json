@@ -73,7 +73,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "postinstall": "patch-package",
-    "dev:device": "node scripts/dev-device.mjs"
+    "dev:device": "node scripts/dev-device.mjs",
+    "demo": "node scripts/demo.mjs",
+    "screenshots": "node scripts/screenshots.mjs",
+    "check:demo-leak": "node scripts/check-demo-leak.mjs"
   },
   "private": true
 }

@@ -45,6 +45,8 @@ jobs:
         run: npm ci --prefix ../backend
       - run: npx tsc --noEmit
       - run: npm test
+      - name: Check no demo code would ship
+        run: npm run check:demo-leak
 
   build:
     if: ${{ inputs.action == 'build' }}
