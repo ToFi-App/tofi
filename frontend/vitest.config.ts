@@ -24,6 +24,8 @@ export default defineConfig({
       '@': fileURLToPath(new URL('.', import.meta.url)),
     },
   },
+  // Metro's global, which lib/demo reads as it loads: tests run the app as a release would.
+  define: { __DEV__: 'false' },
   test: {
     environment: 'node',
     globals: false,

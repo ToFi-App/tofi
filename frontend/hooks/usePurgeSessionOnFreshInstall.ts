@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { demo } from '@/lib/demo'
 import { hasInstallMarker, setInstallMarker } from '@/lib/storage/install'
 import { supabaseAuth } from '@/lib/supabase/auth'
 
@@ -17,7 +18,8 @@ import { supabaseAuth } from '@/lib/supabase/auth'
 export function usePurgeSessionOnFreshInstall(): boolean {
   // Read synchronously during the first render, before the marker is written — an effect
   // would run after the redirect in `app/index.tsx` had already been decided.
-  const [isFreshInstall] = useState(() => !hasInstallMarker())
+  // Demo mode empties the marker's store at every launch, and has no old session to end.
+  const [isFreshInstall] = useState(() => !demo && !hasInstallMarker())
   const [isPurging, setIsPurging] = useState(isFreshInstall)
 
   useEffect(() => {

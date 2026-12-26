@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { Redirect, usePathname } from 'expo-router'
 import { NativeTabs } from 'expo-router/unstable-native-tabs'
 import { isLiquidGlassAvailable } from 'expo-glass-effect'
+import { demo } from '@/lib/demo'
 import { useSession } from '@/lib/supabase/auth'
 import { useBudgetAlerts } from '@/hooks/useBudgetAlerts'
 import { usePushTokenRegistration } from '@/hooks/usePushTokenRegistration'
@@ -18,6 +19,10 @@ import { requestHomeTop } from '@/hooks/useHomeTabReselect'
 import { setNetWorthScope } from '@/hooks/useNetWorthScope'
 import { haptics } from '@/lib/ui/haptics'
 import { WhatsNewSheet } from '@/components/whatsNew/WhatsNewSheet'
+
+// Opens the screen `npm run screenshots` asked for. Behind __DEV__ like lib/demo, and for the same reason.
+const DemoScene =
+  __DEV__ && demo ? (require('@/components/demo/DemoScene') as typeof import('@/components/demo/DemoScene')).DemoScene : null
 
 // Rendered (not called) inside the authed layout so its data hooks never run logged-out.
 function BudgetAlertWatcher() {
@@ -54,6 +59,7 @@ function AuthedShell({ children }: { children: React.ReactNode }) {
     <TransactionEditorProvider feed={feed}>
       {children}
       <AppGroupSheet />
+      {DemoScene ? <DemoScene /> : null}
     </TransactionEditorProvider>
   )
 }
@@ -107,8 +113,8 @@ export default function TabsLayout() {
   return (
     <AccountMarksProvider>
     <TransactionFeedProvider>
-      <BudgetAlertWatcher />
-      <PushTokenWatcher userId={session.user.id} />
+      {demo ? null : <BudgetAlertWatcher />}
+      {demo ? null : <PushTokenWatcher userId={session.user.id} />}
       <WhatsNewSheet />
       <AuthedShell>
       {/* On iOS 26 and later, NativeTabs: the system UITabBarController, built against the iOS 26

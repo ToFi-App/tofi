@@ -1,4 +1,5 @@
 import { AppState } from 'react-native'
+import { demo } from '@/lib/demo'
 import { createFinanceKitDriver } from './financeKitDriver'
 import { financeKitModule } from './financeKitModule'
 
@@ -6,7 +7,7 @@ import { financeKitModule } from './financeKitModule'
  * The one FinanceKit driver instance. Separate from financeKitDriver.ts so the driver's own tests
  * never import expo-finance-kit or react-native.
  */
-export const financeKitDriver = createFinanceKitDriver(financeKitModule)
+export const financeKitDriver = createFinanceKitDriver(demo?.financeKitModule ?? financeKitModule)
 
 /**
  * Re-read whenever the app comes back to the foreground, the same discipline

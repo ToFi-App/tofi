@@ -1,4 +1,4 @@
-import { MMKV } from 'react-native-mmkv'
+import { openStore } from '@/lib/storage/openStore'
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'
 
 /**
@@ -7,7 +7,7 @@ import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persist
  * of blocking first paint on the network. Its own MMKV instance, separate from the
  * transaction cache: the two are cleared on different triggers and must not share keys.
  */
-const storage = new MMKV({ id: 'ledge-query-cache' })
+const storage = openStore('ledge-query-cache')
 
 export const queryPersister = createSyncStoragePersister({
   storage: {

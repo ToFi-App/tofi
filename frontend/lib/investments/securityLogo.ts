@@ -1,3 +1,4 @@
+import { demo } from '@/lib/demo'
 import type { Holding } from '@/types/domain'
 
 const CDN = 'https://img.logo.dev'
@@ -19,7 +20,7 @@ type Security = Pick<Holding, 'ticker' | 'type' | 'optionContract'>
  */
 export function securityLogoUrl(
   security: Security,
-  key: string | undefined = process.env.EXPO_PUBLIC_LOGO_DEV_KEY,
+  key: string | undefined = demo ? undefined : process.env.EXPO_PUBLIC_LOGO_DEV_KEY,
 ): string | null {
   const token = key?.trim()
   if (!token) return null

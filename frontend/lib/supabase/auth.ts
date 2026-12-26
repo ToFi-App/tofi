@@ -4,6 +4,7 @@ import { createClient, type Session } from '@supabase/supabase-js'
 import * as SecureStore from 'expo-secure-store'
 import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
+import { demo } from '@/lib/demo'
 import { forgetPushToken, unregisterPushToken } from '@/lib/notifications/pushToken'
 
 // Auth only: sign in, session, refresh — no data queries (see architecture.md).
@@ -48,7 +49,7 @@ const SecureStoreAdapter = {
   },
 }
 
-export const supabaseAuth = createClient(
+export const supabaseAuth = demo?.supabase ?? createClient(
   process.env.EXPO_PUBLIC_SUPABASE_URL!,
   process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!,
   {
@@ -74,6 +75,7 @@ GoogleSignin.configure({
 // The SDK reports a dismissal as a `cancelled` response rather than a rejection, but a
 // stale cached credential still rejects with SIGN_IN_CANCELLED, so both are handled.
 export async function signInWithGoogle() {
+  if (demo) return demo.signIn()
   let idToken: string
   try {
     const response = await GoogleSignin.signIn()
@@ -99,6 +101,7 @@ export async function signInWithGoogle() {
 // sheet is not a failure. Apple only shares full name/email on the FIRST authorization, so
 // nothing here depends on them; Supabase reads what the token carries.
 export async function signInWithApple() {
+  if (demo) return demo.signIn()
   let identityToken: string
   try {
     const credential = await AppleAuthentication.signInAsync({
@@ -137,7 +140,7 @@ export async function signInWithApple() {
 // exists; otherwise the next person to use this phone could get pushes meant for this account.
 export async function signOut() {
   await unregisterPushToken()
-  await GoogleSignin.signOut()
+  if (!demo) await GoogleSignin.signOut()
   const { error } = await supabaseAuth.auth.signOut()
   if (error) throw error
 }
@@ -156,7 +159,7 @@ export async function signOut() {
 export async function clearLocalSession() {
   // The account's push tokens were deleted with it; only the local record is left to clear.
   forgetPushToken()
-  await GoogleSignin.signOut()
+  if (!demo) await GoogleSignin.signOut()
   await supabaseAuth.auth.signOut({ scope: 'local' })
 }
 
@@ -169,6 +172,7 @@ export async function clearLocalSession() {
  * signing out and drop the lock just before the session returns.
  */
 export async function hasStoredSession(): Promise<boolean> {
+  if (demo) return (await supabaseAuth.auth.getSession()).data.session !== null
   // Element access: the client keeps its storage key protected, and we need the exact key it
   // writes under rather than a copy of supabase's naming rule.
   const key = supabaseAuth.auth['storageKey']

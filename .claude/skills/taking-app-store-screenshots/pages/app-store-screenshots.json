@@ -1,0 +1,603 @@
+{
+  "schemaVersion": 3,
+  "appName": "ToFi",
+  "themeId": "tofi",
+  "fontId": "template-default",
+  "connectedCanvas": true,
+  "locales": [
+    "en"
+  ],
+  "locale": "en",
+  "device": "iphone",
+  "orientation": "portrait",
+  "appIcon": "/app-icon.png",
+  "scene": {
+    "backdrop": "aurora",
+    "span": true,
+    "decoration": "none",
+    "shadow": 45,
+    "glow": 0,
+    "tilt": 0,
+    "headlineWeight": 800,
+    "headlineScale": 1.45,
+    "headlineCase": "as-typed",
+    "captionAlign": "auto"
+  },
+  "savedLooks": [
+    {
+      "id": "tofi-aurora",
+      "name": "ToFi aurora",
+      "direction": "Soft mint light in ToFi's colours",
+      "themeId": "tofi",
+      "fontId": "template-default",
+      "scene": {
+        "backdrop": "aurora",
+        "span": true,
+        "decoration": "none",
+        "shadow": 45,
+        "glow": 0,
+        "tilt": 0,
+        "headlineWeight": 800,
+        "headlineScale": 1.45,
+        "headlineCase": "as-typed",
+        "captionAlign": "auto"
+      },
+      "layouts": [
+        "hero",
+        "device-top",
+        "device-bottom",
+        "device-top",
+        "hero",
+        "two-devices",
+        "no-device"
+      ],
+      "inverted": [
+        false,
+        false,
+        true,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "id": "swiss",
+      "name": "Swiss grid",
+      "direction": "Paper and ink, flush left",
+      "themeId": "swiss-grid-bold",
+      "fontId": "helvetica-neue",
+      "scene": {
+        "backdrop": "grid",
+        "span": false,
+        "decoration": "none",
+        "shadow": 20,
+        "glow": 0,
+        "tilt": 0,
+        "headlineWeight": 900,
+        "headlineScale": 1.45,
+        "headlineCase": "as-typed",
+        "captionAlign": "left"
+      },
+      "layouts": [
+        "hero",
+        "device-top",
+        "device-bottom",
+        "device-top",
+        "hero",
+        "two-devices",
+        "no-device"
+      ],
+      "inverted": [
+        false,
+        true,
+        false,
+        true,
+        false,
+        true,
+        false
+      ]
+    }
+  ],
+  "slidesByDevice": {
+    "iphone": [
+      {
+        "id": "home",
+        "layout": "hero",
+        "label": {
+          "en": "ToFi"
+        },
+        "headline": {
+          "en": "Your money,\nfinally clear."
+        },
+        "screenshot": "/screenshots/apple/iphone/{locale}/01-home.png",
+        "transforms": {
+          "caption": {
+            "x": 60,
+            "y": 210,
+            "width": 1200,
+            "height": 460
+          },
+          "device": {
+            "x": 110,
+            "y": 800,
+            "width": 1100,
+            "height": 2245
+          }
+        }
+      },
+      {
+        "id": "calendar",
+        "layout": "device-top",
+        "label": {
+          "en": "Calendar"
+        },
+        "headline": {
+          "en": "See each day\nby category."
+        },
+        "screenshot": "/screenshots/apple/iphone/{locale}/03-calendar.png",
+        "transforms": {
+          "caption": {
+            "x": 60,
+            "y": 2030,
+            "width": 1200,
+            "height": 460
+          },
+          "device": {
+            "x": 120,
+            "y": -230,
+            "width": 1080,
+            "height": 2204
+          },
+          "callout": {
+            "x": 640,
+            "y": 560,
+            "width": 640,
+            "height": 225
+          }
+        },
+        "callout": {
+          "focusX": 0.3775,
+          "focusY": 0.262,
+          "zoom": 1.75,
+          "shape": "rounded"
+        },
+        "backgroundColor": "#E6F1FB",
+        "imageElements": [
+          {
+            "id": "color-key",
+            "src": "/calendar/color-key.png",
+            "fit": "contain",
+            "transform": {
+              "x": 60,
+              "y": 2560,
+              "width": 1200,
+              "height": 226,
+              "zIndex": 9
+            }
+          }
+        ],
+        "textElements": [
+          {
+            "id": "key-food-drink",
+            "text": {
+              "en": "Food & Drink"
+            },
+            "transform": {
+              "x": 170,
+              "y": 2592,
+              "width": 400,
+              "height": 72,
+              "zIndex": 10
+            },
+            "fontSize": 42,
+            "fontWeight": 700,
+            "align": "left"
+          },
+          {
+            "id": "key-transport",
+            "text": {
+              "en": "Transport"
+            },
+            "transform": {
+              "x": 170,
+              "y": 2682,
+              "width": 400,
+              "height": 72,
+              "zIndex": 10
+            },
+            "fontSize": 42,
+            "fontWeight": 700,
+            "align": "left"
+          },
+          {
+            "id": "key-bills-utilities",
+            "text": {
+              "en": "Bills & Utilities"
+            },
+            "transform": {
+              "x": 554,
+              "y": 2592,
+              "width": 400,
+              "height": 72,
+              "zIndex": 10
+            },
+            "fontSize": 42,
+            "fontWeight": 700,
+            "align": "left"
+          },
+          {
+            "id": "key-entertainment",
+            "text": {
+              "en": "Entertainment"
+            },
+            "transform": {
+              "x": 554,
+              "y": 2682,
+              "width": 400,
+              "height": 72,
+              "zIndex": 10
+            },
+            "fontSize": 42,
+            "fontWeight": 700,
+            "align": "left"
+          },
+          {
+            "id": "key-shopping",
+            "text": {
+              "en": "Shopping"
+            },
+            "transform": {
+              "x": 974,
+              "y": 2592,
+              "width": 400,
+              "height": 72,
+              "zIndex": 10
+            },
+            "fontSize": 42,
+            "fontWeight": 700,
+            "align": "left"
+          },
+          {
+            "id": "key-income",
+            "text": {
+              "en": "Income"
+            },
+            "transform": {
+              "x": 974,
+              "y": 2682,
+              "width": 400,
+              "height": 72,
+              "zIndex": 10
+            },
+            "fontSize": 42,
+            "fontWeight": 700,
+            "align": "left"
+          }
+        ]
+      },
+      {
+        "id": "trip",
+        "layout": "device-bottom",
+        "label": {
+          "en": "Groups"
+        },
+        "headline": {
+          "en": "One trip.\nOne total."
+        },
+        "screenshot": "/screenshots/apple/iphone/{locale}/04-group.png",
+        "inverted": true,
+        "transforms": {
+          "caption": {
+            "x": 60,
+            "y": 190,
+            "width": 1200,
+            "height": 460
+          },
+          "device": {
+            "x": 155,
+            "y": 720,
+            "width": 1010,
+            "height": 2061
+          },
+          "callout": {
+            "x": 65,
+            "y": 1239,
+            "width": 1190,
+            "height": 150
+          }
+        },
+        "callout": {
+          "focusX": 0.5,
+          "focusY": 0.2713,
+          "zoom": 1.5,
+          "shape": "rounded"
+        }
+      },
+      {
+        "id": "payback",
+        "layout": "device-top",
+        "label": {
+          "en": "Reimbursements"
+        },
+        "headline": {
+          "en": "What dinner\nreally cost."
+        },
+        "screenshot": "/screenshots/apple/iphone/{locale}/08-payback.png",
+        "transforms": {
+          "caption": {
+            "x": 60,
+            "y": 2130,
+            "width": 1200,
+            "height": 460
+          },
+          "device": {
+            "x": 120,
+            "y": -230,
+            "width": 1080,
+            "height": 2204
+          },
+          "callout": {
+            "x": 350,
+            "y": 575,
+            "width": 620,
+            "height": 150
+          }
+        },
+        "callout": {
+          "focusX": 0.5,
+          "focusY": 0.394,
+          "zoom": 1.75,
+          "shape": "rounded"
+        },
+        "backgroundColor": "#E6F1FB"
+      },
+      {
+        "id": "budgets",
+        "layout": "hero",
+        "label": {
+          "en": "Budgets"
+        },
+        "headline": {
+          "en": "Know what's\nleft to spend."
+        },
+        "screenshot": "/screenshots/apple/iphone/{locale}/02-budgets.png",
+        "transforms": {
+          "caption": {
+            "x": 60,
+            "y": 210,
+            "width": 1200,
+            "height": 460
+          },
+          "device": {
+            "x": 110,
+            "y": 800,
+            "width": 1100,
+            "height": 2245
+          }
+        },
+        "backgroundColor": "#E3F5EC"
+      },
+      {
+        "id": "net-worth",
+        "layout": "two-devices",
+        "label": {
+          "en": "Net worth"
+        },
+        "headline": {
+          "en": "Your whole\nnet worth."
+        },
+        "screenshot": "/screenshots/apple/iphone/{locale}/05-net-worth.png",
+        "screenshotSecondary": "/screenshots/apple/iphone/{locale}/06-investments.png",
+        "transforms": {
+          "caption": {
+            "x": 60,
+            "y": 190,
+            "width": 1200,
+            "height": 460
+          },
+          "deviceSecondary": {
+            "x": 36,
+            "y": 820,
+            "width": 800,
+            "height": 1633
+          },
+          "device": {
+            "x": 400,
+            "y": 960,
+            "width": 890,
+            "height": 1816
+          }
+        },
+        "backgroundColor": "#E6F1FB"
+      },
+      {
+        "id": "more",
+        "layout": "no-device",
+        "label": {
+          "en": "And more"
+        },
+        "headline": {
+          "en": "It's all here."
+        },
+        "screenshot": "",
+        "transforms": {
+          "caption": {
+            "x": 60,
+            "y": 560,
+            "width": 1200,
+            "height": 360
+          }
+        },
+        "textElements": [
+          {
+            "id": "extra-1",
+            "text": {
+              "en": "Cash flow"
+            },
+            "transform": {
+              "x": 400,
+              "y": 1150,
+              "width": 800,
+              "height": 120,
+              "zIndex": 10
+            },
+            "fontSize": 80,
+            "fontWeight": 700,
+            "align": "left"
+          },
+          {
+            "id": "extra-2",
+            "text": {
+              "en": "Savings rate"
+            },
+            "transform": {
+              "x": 400,
+              "y": 1450,
+              "width": 800,
+              "height": 120,
+              "zIndex": 10
+            },
+            "fontSize": 80,
+            "fontWeight": 700,
+            "align": "left"
+          },
+          {
+            "id": "extra-3",
+            "text": {
+              "en": "Budget alerts"
+            },
+            "transform": {
+              "x": 400,
+              "y": 1750,
+              "width": 800,
+              "height": 120,
+              "zIndex": 10
+            },
+            "fontSize": 80,
+            "fontWeight": 700,
+            "align": "left"
+          },
+          {
+            "id": "extra-4",
+            "text": {
+              "en": "Custom categories"
+            },
+            "transform": {
+              "x": 400,
+              "y": 2050,
+              "width": 800,
+              "height": 120,
+              "zIndex": 10
+            },
+            "fontSize": 80,
+            "fontWeight": 700,
+            "align": "left"
+          },
+          {
+            "id": "extra-5",
+            "text": {
+              "en": "Face ID lock"
+            },
+            "transform": {
+              "x": 400,
+              "y": 2350,
+              "width": 800,
+              "height": 120,
+              "zIndex": 10
+            },
+            "fontSize": 80,
+            "fontWeight": 700,
+            "align": "left"
+          }
+        ],
+        "imageElements": [
+          {
+            "id": "icon",
+            "src": "/app-icon-rounded.png",
+            "fit": "contain",
+            "transform": {
+              "x": 530,
+              "y": 220,
+              "width": 260,
+              "height": 260
+            }
+          },
+          {
+            "id": "card",
+            "src": "/more/card.png",
+            "fit": "contain",
+            "transform": {
+              "x": 60,
+              "y": 1000,
+              "width": 1200,
+              "height": 1620,
+              "zIndex": 6
+            }
+          },
+          {
+            "id": "icon-cash-flow",
+            "src": "/more/cash-flow.png",
+            "fit": "contain",
+            "transform": {
+              "x": 185,
+              "y": 1122,
+              "width": 176,
+              "height": 176,
+              "zIndex": 8
+            }
+          },
+          {
+            "id": "icon-savings-rate",
+            "src": "/more/savings-rate.png",
+            "fit": "contain",
+            "transform": {
+              "x": 185,
+              "y": 1422,
+              "width": 176,
+              "height": 176,
+              "zIndex": 8
+            }
+          },
+          {
+            "id": "icon-budget-alerts",
+            "src": "/more/budget-alerts.png",
+            "fit": "contain",
+            "transform": {
+              "x": 185,
+              "y": 1722,
+              "width": 176,
+              "height": 176,
+              "zIndex": 8
+            }
+          },
+          {
+            "id": "icon-custom-categories",
+            "src": "/more/custom-categories.png",
+            "fit": "contain",
+            "transform": {
+              "x": 185,
+              "y": 2022,
+              "width": 176,
+              "height": 176,
+              "zIndex": 8
+            }
+          },
+          {
+            "id": "icon-face-id-lock",
+            "src": "/more/face-id-lock.png",
+            "fit": "contain",
+            "transform": {
+              "x": 185,
+              "y": 2322,
+              "width": 176,
+              "height": 176,
+              "zIndex": 8
+            }
+          }
+        ],
+        "backgroundColor": "#E3F5EC"
+      }
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 import Constants from 'expo-constants'
 import * as Notifications from 'expo-notifications'
-import { MMKV } from 'react-native-mmkv'
+import { openStore } from '@/lib/storage/openStore'
 import { createHeadlessApiClient } from '@/lib/api/client'
 import { reportError } from '@/lib/observability/log'
 import { readNotificationPermission } from '@/lib/notifications/permission'
@@ -16,7 +16,7 @@ import { readNotificationPermission } from '@/lib/notifications/permission'
  * What was last registered, and for whom, is kept locally so that coming back to the foreground
  * only reaches the backend when something changed.
  */
-const store = new MMKV({ id: 'ledge-push-token' })
+const store = openStore('ledge-push-token')
 const TOKEN_KEY = 'token'
 const USER_KEY = 'userId'
 
