@@ -30,6 +30,7 @@ import { registerBudgetAlertTask } from '@/lib/background/budgetAlertTask'
 import { colors } from '@/constants/theme'
 import { AppLockProvider } from '@/components/lock/AppLockProvider'
 import { AppLockCover } from '@/components/lock/AppLockCover'
+import { Snowfall } from '@/components/seasonal/Snowfall'
 // Side-effect import: it records whether this is the first launch before the fresh-install purge
 // writes the install marker, so What's New can skip new users.
 import '@/lib/whatsNew/seen'
@@ -124,6 +125,8 @@ export default function RootLayout() {
                     contentStyle: { backgroundColor: colors.background },
                   }}
                 />
+                {/* Over the screens but under the lock, so the lock still covers everything. */}
+                <Snowfall />
                 <AppLockCover />
               </View>
             </AppLockProvider>

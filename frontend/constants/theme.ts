@@ -106,6 +106,9 @@ export const heroGradient = {
   ink: readableInk(['#EEF8F3', '#F3FAF6', '#F7FCF9']),
 } as const
 
+/** The winter snowfall (Snowfall): an icy blue, since white flakes wouldn't show on the app's white pages. */
+export const snowfall = { flake: '#6DB3E0' } as const
+
 export const categoryColors = {
   foodAndDrink: '#F97316',
   transport: '#3B82F6',

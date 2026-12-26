@@ -23,7 +23,7 @@ import Animated, {
  */
 
 /** A spread of 0–1 values that looks scattered but is the same on every render. */
-function spread(i: number, step: number, offset = 0): number {
+export function spread(i: number, step: number, offset = 0): number {
   return ((i * step + offset) % 100) / 100
 }
 
