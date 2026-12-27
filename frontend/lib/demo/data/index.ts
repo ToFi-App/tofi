@@ -45,6 +45,7 @@ export function createSampleData() {
       itemId,
       institutionName: BANKS[itemId].name,
       institutionLogo: BANKS[itemId].logo,
+      connectedAt: null,
       name,
       official_name: null,
       mask,

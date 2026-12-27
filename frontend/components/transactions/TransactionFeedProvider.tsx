@@ -8,6 +8,7 @@ import { useCategories } from '@/hooks/useCategories'
 import { useTransfers } from '@/hooks/useTransfers'
 import { useTransferDismissals } from '@/hooks/useTransferDismissals'
 import { useInvestmentTransactions } from '@/hooks/useInvestmentTransactions'
+import { isInvestmentAccount } from '@/lib/accounts/accountType'
 import {
   getCachedTransactions,
   getPendingRemovedTransactionIds,
@@ -83,7 +84,12 @@ export function TransactionFeedProvider({ children }: { children: ReactNode }) {
   // cache prune, the Plaid MMKV cache — is Plaid-only and would silently misbehave on it.
   const itemIds = useMemo(() => plaidItemIdsFrom(accounts.data ?? []), [accounts.data])
 
-  const investmentTransactions = useInvestmentTransactions(itemIds)
+  // Items with an investment account only: a plain bank never has investment history to wait for.
+  const brokerageConnectedAt = useMemo(
+    () => new Map((accounts.data ?? []).filter(isInvestmentAccount).map((a) => [a.itemId, a.connectedAt])),
+    [accounts.data],
+  )
+  const investmentTransactions = useInvestmentTransactions(itemIds, brokerageConnectedAt)
 
   const accountIdToItemId = useMemo(() => {
     const map = new Map<string, string>()

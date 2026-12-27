@@ -16,6 +16,7 @@ import { holdingRangeChange } from '@/lib/investments/portfolio'
 import { formatAmount, formatMaskableAmount } from '@/lib/format/money'
 import { fillCalendarDays, holdingSymbol } from '@/lib/investments/accountHistory'
 import { buildSecurityHistory, tradeMarkers, tradeTable, type TradeRow as Trade } from '@/lib/investments/securityHistory'
+import { tradesNote, type TradesStatus } from '@/lib/investments/availability'
 import type { DailyClose, Holding, InvestmentActivity, Split } from '@/types/domain'
 
 const GRANULARITY: Granularity = 'day'
@@ -40,6 +41,10 @@ interface HoldingDetailProps {
   earliest: string
   today: string
   isMasked: boolean
+  /** Whether the trades behind the table came through. */
+  trades: TradesStatus
+  /** The position is read across more than one account. */
+  isSeveral: boolean
   /** The position's share of what's in view — its account's holdings, or every account's; null when unknown. */
   portfolioShare?: number | null
   /** Shown at the end of the price-change line: the ⓘ for how current the figures are. */
@@ -57,7 +62,7 @@ interface HoldingDetailProps {
  * Prices are public, so the price figures ignore the hide toggle; everything about the position
  * honours it.
  */
-export function HoldingDetail({ holding, inputs, earliest, today, isMasked, portfolioShare = null, info }: HoldingDetailProps) {
+export function HoldingDetail({ holding, inputs, earliest, today, isMasked, trades: tradesState, isSeveral, portfolioShare = null, info }: HoldingDetailProps) {
   const { width: windowW } = useWindowDimensions()
   const symbol = holdingSymbol(holding)
   const activity = useMemo(
@@ -135,6 +140,8 @@ export function HoldingDetail({ holding, inputs, earliest, today, isMasked, port
   const [showAllTrades, setShowAllTrades] = useState(false)
   const trades = showAllTrades ? allTrades : allTrades.slice(0, TRADE_LIMIT)
   const hiddenTrades = allTrades.length - trades.length
+  // Only what's true of every position: a gap found somewhere in the account may not be in this one.
+  const tradesGap = tradesState === 'incomplete' ? null : tradesNote(tradesState, isSeveral)
 
   return (
     <View>
@@ -246,6 +253,7 @@ export function HoldingDetail({ holding, inputs, earliest, today, isMasked, port
           </View>
         </View>
       ) : null}
+      {tradesGap ? <Text className="mt-4 font-sans text-xs leading-5 text-textPrimary">{tradesGap}</Text> : null}
     </View>
   )
 }

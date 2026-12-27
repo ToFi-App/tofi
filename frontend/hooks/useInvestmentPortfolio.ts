@@ -4,6 +4,7 @@ import { useLiveInvestments } from '@/hooks/useLiveInvestments'
 import { useInvestmentHistories, type InvestmentHistoryState } from '@/hooks/useInvestmentHistory'
 import { isInvestmentAccount } from '@/lib/accounts/netWorth'
 import { reconcileAccount } from '@/lib/investments/reconcileHoldings'
+import type { HoldingsStatus } from '@/lib/investments/availability'
 import type { Account, Holding } from '@/types/domain'
 
 /**
@@ -19,6 +20,8 @@ export function useInvestmentPortfolio(): {
   /** Each account's holdings at live prices, with trades the brokerage hasn't caught up with applied. */
   holdingsByAccount: Map<string, Holding[]>
   failedHoldings: Set<string>
+  /** Why an account has no holdings to show, for the ones that don't. */
+  holdingsStatuses: Map<string, HoldingsStatus>
   histories: Map<string, InvestmentHistoryState>
 } {
   const accounts = useAccounts()
@@ -29,6 +32,7 @@ export function useInvestmentPortfolio(): {
       investmentAccounts.map((a) => ({
         itemId: a.itemId,
         accountId: a.account_id,
+        connectedAt: a.connectedAt,
         anchorValue: a.balances?.current ?? 0,
         holdings: live.holdingsByAccount.get(a.account_id),
         holdingsFailed: live.failedHoldings.has(a.account_id),
@@ -79,6 +83,7 @@ export function useInvestmentPortfolio(): {
     investmentAccounts: correctedInvestmentAccounts,
     holdingsByAccount,
     failedHoldings: live.failedHoldings,
+    holdingsStatuses: live.holdingsStatuses,
     histories,
   }
 }

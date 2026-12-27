@@ -203,6 +203,23 @@ export function clearInvestmentBackfilledThrough(itemId: string): void {
 }
 
 /**
+ * Whether the marker above was set by the rule that tells a whole history from a partial one. An
+ * older marker may stand for a first answer that held only the last month, so with the
+ * subscription-model flag on it isn't trusted until the full window has been asked for once more.
+ */
+function investmentHistoryConfirmedKey(itemId: string): string {
+  return `${INVESTMENT_KEY_PREFIX}-confirmed:${itemId}`
+}
+
+export function isInvestmentHistoryConfirmed(itemId: string): boolean {
+  return storage.getString(investmentHistoryConfirmedKey(itemId)) === '1'
+}
+
+export function confirmInvestmentHistory(itemId: string): void {
+  storage.set(investmentHistoryConfirmedKey(itemId), '1')
+}
+
+/**
  * Consecutive failed investment-transaction fetches for this item since its last success.
  * Feeds `selectFetchWindow` (lib/investments/window.ts), which stops demanding a full 24-month
  * window from an item that never backfills (e.g. no investments product) once this crosses
