@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   date,
+  index,
   integer,
   numeric,
   pgSchema,
@@ -48,6 +49,10 @@ export const plaidCredentials = pgTable('plaid_credentials', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
+// Indexes below come in two sorts. Most start with user_id, because RLS adds `user_id = auth.uid()` to
+// every query, followed by the column that list is searched or sorted by. The rest cover foreign keys:
+// deleting a category, subcategory, group or manual transaction makes Postgres look for rows still
+// pointing at it, and without an index that look is a scan of every user's rows.
 export const plaidItems = pgTable('plaid_items', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id').notNull().references(() => authUsers.id),
@@ -65,9 +70,14 @@ export const plaidItems = pgTable('plaid_items', {
   // one-way door — hence a reversible default with permanent deletion as a separate action.
   disabledAt: timestamp('disabled_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-})
+}, (table) => ({
+  userItemIdx: index('plaid_items_user_item_idx').on(table.userId, table.itemId),
+}))
 
 
+// Deleting a category leaves its transactions in place without it (set null, on manual transactions
+// and overrides, whose note survives) and takes with it whatever means nothing on its own: its
+// subcategories, mappings and budgets (cascade). Same for a subcategory, which nothing depends on.
 export const categories = pgTable('categories', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id').notNull().references(() => authUsers.id),
@@ -80,61 +90,77 @@ export const categories = pgTable('categories', {
   // no way to get it. Colour and icon stay editable; only the name is pinned.
   isDefault: boolean('is_default').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-})
+}, (table) => ({
+  userNameIdx: index('categories_user_name_idx').on(table.userId, table.name),
+}))
 
 export const subcategories = pgTable('subcategories', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id').notNull().references(() => authUsers.id),
-  categoryId: uuid('category_id').notNull().references(() => categories.id),
+  categoryId: uuid('category_id').notNull().references(() => categories.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-})
+}, (table) => ({
+  userNameIdx: index('subcategories_user_name_idx').on(table.userId, table.name),
+  categoryIdx: index('subcategories_category_idx').on(table.categoryId),
+}))
 
 export const plaidCategoryMappings = pgTable('plaid_category_mappings', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id').notNull().references(() => authUsers.id),
   plaidPfcPrimary: text('plaid_pfc_primary').notNull(),
   plaidPfcDetailed: text('plaid_pfc_detailed'),
-  categoryId: uuid('category_id').notNull().references(() => categories.id),
+  categoryId: uuid('category_id').notNull().references(() => categories.id, { onDelete: 'cascade' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
   uniquePfc: unique().on(table.userId, table.plaidPfcPrimary, table.plaidPfcDetailed),
+  categoryIdx: index('plaid_category_mappings_category_idx').on(table.categoryId),
 }))
 
 export const vendorMappings = pgTable('vendor_mappings', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id').notNull().references(() => authUsers.id),
   vendorName: text('vendor_name').notNull(),
-  categoryId: uuid('category_id').notNull().references(() => categories.id),
-  subcategoryId: uuid('subcategory_id').references(() => subcategories.id),
+  categoryId: uuid('category_id').notNull().references(() => categories.id, { onDelete: 'cascade' }),
+  subcategoryId: uuid('subcategory_id').references(() => subcategories.id, { onDelete: 'set null' }),
   source: text('source').notNull(), // 'plaid_auto' | 'user_defined'
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-})
+}, (table) => ({
+  userVendorIdx: index('vendor_mappings_user_vendor_idx').on(table.userId, table.vendorName),
+  categoryIdx: index('vendor_mappings_category_idx').on(table.categoryId),
+  subcategoryIdx: index('vendor_mappings_subcategory_idx').on(table.subcategoryId),
+}))
 
 export const manualTransactions = pgTable('manual_transactions', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id').notNull().references(() => authUsers.id),
   amount: numeric('amount', { precision: 12, scale: 2 }).notNull(),
   type: text('type').notNull(), // 'expense' | 'income'
-  categoryId: uuid('category_id').references(() => categories.id),
-  subcategoryId: uuid('subcategory_id').references(() => subcategories.id),
+  categoryId: uuid('category_id').references(() => categories.id, { onDelete: 'set null' }),
+  subcategoryId: uuid('subcategory_id').references(() => subcategories.id, { onDelete: 'set null' }),
   date: date('date').notNull(),
   note: text('note'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-})
+}, (table) => ({
+  userDateIdx: index('manual_transactions_user_date_idx').on(table.userId, table.date),
+  categoryIdx: index('manual_transactions_category_idx').on(table.categoryId),
+  subcategoryIdx: index('manual_transactions_subcategory_idx').on(table.subcategoryId),
+}))
 
 export const transactionOverrides = pgTable('transaction_overrides', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id').notNull().references(() => authUsers.id),
   plaidTransactionId: text('plaid_transaction_id').notNull(),
-  categoryId: uuid('category_id').references(() => categories.id),
-  subcategoryId: uuid('subcategory_id').references(() => subcategories.id),
+  categoryId: uuid('category_id').references(() => categories.id, { onDelete: 'set null' }),
+  subcategoryId: uuid('subcategory_id').references(() => subcategories.id, { onDelete: 'set null' }),
   /** User-written description shown in place of Plaid's merchant name; null = no override. */
   note: text('note'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
   uniqueTransactionOverride: unique().on(table.userId, table.plaidTransactionId),
+  categoryIdx: index('transaction_overrides_category_idx').on(table.categoryId),
+  subcategoryIdx: index('transaction_overrides_subcategory_idx').on(table.subcategoryId),
 }))
 
 // Budgets are monthly and EFFECTIVE-DATED: one row per (category, month-it-took-effect), and a
@@ -146,7 +172,7 @@ export const transactionOverrides = pgTable('transaction_overrides', {
 export const budgets = pgTable('budgets', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id').notNull().references(() => authUsers.id),
-  categoryId: uuid('category_id').notNull().references(() => categories.id),
+  categoryId: uuid('category_id').notNull().references(() => categories.id, { onDelete: 'cascade' }),
   amount: numeric('amount', { precision: 12, scale: 2 }),
   period: text('period').notNull().default('monthly'),
   effectiveMonth: date('effective_month').notNull().default(sql`date_trunc('month', now())::date`),
@@ -155,6 +181,7 @@ export const budgets = pgTable('budgets', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
   uniqueCategoryMonth: unique().on(table.userId, table.categoryId, table.effectiveMonth),
+  categoryIdx: index('budgets_category_idx').on(table.categoryId),
 }))
 
 // A transfer between the user's own accounts (or a credit card payment) shows up twice in the
@@ -215,6 +242,15 @@ export const transfers = pgTable('transfers', {
   incomeManualUnique: uniqueIndex('transfers_income_manual_unique')
     .on(table.userId, table.incomeManualTransactionId)
     .where(sql`${table.incomeManualTransactionId} IS NOT NULL AND ${table.kind} != 'reimbursement'`),
+  // The uniques above are partial, so none of them can serve "every transfer this user has" or the
+  // cascade from manual_transactions.
+  userIdx: index('transfers_user_idx').on(table.userId),
+  expenseManualIdx: index('transfers_expense_manual_idx')
+    .on(table.expenseManualTransactionId)
+    .where(sql`${table.expenseManualTransactionId} IS NOT NULL`),
+  incomeManualIdx: index('transfers_income_manual_idx')
+    .on(table.incomeManualTransactionId)
+    .where(sql`${table.incomeManualTransactionId} IS NOT NULL`),
 }))
 
 // Remembers that the user unmarked a transfer on this expense leg, so auto-detection never
@@ -269,7 +305,9 @@ export const transactionGroups = pgTable('transaction_groups', {
   resolvedAt: timestamp('resolved_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-})
+}, (table) => ({
+  userCreatedIdx: index('transaction_groups_user_created_idx').on(table.userId, table.createdAt),
+}))
 
 // One row per transaction in a group. A transaction belongs to at most one group, enforced by the
 // partial uniques below (one per id column, mirroring transfers'). Expense vs income is never
@@ -294,6 +332,12 @@ export const transactionGroupMembers = pgTable('transaction_group_members', {
   manualUnique: uniqueIndex('transaction_group_members_manual_unique')
     .on(table.userId, table.manualTransactionId)
     .where(sql`${table.manualTransactionId} IS NOT NULL`),
+  // The uniques above are partial, so they can't serve a user's whole member list or the cascades.
+  userIdx: index('transaction_group_members_user_idx').on(table.userId),
+  groupIdx: index('transaction_group_members_group_idx').on(table.groupId),
+  manualIdx: index('transaction_group_members_manual_idx')
+    .on(table.manualTransactionId)
+    .where(sql`${table.manualTransactionId} IS NOT NULL`),
 }))
 
 // One row per installed app that has notification permission: the Expo push token the backend
@@ -308,4 +352,5 @@ export const pushTokens = pgTable('push_tokens', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
   tokenUnique: uniqueIndex('push_tokens_token_unique').on(table.token),
+  userIdx: index('push_tokens_user_idx').on(table.userId),
 }))

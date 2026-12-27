@@ -127,6 +127,27 @@
       "when": 1798331083962,
       "tag": "0017_repair_dev_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798340241016,
+      "tag": "0018_add_query_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798340241816,
+      "tag": "0019_batch_write_functions",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798341112566,
+      "tag": "0020_category_delete_rules",
+      "breakpoints": true
     }
   ]
 }
