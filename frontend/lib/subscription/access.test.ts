@@ -62,14 +62,21 @@ it('writes dates without the year', () => {
 })
 
 describe('planNextStep', () => {
-  it('says what a trial turns into, or that it just stops', () => {
-    expect(planNextStep(plan)).toBe('Your trial runs until January 10, then your paid plan starts.')
-    expect(planNextStep({ ...plan, willRenew: false })).toBe('Your trial runs until January 10 and then stops. You won’t be charged.')
+  it('counts the days to what a trial turns into, or to its end', () => {
+    expect(planNextStep(plan)).toBe('Paid plan starts in 15 days')
+    expect(planNextStep({ ...plan, willRenew: false })).toBe('Ending in 15 days')
+  })
+  it('counts calendar days, down to today', () => {
+    const endingAt = (date: Date) => planNextStep({ ...plan, willRenew: false, expiresAt: date.toISOString() })
+    vi.setSystemTime(new Date(2026, 11, 26, 22))
+    expect(endingAt(new Date(2026, 11, 27, 1))).toBe('Ending in 1 day')
+    expect(endingAt(new Date(2026, 11, 28, 23))).toBe('Ending in 2 days')
+    expect(endingAt(new Date(2026, 11, 26, 23))).toBe('Ending today')
   })
   it('says when a paid plan renews, or how long a cancelled one lasts', () => {
     const paid = { ...plan, period: 'paid' as const }
-    expect(planNextStep(paid)).toBe('Your plan renews on January 10.')
-    expect(planNextStep({ ...paid, willRenew: false })).toBe('Your plan is cancelled and runs until January 10.')
+    expect(planNextStep(paid)).toBe('Renews on January 10')
+    expect(planNextStep({ ...paid, willRenew: false })).toBe('Ending in 15 days')
   })
 })
 

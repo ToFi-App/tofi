@@ -54,7 +54,7 @@ itself, its setup and its launch steps are in [subscriptions.md](subscriptions.m
 | --- | --- |
 | Backend | Starting a connection on ToFi's Plaid key, and requiring `own-plaid-keys` to add your own keys. |
 | App | Asking again while a new brokerage loads, the messages about missing holdings and trades, leaving an account without holdings out of the chart, reloading investments on pull to refresh, and asking once more for two years of deposits. |
-| App | The plan: the trial step in onboarding, the Plan page, connecting banks and investments separately with their limits, the unlink warning, and Net Worth without a bank. |
+| App | The plan: the trial step in onboarding, the plan card in Settings and the paywall, connecting banks and investments separately with their limits, the unlink warning, and Net Worth without a bank. |
 | App | The tour before sign-in and in Settings. Signed-out people have no email to match, so the first only shows once the flag is on for everyone. |
 
 Connections already on ToFi's key are read, repaired and removed whatever the flag says, so turning

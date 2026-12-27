@@ -21,7 +21,6 @@ export default function SettingsLayout() {
       }}
     >
       <Stack.Screen name="index" options={{ title: 'Settings' }} />
-      <Stack.Screen name="plan" options={{ title: 'Plan' }} />
       <Stack.Screen name="tour" options={{ title: 'What ToFi Does' }} />
       <Stack.Screen name="plaid-account" options={{ title: 'Plaid Developer Account' }} />
       <Stack.Screen name="categories" options={{ title: 'Categories' }} />

@@ -15,7 +15,6 @@ export function ConnectInvestmentsButton() {
       {flow.error ? <ErrorBanner message={flow.error} onDismiss={() => flow.setError(null)} /> : null}
       <Button
         label={locked ?? 'Connect Investments'}
-        variant="secondary"
         onPress={() => flow.connectKind('brokerage')}
         disabled={locked !== null}
         loading={flow.isConnecting}

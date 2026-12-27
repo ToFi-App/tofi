@@ -1,18 +1,31 @@
-import { SettingsBody, SettingsCard, SettingsTitle } from '@/components/settings/SettingsBlocks'
+import { PlanBenefits, PlanCardFrame, PlanCardHead, PlanCardIconButton } from '@/components/subscription/PlanCardFrame'
 import { Button } from '@/components/ui/Button'
-import { planDate, type Plan } from '@/lib/subscription/access'
+import { accountsBackBy, planDate, type Plan } from '@/lib/subscription/access'
+
+interface PlanEndedCardProps {
+  plan: Plan
+  onSubscribe: () => void
+  /** Adds an X, for a page the card is only visiting. */
+  onDismiss?: () => void
+  /** What a plan gives, where there's room for it. */
+  showBenefits?: boolean
+}
 
 /** Why connected accounts are missing, and how long there is to get them back as they were. */
-export function PlanEndedCard({ plan, onSubscribe }: { plan: Plan; onSubscribe?: () => void }) {
+export function PlanEndedCard({ plan, onSubscribe, onDismiss, showBenefits = false }: PlanEndedCardProps) {
+  const isTrial = plan.period === 'trial'
+
   return (
-    <SettingsCard>
-      <SettingsTitle>Your {plan.period === 'trial' ? 'trial' : 'plan'} ended on {planDate(plan.expiresAt)}</SettingsTitle>
-      <SettingsBody>
-        {plan.connectionsRemovedAt
-          ? `Subscribe by ${planDate(plan.connectionsRemovedAt)} to get your connected accounts back. After that they’re disconnected and you’d link them again.`
-          : 'Subscribe to connect your accounts again.'}
-      </SettingsBody>
-      {onSubscribe ? <Button label="Subscribe" onPress={onSubscribe} /> : null}
-    </SettingsCard>
+    <PlanCardFrame>
+      <PlanCardHead
+        badge={isTrial ? 'trial' : 'paid'}
+        title={`Your ${isTrial ? 'trial' : 'plan'} ended`}
+        // While the accounts can still be had back, the deadline matters more than when it ended.
+        detail={plan.connectionsRemovedAt ? accountsBackBy(plan.connectionsRemovedAt) : planDate(plan.expiresAt)}
+        accessory={onDismiss ? <PlanCardIconButton label="Dismiss" icon="close" onPress={onDismiss} /> : null}
+      />
+      {showBenefits ? <PlanBenefits /> : null}
+      <Button label="Subscribe" onPress={onSubscribe} />
+    </PlanCardFrame>
   )
 }

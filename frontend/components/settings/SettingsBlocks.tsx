@@ -61,13 +61,12 @@ export function SettingsBody({ children }: { children: ReactNode }) {
   return <Text className="font-sans text-sm leading-5 text-textPrimary">{children}</Text>
 }
 
-/** On or off as a small tinted pill, so state reads at a glance instead of as faint grey text. */
+/** A small neutral pill for a state. Only its dot takes colour: teal when on, grey when not. */
 export function StatusPill({ isOn, label }: { isOn: boolean; label?: string }) {
   return (
-    <View className="rounded-full px-2.5 py-0.5" style={{ backgroundColor: isOn ? colors.primaryMuted : colors.surfaceRaised }}>
-      <Text className="font-sansSemi text-xs" style={{ color: isOn ? colors.primary : colors.textPrimary }}>
-        {label ?? (isOn ? 'On' : 'Off')}
-      </Text>
+    <View className="flex-row items-center gap-1.5 rounded-full bg-controlFill px-2.5 py-1">
+      <View className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: isOn ? colors.primary : colors.textMuted }} />
+      <Text className="font-sansSemi text-xs text-textPrimary">{label ?? (isOn ? 'On' : 'Off')}</Text>
     </View>
   )
 }

@@ -26,7 +26,7 @@ export function AddAccountFlowSheet({ flow }: { flow: ReturnType<typeof useAddAc
           flow.closePicker()
           const outcome = await accounts.syncFinanceKit({ requestIfNeeded: true })
           // Denied is terminal for this session: iOS will not re-prompt, so the only remedy is
-          // Settings. Net Worth's item-error row carries that affordance once status is denied.
+          // iOS Settings.
           if (outcome.status === 'denied') void Linking.openSettings()
         },
       }}

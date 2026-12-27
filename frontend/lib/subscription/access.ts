@@ -32,15 +32,24 @@ export function lockedReason({ used, limit }: ConnectionUsage, plan: Pick<Plan, 
   return plan.willRenew ? `More available when your plan starts ${planDate(plan.expiresAt)}` : 'More available on a paid plan'
 }
 
-/** What happens to a running plan, and when. */
+/** What happens to a running plan, and when: "Ending in 3 days". */
 export function planNextStep({ period, expiresAt, willRenew }: Pick<Plan, 'period' | 'expiresAt' | 'willRenew'>): string {
-  const date = planDate(expiresAt)
-  if (period === 'trial') {
-    return willRenew
-      ? `Your trial runs until ${date}, then your paid plan starts.`
-      : `Your trial runs until ${date} and then stops. You won’t be charged.`
-  }
-  return willRenew ? `Your plan renews on ${date}.` : `Your plan is cancelled and runs until ${date}.`
+  // A renewal can be most of a year off, where a date says more than a count of days.
+  if (willRenew && period !== 'trial') return `Renews on ${planDate(expiresAt)}`
+  return `${willRenew ? 'Paid plan starts' : 'Ending'} ${daysAway(expiresAt)}`
+}
+
+/** "today" or "in 3 days", by the phone's own calendar rather than in blocks of 24 hours. */
+function daysAway(iso: string | Date): string {
+  const midnight = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+  // Rounded, since a day the clocks change on isn't 24 hours long.
+  const days = Math.round((midnight(new Date(iso)) - midnight(new Date())) / (24 * 60 * 60 * 1000))
+  return days <= 0 ? 'today' : `in ${days} day${days === 1 ? '' : 's'}`
+}
+
+/** How long there is to subscribe again before a past plan's connections are gone. */
+export function accountsBackBy(connectionsRemovedAt: string | Date): string {
+  return `Get your accounts back by ${planDate(connectionsRemovedAt)}`
 }
 
 /** Whether Apple goes on charging for this plan unless it's cancelled there. */

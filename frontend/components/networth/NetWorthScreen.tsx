@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { router } from 'expo-router'
-import { Linking, Pressable, ScrollView, Text, View } from 'react-native'
+import { Pressable, ScrollView, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { colors, pageBackdrop } from '@/constants/theme'
@@ -11,8 +11,8 @@ import { usePullToRefresh } from '@/hooks/usePullToRefresh'
 import { usePlaidCredentials } from '@/hooks/usePlaidCredentials'
 import { useAddAccountFlow } from '@/hooks/useAddAccountFlow'
 import { useSubscription } from '@/hooks/useSubscription'
-import { ConnectAccountsCard } from '@/components/subscription/ConnectAccountsCard'
-import { plaidItemIdsFrom } from '@/lib/financekit/mergeAccounts'
+import { usePlanEndedDismissed } from '@/hooks/usePlanEndedDismissed'
+import { PlanEndedCard } from '@/components/subscription/PlanEndedCard'
 import { AccountRow } from '@/components/accounts/AccountRow'
 import { NetWorthPanel } from '@/components/accounts/NetWorthPanel'
 import { AccountGroup } from '@/components/networth/AccountGroup'
@@ -27,7 +27,8 @@ import { setNetWorthScope } from '@/hooks/useNetWorthScope'
 import { LazyImageScope, useLazyScope } from '@/components/ui/LazyImage'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { LoadErrorBanner } from '@/components/ui/LoadErrorBanner'
-import { EmptyState } from '@/components/ui/EmptyState'
+import { EmptyPreview } from '@/components/emptyStates/EmptyPreview'
+import { BalanceOutline } from '@/components/emptyStates/outlines'
 import { computeNetWorthTotals, isInvestmentAccount, isLiabilityAccount } from '@/lib/accounts/netWorth'
 import { CASH_ON_HAND_KEY } from '@/lib/accounts/composition'
 import type { Account } from '@/types/domain'
@@ -58,7 +59,8 @@ export function NetWorthScreen() {
   const refreshControl = usePullToRefresh(refresh)
   const credentials = usePlaidCredentials()
   const addAccount = useAddAccountFlow()
-  const { access } = useSubscription()
+  const { access, overview } = useSubscription()
+  const planEnded = usePlanEndedDismissed(overview?.plan)
   const { error, setError, isConnecting } = addAccount
 
   // Investments are assets but not spendable cash — buys/sells/dividends inside them are
@@ -115,7 +117,7 @@ export function NetWorthScreen() {
   // itemErrors suppresses the empty state: with every item failing there are no accounts to
   // show, but "link your first account" would be a lie — the accounts exist and are broken.
   // Falling through renders the per-institution warnings that say so.
-  // Without own Plaid keys, a bank is optional: the page shows, with a card about connecting one.
+  // Without own Plaid keys, a bank is optional: the page shows, for cash and Apple accounts.
   if (
     access === 'own-keys' &&
     !accounts.isLoading &&
@@ -127,19 +129,20 @@ export function NetWorthScreen() {
       <SafeAreaView style={{ flex: 1, backgroundColor: pageBackdrop.stops[0] }} edges={['top']}>
         <PageBackdrop />
         <View className="px-5 pt-4">{error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}</View>
-        {!credentials.data ? (
-          <EmptyState
-            message="Connect your Plaid developer account to get started"
-            actionLabel="Connect Plaid"
-            onAction={() => router.push('/(tabs)/settings/plaid-account')}
-          />
-        ) : (
-          <EmptyState
-            message="Link your first account to get started"
-            actionLabel="Link Account"
-            onAction={addAccount.connectFirstAccount}
-          />
-        )}
+        <EmptyPreview
+          preview={<BalanceOutline listTitle="Your accounts" />}
+          title="See what you’re worth"
+          message={
+            credentials.data
+              ? 'Link your first account and ToFi adds up what you have and what you owe.'
+              : 'Connect your Plaid developer account first, then link your banks.'
+          }
+          action={
+            credentials.data
+              ? { label: 'Link Account', onPress: addAccount.connectFirstAccount, loading: addAccount.isConnecting }
+              : { label: 'Connect Plaid', onPress: () => router.push('/(tabs)/settings/plaid-account') }
+          }
+        />
       </SafeAreaView>
     )
   }
@@ -179,12 +182,15 @@ export function NetWorthScreen() {
         {error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
         <LoadErrorBanner />
 
-        {accounts.isLoading ? null : (
-          <ConnectAccountsCard
-            hasConnections={plaidItemIdsFrom(accounts.data ?? []).length > 0 || accounts.itemErrors.length > 0}
-            onConnect={addAccount.beginAddAccount}
+        {/* Why connected accounts are missing. With none connected yet nothing is said: the "+" above
+            is the way to add one. */}
+        {access === 'none' && overview?.plan && !planEnded.isDismissed ? (
+          <PlanEndedCard
+            plan={overview.plan}
+            onSubscribe={() => router.push('/plan')}
+            onDismiss={planEnded.dismiss}
           />
-        )}
+        ) : null}
 
         {/* A failed reorder has already been rolled back to the server's order in the cache,
             so this explains a move the user watched snap back rather than announcing a
@@ -205,31 +211,16 @@ export function NetWorthScreen() {
               <Text className="font-sans text-xs leading-4 text-textMuted">
                 Its balances and transactions are out of date.
               </Text>
-              {/* Branched on kind: "Reconnect" means Plaid Link update mode, which has no meaning
-                  for Apple accounts — FinanceKit access can only be restored in iOS Settings, and
-                  the app cannot request it again once denied. */}
-              {itemError.kind === 'financekit' ? (
-                <Pressable
-                  onPress={() => void Linking.openSettings()}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel="Open Settings to restore access to your Apple accounts"
-                  className="pt-1"
-                >
-                  <Text className="font-sansMed text-xs text-primary">Open Settings</Text>
-                </Pressable>
-              ) : (
-                <Pressable
-                  onPress={() => addAccount.repairConnection(itemError.itemId)}
-                  disabled={isConnecting}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Reconnect ${itemError.institutionName}`}
-                  className="pt-1"
-                >
-                  <Text className="font-sansMed text-xs text-primary">Reconnect</Text>
-                </Pressable>
-              )}
+              <Pressable
+                onPress={() => addAccount.repairConnection(itemError.itemId)}
+                disabled={isConnecting}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={`Reconnect ${itemError.institutionName}`}
+                className="pt-1"
+              >
+                <Text className="font-sansMed text-xs text-primary">Reconnect</Text>
+              </Pressable>
             </View>
           </View>
         ))}

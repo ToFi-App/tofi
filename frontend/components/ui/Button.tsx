@@ -13,9 +13,11 @@ interface ButtonProps {
 export function Button({ label, onPress, variant = 'primary', disabled, loading }: ButtonProps) {
   const isDisabled = disabled || loading
 
+  // Secondary is iOS's neutral fill: a grey outline vanished on the app's white cards, and a teal
+  // tint competed with the primary and danger buttons it sits beside.
   const containerClass = {
     primary: 'bg-primary',
-    secondary: 'bg-transparent border border-border',
+    secondary: 'bg-controlFill',
     ghost: 'bg-transparent',
     danger: 'bg-expense',
   }[variant]

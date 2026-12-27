@@ -4,12 +4,13 @@ import { Ionicons } from '@expo/vector-icons'
 import { colors } from '@/constants/theme'
 import { PRIVACY_POLICY_URL, TERMS_URL } from '@/constants/links'
 import { AuroraBackdrop } from '@/components/subscription/AuroraBackdrop'
+import { PlanBadge } from '@/components/subscription/PlanBadge'
 import { PlanChoice } from '@/components/subscription/PlanChoice'
 import { Button } from '@/components/ui/Button'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { usePlanPurchase } from '@/hooks/usePlanPurchase'
 import { readNotificationPermission } from '@/lib/notifications/permission'
-import { planDate } from '@/lib/subscription/access'
+import { accountsBackBy, planDate, type Plan } from '@/lib/subscription/access'
 import { perCycle, type PlanCycle } from '@/lib/subscription/purchases'
 import { trialReminderDate } from '@/lib/subscription/trialReminder'
 
@@ -87,8 +88,8 @@ interface PaywallProps {
   onActive?: () => void
   /** Offers a way on without a plan. */
   onNotNow?: () => void
-  /** Something to know before the offer, such as a plan that ended. */
-  notice?: ReactNode
+  /** The plan this would replace, named in the headline. */
+  endedPlan?: Plan | null
   /** Room to leave at the edges for the status bar, navigation bar and tab bar. */
   insets: { top: number; bottom: number }
   children?: ReactNode
@@ -98,7 +99,7 @@ interface PaywallProps {
  * How the trial works, the plans, and one button, filling the screen. Everything about price comes from
  * Apple. App Review needs each plan's price and length, and the Terms and Privacy links, to stay on it.
  */
-export function Paywall({ onActive, onNotNow, notice, insets, children }: PaywallProps) {
+export function Paywall({ onActive, onNotNow, endedPlan, insets, children }: PaywallProps) {
   const [cycle, setCycle] = useState<PlanCycle>('monthly')
   const { isAvailable, offers, loadFailed, retry, busy, error, dismissError, buy, restore } = usePlanPurchase(onActive)
   const canRemind = useCanRemind()
@@ -121,17 +122,28 @@ export function Paywall({ onActive, onNotNow, notice, insets, children }: Paywal
       <AuroraBackdrop />
       <View className="flex-1" style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
         <ScrollView contentContainerStyle={{ flexGrow: 1 }} contentContainerClassName="gap-7 px-5 pb-6 pt-4" alwaysBounceVertical={false}>
-          {notice}
-          <Text
-            accessibilityRole="header"
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            className="text-center font-display text-xl text-textPrimary"
-          >
-            {trialEnds ? 'How your free trial works' : 'Your money in one place'}
-          </Text>
-          {/* A notice already says why to subscribe. */}
-          {notice ? null : <Points points={points} isTimeline={trialEnds !== null} />}
+          <View className="items-center gap-4">
+            {/* Not over a trial's timeline, which fills the screen with its three steps already. */}
+            {trialEnds ? null : <PlanBadge kind={endedPlan?.period === 'trial' ? 'trial' : 'paid'} size={64} />}
+            <View className="gap-1 self-stretch">
+              <Text
+                accessibilityRole="header"
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                className="text-center font-display text-xl text-textPrimary"
+              >
+                {trialEnds
+                  ? 'How your free trial works'
+                  : endedPlan
+                    ? `Your ${endedPlan.period === 'trial' ? 'trial' : 'plan'} ended`
+                    : 'Your money in one place'}
+              </Text>
+              {endedPlan?.connectionsRemovedAt ? (
+                <Text className="text-center font-sansMed text-base text-textPrimary">{accountsBackBy(endedPlan.connectionsRemovedAt)}</Text>
+              ) : null}
+            </View>
+          </View>
+          <Points points={points} isTimeline={trialEnds !== null} />
           {children}
         </ScrollView>
 

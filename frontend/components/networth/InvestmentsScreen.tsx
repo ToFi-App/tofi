@@ -19,7 +19,8 @@ import { InvestmentHistoryChart } from '@/components/accounts/InvestmentHistoryC
 import { HoldingsHeatMap } from '@/components/accounts/HoldingsHeatMap'
 import { LazyImageScope, useLazyScope } from '@/components/ui/LazyImage'
 import { AccountsFilterDropdown } from '@/components/ui/AccountsFilterDropdown'
-import { EmptyState } from '@/components/ui/EmptyState'
+import { EmptyPreview } from '@/components/emptyStates/EmptyPreview'
+import { BalanceOutline } from '@/components/emptyStates/outlines'
 import { IconSwitch, type IconSwitchOption } from '@/components/ui/IconSwitch'
 import { NetWorthHeader } from '@/components/networth/NetWorthHeader'
 import { BalanceHeadline } from '@/components/networth/BalanceHeadline'
@@ -293,13 +294,12 @@ export function InvestmentsScreen() {
         <PageBackdrop />
         {/* The tabs stay reachable with nothing to show, or the view would strand you here. */}
         <View className="pt-3">{header}</View>
-        <EmptyState message="Link a brokerage or retirement account to see your investments here." />
-        {access !== 'own-keys' ? (
-          <View className="px-5 pb-6">
-            <ConnectInvestmentsButton />
-            <TabBarSpacer />
-          </View>
-        ) : null}
+        <EmptyPreview
+          preview={<BalanceOutline listTitle="Your holdings" />}
+          title="Track your investments"
+          message="Link a brokerage or retirement account to start."
+          action={access !== 'own-keys' ? <ConnectInvestmentsButton /> : null}
+        />
       </SafeAreaView>
     )
   }

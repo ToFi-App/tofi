@@ -314,6 +314,21 @@ Used when tapping a transaction to recategorize.
                   [ Save ]
 ```
 
+### Button
+
+One 52px component (`components/ui/Button.tsx`), `borderRadius.lg`, label in `sansSemi` base. Every variant but `ghost` is a filled shape; never a grey outline, which disappears on white cards and pages.
+
+```
+primary     primary fill, textInverse label        the main action; also the only action on an empty screen
+secondary   controlFill fill, textPrimary label      beside a primary, or an action that leaves for iOS Settings
+danger      expense fill, textInverse label        destructive
+ghost       no fill, primary label                 the quietest option under another button
+```
+
+### PlanCard (top of Settings)
+
+The subscription sits at the top of Settings as a card, not behind a row: the plan with a countdown under it ("Ending in 3 days"), connections as two figures (with a segment bar for a trial's limits), and a plain gear on the plan name's line that opens Apple's subscription screen. It wears the paywall's gradient a few shades deeper (`AuroraBackdrop tone="card"`), with the paywall's pieces on it: white icon well and unused bar segments. The badge is custom art (`PlanBadge`): a gift for the free trial, a cut gem for a paid plan. What unlinking costs is said in the unlink alert, not here. With no plan, or one that ended, the same card (`PlanCardFrame`) says so, shows what a plan gives as three icons, and leads to the paywall. Hidden for anyone on their own Plaid keys.
+
 ### SecretInput
 
 Used only on the Plaid Developer Account screen (see Screen Layouts below), but defined as a reusable primitive since any future credential field should use the same pattern.
@@ -686,7 +701,7 @@ key                              Plaid Developer Account settings entry
 - **Loading**: skeleton placeholders matching the exact shape of the real content (card grid skeletons, row skeletons) — not a spinner
 - **No transactions**: "No transactions this month" with a small receipt illustration, muted
 - **No budget set**: category card shows a dashed ring and "Set budget" label instead of a solid ring
-- **No accounts linked**: full-screen prompt to connect via Plaid Link with the teal CTA button — if no Plaid credentials exist yet, this prompt reads "Connect your Plaid developer account to get started" and routes to the BYOK screen instead
+- **A page with nothing on it yet** (`EmptyPreview`): the page's own layout in outline, never a lone line of grey text. Real labels, icons and category colours, with rounded bars (`Bone`) where figures and names will be, fading to the page colour above a white card with a left-aligned title, one sentence and one primary button. It doesn't shimmer, which would read as loading. Used by Home, Net Worth, Investments and Linked Institutions
 - **Error**: inline error banner at top of screen, rose background, dismiss button — not a modal
 
 ---

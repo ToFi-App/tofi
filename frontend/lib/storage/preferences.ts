@@ -22,3 +22,5 @@ export const APP_LOCK_ENABLED_KEY = 'appLockEnabled'
 export const APP_LOCK_LABEL_KEY = 'appLockLabel'
 /** How the Calendar shades its days: 'category' (a blend of the day's categories) or 'net' (red or green by the day's net). */
 export const CALENDAR_SHADE_KEY = 'calendarShade'
+/** When the plan ended whose notice on Net Worth was closed (usePlanEndedDismissed). */
+export const PLAN_ENDED_DISMISSED_KEY = 'planEndedDismissed'

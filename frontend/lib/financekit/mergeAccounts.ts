@@ -2,62 +2,34 @@ import type { AdaptedAccount } from './adaptAccount'
 import type { FinanceKitSyncResult } from './syncEngine'
 
 /**
- * The synthetic itemId every FinanceKit account carries. It exists so account ordering, institution
- * grouping, and the item-error channel need no special cases — but it is not a Plaid item, so it
+ * The synthetic itemId every FinanceKit account carries. It exists so account ordering and institution
+ * grouping need no special cases — but it is not a Plaid item, so it
  * must never reach a Plaid call site. Use plaidItemIdsFrom wherever itemIds feed Plaid.
  */
 export const FINANCEKIT_ITEM_ID = 'financekit'
 
-/**
- * An unreachable-institution notice. `kind` exists because the accounts screen offers a repair
- * action on these rows, and repair means Plaid Link update mode — meaningless for Apple Card, whose
- * only remedy is iOS Settings. Reusing the array is what gives FinanceKit free rendering and free
- * exclusion from the feed (TransactionFeedProvider already skips accounts whose itemId errored);
- * the discriminator is what stops that reuse from offering a broken button.
- */
-export interface MergedItemError {
-  itemId: string
-  institutionName: string
-  message: string
-  kind: 'plaid' | 'financekit'
-}
-
-interface BackendAccounts<A> {
+interface BackendAccounts<A, E> {
   accounts: A[]
-  itemErrors: { itemId: string; institutionName: string; message: string }[]
+  itemErrors: E[]
 }
 
-export interface MergedAccounts<A> {
+export interface MergedAccounts<A, E> {
   accounts: (A | AdaptedAccount)[]
-  itemErrors: MergedItemError[]
+  itemErrors: E[]
 }
 
 /**
  * Folds the FinanceKit sync result into what the backend returned.
  *
- * Only `denied` and `restricted` produce a notice. `unavailable` means the device cannot supply the
- * data at all and `notDetermined` means the user was never asked — neither is a fault to report, and
- * surfacing them would put a permanent warning on the accounts screen of every user who does not
- * have an Apple Card.
+ * Without access there are simply no Apple accounts to add, and that is never reported as an error:
+ * turning access off in iOS Settings is how someone removes them, so a warning would nag them about
+ * their own choice until they undid it. Settings → Apple Accounts shows the state and the way back.
  */
-export function mergeFinanceKitIntoAccounts<A>(
-  backend: BackendAccounts<A>,
+export function mergeFinanceKitIntoAccounts<A, E>(
+  backend: BackendAccounts<A, E>,
   financeKit: FinanceKitSyncResult | null,
-): MergedAccounts<A> {
-  const itemErrors: MergedItemError[] = backend.itemErrors.map((error) => ({ ...error, kind: 'plaid' }))
-
-  if (!financeKit) return { accounts: [...backend.accounts], itemErrors }
-
-  if (financeKit.status === 'denied' || financeKit.status === 'restricted') {
-    itemErrors.push({
-      itemId: FINANCEKIT_ITEM_ID,
-      institutionName: 'Apple',
-      message: 'ToFi no longer has access to your Apple accounts.',
-      kind: 'financekit',
-    })
-  }
-
-  return { accounts: [...backend.accounts, ...financeKit.accounts], itemErrors }
+): MergedAccounts<A, E> {
+  return { accounts: [...backend.accounts, ...(financeKit?.accounts ?? [])], itemErrors: backend.itemErrors }
 }
 
 /**

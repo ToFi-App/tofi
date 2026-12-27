@@ -43,7 +43,7 @@ export function useAddAccountFlow() {
     if (isPlanLoading) return false
     if (access === 'plan') return true
     if (access === 'none') {
-      router.push('/(tabs)/settings/plan')
+      router.push('/plan')
       return false
     }
     if (credentials.isLoading) return false
