@@ -78,6 +78,10 @@ function start() {
     // Filled in by hand here, with the sandbox secret, to try a trial or paid account.
     TOFI_PLAID_CLIENT_ID: previous.TOFI_PLAID_CLIENT_ID,
     TOFI_PLAID_SECRET: previous.TOFI_PLAID_SECRET,
+    REVENUECAT_SECRET_KEY: previous.REVENUECAT_SECRET_KEY,
+    REVENUECAT_WEBHOOK_SECRET: previous.REVENUECAT_WEBHOOK_SECRET,
+    CRON_SECRET: previous.CRON_SECRET,
+    REMOVE_ENDED_CONNECTIONS: previous.REMOVE_ENDED_CONNECTIONS,
     // The app's own project, so a flag turned on for you is on in both.
     POSTHOG_KEY: app.EXPO_PUBLIC_POSTHOG_KEY,
     POSTHOG_HOST: app.EXPO_PUBLIC_POSTHOG_HOST,

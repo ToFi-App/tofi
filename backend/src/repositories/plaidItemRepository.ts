@@ -1,4 +1,4 @@
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, count, eq, isNull } from 'drizzle-orm'
 import { db } from '../lib/db/client.js'
 import { plaidItems } from '../lib/db/schema.js'
 import { decrypt, encrypt } from '../lib/crypto/aes.js'
@@ -135,5 +135,15 @@ export const plaidItemRepository = {
   /** Connections ToFi is paying for right now. */
   async countOnTofiKey(userId: string): Promise<number> {
     return db.$count(plaidItems, and(eq(plaidItems.userId, userId), eq(plaidItems.usesTofiKey, true)))
+  },
+
+  async countOnTofiKeyByKind(userId: string): Promise<Record<ConnectionKind, number>> {
+    const rows = await db
+      .select({ kind: plaidItems.kind, count: count() })
+      .from(plaidItems)
+      .where(and(eq(plaidItems.userId, userId), eq(plaidItems.usesTofiKey, true)))
+      .groupBy(plaidItems.kind)
+    const of = (kind: ConnectionKind) => rows.find((row) => row.kind === kind)?.count ?? 0
+    return { bank: of('bank'), brokerage: of('brokerage') }
   },
 }
