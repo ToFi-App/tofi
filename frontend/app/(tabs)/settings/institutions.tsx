@@ -162,7 +162,7 @@ export default function InstitutionsScreen() {
   const linkErrorBanner = linkError ? <ErrorBanner message={linkError} onDismiss={() => setLinkError(null)} /> : null
 
   const planCard = overview?.plan && !overview.plan.active && access === 'none'
-    ? <PlanEndedCard plan={overview.plan} onSubscribe={() => router.push('/(tabs)/settings/plan')} />
+    ? <PlanEndedCard plan={overview.plan} onSubscribe={() => router.push('/plan')} />
     : null
 
   if (!institutions?.length) {

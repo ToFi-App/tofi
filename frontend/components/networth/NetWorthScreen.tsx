@@ -187,7 +187,7 @@ export function NetWorthScreen() {
         {access === 'none' && overview?.plan && !planEnded.isDismissed ? (
           <PlanEndedCard
             plan={overview.plan}
-            onSubscribe={() => router.push('/(tabs)/settings/plan')}
+            onSubscribe={() => router.push('/plan')}
             onDismiss={planEnded.dismiss}
           />
         ) : null}

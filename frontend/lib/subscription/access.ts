@@ -47,6 +47,11 @@ function daysAway(iso: string | Date): string {
   return days <= 0 ? 'today' : `in ${days} day${days === 1 ? '' : 's'}`
 }
 
+/** How long there is to subscribe again before a past plan's connections are gone. */
+export function accountsBackBy(connectionsRemovedAt: string | Date): string {
+  return `Get your accounts back by ${planDate(connectionsRemovedAt)}`
+}
+
 /** Whether Apple goes on charging for this plan unless it's cancelled there. */
 export function keepsCharging(plan: Pick<Plan, 'active' | 'willRenew'> | null | undefined): boolean {
   return Boolean(plan?.active && plan.willRenew)

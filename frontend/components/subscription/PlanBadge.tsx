@@ -4,14 +4,14 @@ import { colors, planBadge } from '@/constants/theme'
 
 export type PlanBadgeKind = 'trial' | 'paid'
 
-const SIZE = 44
-const ART = 28
+/** The art's share of the badge. */
+const ART_SHARE = 0.64
 
-/** The mark of a plan on its card: a wrapped gift for the free trial, a cut gem for a paid plan. */
-export function PlanBadge({ kind }: { kind: PlanBadgeKind }) {
+/** The mark of a plan on its card and the paywall: a wrapped gift for the free trial, a cut gem for a paid plan. */
+export function PlanBadge({ kind, size = 44 }: { kind: PlanBadgeKind; size?: number }) {
   return (
-    <View className="items-center justify-center rounded-full" style={{ width: SIZE, height: SIZE, backgroundColor: colors.surface }}>
-      <Svg width={ART} height={ART} viewBox="0 0 24 24">
+    <View className="items-center justify-center rounded-full" style={{ width: size, height: size, backgroundColor: colors.surface }}>
+      <Svg width={size * ART_SHARE} height={size * ART_SHARE} viewBox="0 0 24 24">
         {kind === 'trial' ? <Gift /> : <Gem />}
       </Svg>
     </View>

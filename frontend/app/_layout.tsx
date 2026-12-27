@@ -138,7 +138,20 @@ export default function RootLayout() {
                     headerShown: false,
                     contentStyle: { backgroundColor: colors.background },
                   }}
-                />
+                >
+                  {/* The paywall's backdrop runs up behind the bar, leaving only its back button. */}
+                  <Stack.Screen
+                    name="plan"
+                    options={{
+                      headerShown: true,
+                      title: '',
+                      headerTransparent: true,
+                      headerShadowVisible: false,
+                      headerTintColor: colors.textPrimary,
+                      headerBackButtonDisplayMode: 'minimal',
+                    }}
+                  />
+                </Stack>
                 {/* Over the screens but under the lock, so the lock still covers everything. */}
                 <Snowfall />
                 <AppLockCover />

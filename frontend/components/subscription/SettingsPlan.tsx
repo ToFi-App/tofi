@@ -14,7 +14,7 @@ export function SettingsPlan() {
   if (access === 'own-keys' || !overview) return null
 
   const { plan } = overview
-  const openPaywall = () => router.push('/(tabs)/settings/plan')
+  const openPaywall = () => router.push('/plan')
   if (plan?.active) return <PlanCard overview={overview} plan={plan} />
   if (plan) return <PlanEndedCard plan={plan} onSubscribe={openPaywall} showBenefits />
 
