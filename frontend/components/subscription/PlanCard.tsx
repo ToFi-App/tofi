@@ -53,7 +53,7 @@ export function PlanCard({ overview, plan }: { overview: SubscriptionOverview; p
           ))}
         </View>
 
-        <Button label="Manage Subscription" variant="onGradient" onPress={() => void manage()} loading={isOpening} />
+        <Button label="Manage Subscription" onPress={() => void manage()} loading={isOpening} />
       </View>
     </View>
   )

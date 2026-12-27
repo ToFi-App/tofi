@@ -16,7 +16,7 @@ interface DeleteAccountDialogProps {
 }
 
 /**
- * The last step before deleting the account: what goes, in a sentence, and the button that does it.
+ * The last step before deleting the account: the one thing to know first, and the button that does it.
  * Nothing undoes this, so it is never one tap from Settings.
  *
  * Only Apple can stop a subscription, so one that would renew is said here, with a link to Apple's own
@@ -24,11 +24,10 @@ interface DeleteAccountDialogProps {
  */
 export function DeleteAccountDialog({ visible, onClose }: DeleteAccountDialogProps) {
   const { deleteAccount, isDeleting } = useDeleteAccount()
-  const { access, overview } = useSubscription()
+  const { overview } = useSubscription()
   const { manage, isOpening } = useManageApplePlan()
   const [error, setError] = useState<string | null>(null)
   const plan = overview?.plan
-  const hasOwnKeys = access === 'own-keys'
 
   async function handleDelete() {
     setError(null)
@@ -73,8 +72,7 @@ export function DeleteAccountDialog({ visible, onClose }: DeleteAccountDialogPro
           {error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
 
           <Text className="font-sans text-base leading-6 text-textPrimary">
-            Your linked accounts, transactions, budgets{hasOwnKeys ? ', Plaid keys' : ''} and sign-in are deleted for good.
-            {keepsCharging(plan) ? ' Apple keeps charging for your plan until you cancel it.' : ''}
+            {keepsCharging(plan) ? 'Apple keeps charging for your plan until you cancel it.' : 'This can’t be undone.'}
           </Text>
 
           {plan?.active ? (
@@ -89,7 +87,10 @@ export function DeleteAccountDialog({ visible, onClose }: DeleteAccountDialogPro
             </Pressable>
           ) : null}
 
-          <Button label="Delete Account" variant="danger" onPress={handleDelete} loading={isDeleting} disabled={isOpening} />
+          {/* Well clear of the link above, so reaching for one never presses the other. */}
+          <View className="pt-8">
+            <Button label="Delete Account" variant="danger" onPress={handleDelete} loading={isDeleting} disabled={isOpening} />
+          </View>
         </View>
       </View>
     </AppModal>

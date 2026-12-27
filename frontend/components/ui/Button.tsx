@@ -5,7 +5,7 @@ import { haptics } from '@/lib/ui/haptics'
 interface ButtonProps {
   label: string
   onPress: () => void
-  variant?: 'primary' | 'secondary' | 'onGradient' | 'ghost' | 'danger'
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
   disabled?: boolean
   loading?: boolean
 }
@@ -14,11 +14,10 @@ export function Button({ label, onPress, variant = 'primary', disabled, loading 
   const isDisabled = disabled || loading
 
   // Secondary is iOS's neutral fill: a grey outline vanished on the app's white cards, and a teal
-  // tint competed with the primary and danger buttons it sits beside. On a gradient that grey turns muddy, so there it's white.
+  // tint competed with the primary and danger buttons it sits beside.
   const containerClass = {
     primary: 'bg-primary',
     secondary: 'bg-controlFill',
-    onGradient: 'bg-surface',
     ghost: 'bg-transparent',
     danger: 'bg-expense',
   }[variant]
@@ -26,7 +25,6 @@ export function Button({ label, onPress, variant = 'primary', disabled, loading 
   const textClass = {
     primary: 'text-textInverse',
     secondary: 'text-textPrimary',
-    onGradient: 'text-textPrimary',
     ghost: 'text-primary',
     danger: 'text-textInverse',
   }[variant]
