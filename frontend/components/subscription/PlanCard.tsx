@@ -56,12 +56,12 @@ export function PlanCard({ overview, plan }: { overview: SubscriptionOverview; p
                 accessibilityRole="button"
                 accessibilityLabel="Manage Subscription"
                 accessibilityState={{ disabled: isOpening }}
-                className="h-7 w-7 items-center justify-center rounded-full bg-primary active:opacity-80"
+                className="h-7 w-7 items-end justify-center active:opacity-60"
               >
                 {isOpening ? (
-                  <ActivityIndicator size="small" color={colors.textInverse} />
+                  <ActivityIndicator size="small" color={colors.textPrimary} />
                 ) : (
-                  <Ionicons name="settings-sharp" size={14} color={colors.textInverse} />
+                  <Ionicons name="settings-sharp" size={20} color={colors.textPrimary} />
                 )}
               </Pressable>
             </View>

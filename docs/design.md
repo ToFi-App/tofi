@@ -327,7 +327,7 @@ ghost       no fill, primary label                 the quietest option under ano
 
 ### PlanCard (top of Settings)
 
-The subscription sits at the top of Settings as a card, not behind a row: the plan with a countdown under it ("Ending in 3 days"), connections as two figures (with a segment bar for a trial's limits), and a small round gear on the plan name's line that opens Apple's subscription screen. It wears the paywall's gradient a few shades deeper (`AuroraBackdrop tone="card"`), with the paywall's pieces on it: white icon well and unused bar segments. What unlinking costs is said in the unlink alert, not here. With no running plan, a white card leads to the paywall. Hidden for anyone on their own Plaid keys.
+The subscription sits at the top of Settings as a card, not behind a row: the plan with a countdown under it ("Ending in 3 days"), connections as two figures (with a segment bar for a trial's limits), and a plain gear on the plan name's line that opens Apple's subscription screen. It wears the paywall's gradient a few shades deeper (`AuroraBackdrop tone="card"`), with the paywall's pieces on it: white icon well and unused bar segments. What unlinking costs is said in the unlink alert, not here. With no running plan, a white card leads to the paywall. Hidden for anyone on their own Plaid keys.
 
 ### SecretInput
 
