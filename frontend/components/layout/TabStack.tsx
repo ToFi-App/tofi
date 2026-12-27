@@ -18,7 +18,8 @@ export function TabStack({ children }: { children?: ReactNode }) {
     <Stack
       screenOptions={{
         headerTransparent: true,
-        headerTitle: '',
+        // title, not headerTitle: headerTitle wins over the title a pushed page gives itself.
+        title: '',
         headerShadowVisible: false,
         headerBackButtonDisplayMode: 'minimal',
         headerTintColor: colors.textPrimary,
