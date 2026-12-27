@@ -1,14 +1,17 @@
 import { useMemo, useState } from 'react'
 import { Stack } from 'expo-router'
-import { Alert, Image, Pressable, ScrollView, Text, View } from 'react-native'
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { borderRadius, colors, shadow } from '@/constants/theme'
 import { api } from '@/lib/api/client'
 import { useAccounts } from '@/hooks/useAccounts'
 import { useAddAccountFlow } from '@/hooks/useAddAccountFlow'
 import { formatAmount } from '@/lib/format/money'
+import { writeOptimistically } from '@/lib/api/optimistic'
+import { RARELY_CHANGES_MS } from '@/lib/api/staleTime'
 import { clearItemCache } from '@/lib/storage/mmkv'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
+import { LazyImage, LazyImageScope, useLazyScope } from '@/components/ui/LazyImage'
 import { LoadingScreen } from '@/components/ui/LoadingScreen'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { StatusPill } from '@/components/settings/SettingsBlocks'
@@ -26,8 +29,9 @@ import { haptics } from '@/lib/ui/haptics'
 // walk back through. Disconnecting instead leaves the Item intact and reversible for free.
 export default function InstitutionsScreen() {
   const [error, setError] = useState<string | null>(null)
+  const lazyImages = useLazyScope()
   const utils = api.useUtils()
-  const { data: institutions, isLoading } = api.accounts.listInstitutions.useQuery()
+  const { data: institutions, isLoading } = api.accounts.listInstitutions.useQuery(undefined, { staleTime: RARELY_CHANGES_MS })
   const accounts = useAccounts()
   // The same picker as Net Worth's "+": a bank already listed opens update mode, which is free,
   // and only "a new bank" spends a Plaid connection.
@@ -55,6 +59,17 @@ export default function InstitutionsScreen() {
     onSuccess: refresh,
     onError: onError('Could not reconnect this institution. Try again.'),
   })
+
+  // The card turns over at once; a disconnected bank's accounts are hidden with it.
+  function setDisabled(itemId: string, disabled: boolean) {
+    const mutation = disabled ? disconnectMutation : reconnectMutation
+    writeOptimistically('institutions', utils.accounts.listInstitutions, {
+      apply: (list) => list.map((item) => (item.itemId === itemId ? { ...item, disabled } : item)),
+      request: () => mutation.mutateAsync({ itemId }),
+    }).catch(() => {
+      // Already shown by the mutation's own onError.
+    })
+  }
 
   const removeMutation = api.accounts.removeInstitution.useMutation({
     onSuccess: refresh,
@@ -91,7 +106,7 @@ export default function InstitutionsScreen() {
       'Disconnecting stops syncing but keeps the connection, so you can turn it back on any time at no cost.',
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Disconnect', onPress: () => disconnectMutation.mutate({ itemId }) },
+        { text: 'Disconnect', onPress: () => setDisabled(itemId, true) },
         { text: 'Delete Permanently', style: 'destructive', onPress: () => confirmDelete(itemId, name) },
       ],
     )
@@ -142,7 +157,15 @@ export default function InstitutionsScreen() {
   }
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" className="flex-1" contentContainerClassName="gap-3 px-5 py-4">
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      className="flex-1"
+      contentContainerClassName="gap-3 px-5 py-4"
+      onScroll={(e) => lazyImages.scrolledTo(e.nativeEvent.contentOffset.y)}
+      scrollEventThrottle={16}
+      onContentSizeChange={lazyImages.checkAll}
+    >
+      <LazyImageScope scope={lazyImages}>
       {header}
       {error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
       {linkErrorBanner}
@@ -155,7 +178,7 @@ export default function InstitutionsScreen() {
             <View className="flex-row items-center justify-between py-2">
               <View className="flex-1 flex-row items-center gap-3">
                 {logo ? (
-                  <Image source={{ uri: `data:image/png;base64,${logo}` }} style={{ width: 40, height: 40, borderRadius: 20 }} />
+                  <LazyImage source={{ uri: `data:image/png;base64,${logo}` }} style={{ width: 40, height: 40, borderRadius: 20 }} />
                 ) : (
                   <View className="h-10 w-10 items-center justify-center rounded-full bg-surfaceRaised">
                     <Ionicons name="business" size={20} color={colors.textSecondary} />
@@ -183,7 +206,7 @@ export default function InstitutionsScreen() {
             {item.disabled ? (
               // A local flag, so turning it back on needs no Link session and no new Item.
               <Pressable
-                onPress={() => reconnectMutation.mutate({ itemId: item.itemId })}
+                onPress={() => setDisabled(item.itemId, false)}
                 disabled={busy}
                 className="border-t py-3"
                 style={{ borderColor: colors.border }}
@@ -208,7 +231,7 @@ export default function InstitutionsScreen() {
               </Pressable>
             )}
 
-            {itemAccounts.map((account) => (
+            {(item.disabled ? [] : itemAccounts).map((account) => (
               // The account on the left, its balance on the right — two columns rather than one grey
               // line of mask and balance joined by dots.
               <View
@@ -233,6 +256,7 @@ export default function InstitutionsScreen() {
       <TabBarSpacer />
       {/* Drawn by the sheet host or its own Modal, not in this scroll view, so it can sit anywhere. */}
       <AddAccountFlowSheet flow={addAccount} />
+      </LazyImageScope>
     </ScrollView>
   )
 }

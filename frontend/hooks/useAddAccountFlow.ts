@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { router } from 'expo-router'
 import { api } from '@/lib/api/client'
+import { RARELY_CHANGES_MS } from '@/lib/api/staleTime'
 import { useAccounts } from '@/hooks/useAccounts'
 import { useLinkSession } from '@/hooks/useLinkSession'
 import { usePlaidCredentials } from '@/hooks/usePlaidCredentials'
@@ -16,7 +17,7 @@ export function useAddAccountFlow() {
   const [pickerOpen, setPickerOpen] = useState(false)
   const credentials = usePlaidCredentials()
   const accounts = useAccounts()
-  const institutions = api.accounts.listInstitutions.useQuery()
+  const institutions = api.accounts.listInstitutions.useQuery(undefined, { staleTime: RARELY_CHANGES_MS })
   const { openCreateLink, openUpdateLink, isConnecting, error, setError } = useLinkSession()
 
   // Disconnected institutions are managed in Settings, where reconnecting them lives — offering

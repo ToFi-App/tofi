@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const categoryRepoMock = { create: vi.fn(), list: vi.fn() }
-const subcategoryRepoMock = { create: vi.fn() }
-const pfcMappingRepoMock = { create: vi.fn(), list: vi.fn() }
-const vendorMappingRepoMock = { upsert: vi.fn() }
+const categoryRepoMock = { createMany: vi.fn(), list: vi.fn() }
+const subcategoryRepoMock = { createMany: vi.fn() }
+const pfcMappingRepoMock = { createMany: vi.fn(), list: vi.fn() }
+const vendorMappingRepoMock = { upsertMany: vi.fn() }
 
 vi.mock('../repositories/categoryRepository.js', () => ({ categoryRepository: categoryRepoMock }))
 vi.mock('../repositories/subcategoryRepository.js', () => ({ subcategoryRepository: subcategoryRepoMock }))
@@ -13,31 +13,34 @@ vi.mock('../repositories/vendorMappingRepository.js', () => ({ vendorMappingRepo
 describe('onboardingService.seedCategories', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('creates one category per DEFAULT_PFC_MAPPING entry, plus its subcategories and PFC mappings', async () => {
+  it('writes every default category, subcategory and PFC mapping with one insert per table', async () => {
     categoryRepoMock.list.mockResolvedValue([])
-    let categoryCounter = 0
-    categoryRepoMock.create.mockImplementation(async (_jwt: string, _userId: string, input: { name: string }) => ({
-      id: `cat-${++categoryCounter}`,
-      ...input,
-    }))
-    subcategoryRepoMock.create.mockResolvedValue({ id: 'sub-1', categoryId: 'cat-1', name: 'Restaurants' })
-    pfcMappingRepoMock.create.mockResolvedValue({})
+    // Reversed: the insert promises no order, so ids have to be matched up by name.
+    categoryRepoMock.createMany.mockImplementation(async (_jwt: string, _userId: string, inputs: { name: string }[]) =>
+      inputs.map((input) => ({ id: `id of ${input.name}`, ...input })).reverse(),
+    )
 
     const { onboardingService } = await import('./onboardingService.js')
+    const { DEFAULT_PFC_MAPPING } = await import('../lib/plaid/pfc.js')
     const result = await onboardingService.seedCategories('jwt-1', 'user-1')
 
-    expect(categoryRepoMock.create).toHaveBeenCalledWith('jwt-1', 'user-1', {
-      name: 'Food & Drink',
-      color: '#F97316',
-      icon: 'food-and-drink',
-      isDefault: true,
-    })
-    expect(pfcMappingRepoMock.create).toHaveBeenCalledWith('jwt-1', 'user-1', {
+    expect(categoryRepoMock.createMany).toHaveBeenCalledTimes(1)
+    expect(subcategoryRepoMock.createMany).toHaveBeenCalledTimes(1)
+    expect(pfcMappingRepoMock.createMany).toHaveBeenCalledTimes(1)
+
+    const categories = categoryRepoMock.createMany.mock.calls[0][2]
+    expect(categories).toHaveLength(DEFAULT_PFC_MAPPING.length)
+    expect(categories).toContainEqual({ name: 'Food & Drink', color: '#F97316', icon: 'food-and-drink', isDefault: true })
+
+    const mappings = pfcMappingRepoMock.createMany.mock.calls[0][2]
+    expect(mappings).toHaveLength(DEFAULT_PFC_MAPPING.flatMap((entry) => entry.detailedCodes).length)
+    expect(mappings).toContainEqual({
       plaidPfcPrimary: 'FOOD_AND_DRINK',
       plaidPfcDetailed: 'FOOD_AND_DRINK_RESTAURANTS',
-      categoryId: 'cat-1',
+      categoryId: 'id of Food & Drink',
     })
-    expect(result.categoryIdsByTofiName['Food & Drink']).toBe('cat-1')
+    expect(subcategoryRepoMock.createMany.mock.calls[0][2]).toHaveLength(DEFAULT_PFC_MAPPING.flatMap((entry) => entry.subcategories).length)
+    expect(result.categoryIdsByTofiName['Food & Drink']).toBe('id of Food & Drink')
   })
 
   // Seeding is re-entered whenever the onboarding gate sees no categories for the user, so
@@ -51,9 +54,9 @@ describe('onboardingService.seedCategories', () => {
     const { onboardingService } = await import('./onboardingService.js')
     const result = await onboardingService.seedCategories('jwt-1', 'user-1')
 
-    expect(categoryRepoMock.create).not.toHaveBeenCalled()
-    expect(subcategoryRepoMock.create).not.toHaveBeenCalled()
-    expect(pfcMappingRepoMock.create).not.toHaveBeenCalled()
+    expect(categoryRepoMock.createMany).not.toHaveBeenCalled()
+    expect(subcategoryRepoMock.createMany).not.toHaveBeenCalled()
+    expect(pfcMappingRepoMock.createMany).not.toHaveBeenCalled()
     expect(result.categoryIdsByTofiName).toEqual({
       'Food & Drink': 'cat-existing-1',
       Transport: 'cat-existing-2',
@@ -68,7 +71,6 @@ describe('onboardingService.generateVendorMappings', () => {
     pfcMappingRepoMock.list.mockResolvedValue([
       { id: 'm1', plaidPfcPrimary: 'FOOD_AND_DRINK', plaidPfcDetailed: 'FOOD_AND_DRINK_COFFEE', categoryId: 'cat-coffee' },
     ])
-    vendorMappingRepoMock.upsert.mockResolvedValue({})
 
     const { onboardingService } = await import('./onboardingService.js')
     const result = await onboardingService.generateVendorMappings('jwt-1', 'user-1', [
@@ -76,13 +78,10 @@ describe('onboardingService.generateVendorMappings', () => {
       { merchant_name: 'Blue Bottle', personal_finance_category: { primary: 'FOOD_AND_DRINK', detailed: 'FOOD_AND_DRINK_COFFEE' } },
     ])
 
-    expect(vendorMappingRepoMock.upsert).toHaveBeenCalledTimes(1)
-    expect(vendorMappingRepoMock.upsert).toHaveBeenCalledWith('jwt-1', 'user-1', {
-      vendorName: 'Blue Bottle',
-      categoryId: 'cat-coffee',
-      subcategoryId: null,
-      source: 'plaid_auto',
-    })
+    expect(vendorMappingRepoMock.upsertMany).toHaveBeenCalledTimes(1)
+    expect(vendorMappingRepoMock.upsertMany).toHaveBeenCalledWith('jwt-1', 'user-1', [
+      { vendorName: 'Blue Bottle', categoryId: 'cat-coffee', subcategoryId: null, source: 'plaid_auto' },
+    ])
     expect(result).toEqual({ createdCount: 1 })
   })
 })

@@ -1,5 +1,6 @@
-import { Image, View } from 'react-native'
+import { View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { LazyImage } from '@/components/ui/LazyImage'
 import { colors } from '@/constants/theme'
 import type { AccountMark } from '@/hooks/useAccountMarks'
 
@@ -25,7 +26,7 @@ export function AccountMarkChip({ mark, ringColor, size }: { mark: AccountMark |
   return (
     <View style={{ borderWidth, borderColor: ringColor, borderRadius: size / 2 + padding + borderWidth, padding }}>
       {mark.kind === 'logo' ? (
-        <Image
+        <LazyImage
           source={{ uri: `data:image/png;base64,${mark.logo}` }}
           style={{ width: size, height: size, borderRadius: size / 2 }}
         />

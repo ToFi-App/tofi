@@ -21,6 +21,7 @@ import { AccountDetailSheet } from '@/components/accounts/AccountDetailSheet'
 import { useInvestmentPortfolio } from '@/hooks/useInvestmentPortfolio'
 import { setInvestmentAccountFilter } from '@/hooks/useInvestmentAccountFilter'
 import { setNetWorthScope } from '@/hooks/useNetWorthScope'
+import { LazyImageScope, useLazyScope } from '@/components/ui/LazyImage'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { computeNetWorthTotals, isInvestmentAccount, isLiabilityAccount } from '@/lib/accounts/netWorth'
@@ -46,6 +47,7 @@ export function NetWorthScreen() {
   const [isDragging, setIsDragging] = useState(false)
   // Whether the page has scrolled under the pinned tabs, which fade it out only then.
   const [isScrolled, setIsScrolled] = useState(false)
+  const lazyImages = useLazyScope()
   const { isMasked } = useAmountsMasked()
   const { feed, categoryById, isLoading: feedIsLoading, refresh } = useTransactionFeed()
   // Also refetches accounts.list inside, which is where every balance on this screen lives.
@@ -138,6 +140,7 @@ export function NetWorthScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: pageBackdrop.stops[0] }} edges={['top']}>
       <PageBackdrop />
+      <LazyImageScope scope={lazyImages}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="gap-6 px-5 pb-4 pt-3"
@@ -145,7 +148,11 @@ export function NetWorthScreen() {
         scrollEnabled={!isDragging}
         // The view tabs stay at the top as the page scrolls.
         stickyHeaderIndices={[0]}
-        onScroll={(e) => setIsScrolled(e.nativeEvent.contentOffset.y > 0)}
+        onScroll={(e) => {
+          setIsScrolled(e.nativeEvent.contentOffset.y > 0)
+          lazyImages.scrolledTo(e.nativeEvent.contentOffset.y)
+        }}
+        onContentSizeChange={lazyImages.checkAll}
         scrollEventThrottle={16}
       >
         {/* Edge to edge, past the page's side padding, so the pinned row covers what scrolls under it.
@@ -334,6 +341,7 @@ export function NetWorthScreen() {
         </View>
         <TabBarSpacer />
       </ScrollView>
+      </LazyImageScope>
 
       <AddAccountFlowSheet flow={addAccount} />
 

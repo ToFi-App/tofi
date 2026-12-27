@@ -7,8 +7,8 @@ import type { PlaidTransaction } from '@/types/domain'
 // which is what keeps create mode (spends a Plaid Item) and update mode (free) from being one
 // code path someone can accidentally cross.
 export function useOnboarding() {
-  const seedCategories = api.onboarding.seedCategories.useMutation()
-  const generateVendorMappings = api.onboarding.generateVendorMappings.useMutation()
+  const seedMutation = api.onboarding.seedCategories.useMutation()
+  const vendorMappingsMutation = api.onboarding.generateVendorMappings.useMutation()
   const utils = api.useContext()
 
   /**
@@ -43,9 +43,30 @@ export function useOnboarding() {
     return { added }
   }, [utils])
 
+  // Both write rows the app may already hold an empty list for, and those lists are reused for an hour
+  // (RARELY_CHANGES_MS). The categories are fetched here rather than only marked stale because the
+  // onboarding gate reads them next, and an empty list sends the user back to the start.
+  const seedCategories = useCallback(async () => {
+    await seedMutation.mutateAsync()
+    await Promise.all([
+      utils.categories.list.invalidate(),
+      utils.subcategories.list.invalidate(),
+      utils.plaidCategoryMappings.list.invalidate(),
+    ])
+    await utils.categories.list.fetch()
+  }, [seedMutation, utils])
+
+  const generateVendorMappings = useCallback(
+    async (input: Parameters<typeof vendorMappingsMutation.mutateAsync>[0]) => {
+      await vendorMappingsMutation.mutateAsync(input)
+      await utils.vendorMappings.list.invalidate()
+    },
+    [vendorMappingsMutation, utils],
+  )
+
   return {
-    seedCategories: seedCategories.mutateAsync,
+    seedCategories,
     syncTransactions,
-    generateVendorMappings: generateVendorMappings.mutateAsync,
+    generateVendorMappings,
   }
 }

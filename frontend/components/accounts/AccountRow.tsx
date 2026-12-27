@@ -1,5 +1,6 @@
-import { Image, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { LazyImage } from '@/components/ui/LazyImage'
 import { colors } from '@/constants/theme'
 import { FINANCEKIT_ITEM_ID } from '@/lib/financekit/mergeAccounts'
 import { formatAmount, formatMaskableAmount } from '@/lib/format/money'
@@ -84,7 +85,7 @@ export function AccountIcon({
   size?: number
 }) {
   if (logo) {
-    return <Image source={{ uri: `data:image/png;base64,${logo}` }} style={{ width: size, height: size }} resizeMode="contain" />
+    return <LazyImage source={{ uri: `data:image/png;base64,${logo}` }} style={{ width: size, height: size }} resizeMode="contain" />
   }
   const icon = accountFallbackIcon(variant, itemId)
   return (

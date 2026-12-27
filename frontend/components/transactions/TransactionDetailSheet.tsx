@@ -28,20 +28,18 @@ interface TransactionDetailSheetProps {
   categories: Category[]
   subcategories: Subcategory[]
   pendingTransfer: { kind: TransferKind; counterpartItems: FeedItem[]; amounts?: Record<string, number> } | null
-  /** Covers the save's whole run of writes, not one mutation — see isSavingDetail on the editor. */
-  isSaving: boolean
   onClose: () => void
   onSave: (input: { categoryId: string | null; subcategoryId: string | null; applyToVendor: boolean; note: string | null }) => void
   onOpenTransfer: (forcedKind?: TransferKind) => void
   onClearPendingTransfer: () => void
   onUnmarkTransfer: () => void
-  onUnlink: (link: FeedLink) => Promise<void>
+  onUnlink: (link: FeedLink) => void
   onOpenLink: (link: FeedLink) => void
   /** The group pill under the amount: closes this sheet and opens the group. */
   onOpenGroup: (groupId: string) => void
 }
 
-export function TransactionDetailSheet({ sheetScroll, item, categories, subcategories, pendingTransfer, isSaving, onClose, onSave, onOpenTransfer, onClearPendingTransfer, onUnmarkTransfer, onUnlink, onOpenLink, onOpenGroup }: TransactionDetailSheetProps) {
+export function TransactionDetailSheet({ sheetScroll, item, categories, subcategories, pendingTransfer, onClose, onSave, onOpenTransfer, onClearPendingTransfer, onUnmarkTransfer, onUnlink, onOpenLink, onOpenGroup }: TransactionDetailSheetProps) {
   const [categoryId, setCategoryId] = useState<string | null>(item?.categoryId ?? null)
   const [subcategoryId, setSubcategoryId] = useState<string | null>(item?.subcategoryId ?? null)
   // Off by default: a one-off recategorization shouldn't quietly become a rule for every future
@@ -326,7 +324,7 @@ export function TransactionDetailSheet({ sheetScroll, item, categories, subcateg
 
         <LinkedTransactions item={item} onUnlink={onUnlink} onOpen={onOpenLink} />
 
-        <Button label="Save Changes" onPress={handleSave} loading={isSaving} />
+        <Button label="Save Changes" onPress={handleSave} />
       </ScrollView>
     </>
   )

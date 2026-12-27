@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const insertMock = vi.fn()
-const supabaseClientMock = { from: vi.fn(() => ({ insert: insertMock })) }
+const rpcMock = vi.fn()
+const supabaseClientMock = { from: vi.fn(() => ({ insert: insertMock })), rpc: rpcMock }
 vi.mock('../lib/supabase/scopedClient.js', () => ({ getScopedClient: vi.fn(() => supabaseClientMock) }))
 
 const validInput = {
@@ -123,27 +124,9 @@ describe('transferRepository.create', () => {
   })
 })
 
+// What the function itself does with a clash or a bad row is SQL (drizzle/0019).
 describe('transferRepository.createMany', () => {
   beforeEach(() => vi.clearAllMocks())
-
-  function autoRow(id: string) {
-    return {
-      id,
-      kind: 'credit_card_payment',
-      source: 'auto',
-      expense_plaid_transaction_id: `out-${id}`,
-      expense_manual_transaction_id: null,
-      income_plaid_transaction_id: `in-${id}`,
-      income_manual_transaction_id: null,
-      amount: '500.00',
-      note: null,
-    }
-  }
-
-  function insertReturning(result: { data?: unknown; error?: unknown }) {
-    const single = vi.fn().mockResolvedValue({ data: result.data ?? null, error: result.error ?? null })
-    return { select: vi.fn(() => ({ single })) }
-  }
 
   const draft = (n: number) => ({
     kind: 'credit_card_payment' as const,
@@ -152,51 +135,46 @@ describe('transferRepository.createMany', () => {
     amount: '500.00',
   })
 
-  it('inserts each row with source auto, null manual legs and no note', async () => {
-    insertMock.mockReturnValue(insertReturning({ data: autoRow('t1') }))
+  it('sends the whole batch in one call and maps the created rows', async () => {
+    rpcMock.mockResolvedValue({
+      data: {
+        created: [
+          {
+            id: 't2',
+            kind: 'credit_card_payment',
+            source: 'auto',
+            expense_plaid_transaction_id: 'out-t2',
+            expense_manual_transaction_id: null,
+            income_plaid_transaction_id: 'in-t2',
+            income_manual_transaction_id: null,
+            amount: '500.00',
+            note: null,
+          },
+        ],
+        skipped: 1,
+        failed: 0,
+      },
+      error: null,
+    })
 
     const { transferRepository } = await import('./transferRepository.js')
-    const result = await transferRepository.createMany('jwt-1', 'user-1', [draft(1)])
+    const result = await transferRepository.createMany('jwt-1', [draft(1), draft(2)])
 
-    expect(insertMock).toHaveBeenCalledWith({
-      user_id: 'user-1',
-      kind: 'credit_card_payment',
-      source: 'auto',
-      expense_plaid_transaction_id: 'out-t1',
-      expense_manual_transaction_id: null,
-      income_plaid_transaction_id: 'in-t1',
-      income_manual_transaction_id: null,
-      amount: '500.00',
-      note: null,
+    expect(rpcMock).toHaveBeenCalledTimes(1)
+    expect(rpcMock).toHaveBeenCalledWith('create_auto_transfers', {
+      p_transfers: [
+        { kind: 'credit_card_payment', expense_plaid_transaction_id: 'out-t1', income_plaid_transaction_id: 'in-t1', amount: '500.00' },
+        { kind: 'credit_card_payment', expense_plaid_transaction_id: 'out-t2', income_plaid_transaction_id: 'in-t2', amount: '500.00' },
+      ],
     })
     expect(result.created).toHaveLength(1)
-    expect(result.created[0]).toMatchObject({ id: 't1', source: 'auto' })
-    expect(result).toMatchObject({ skipped: 0, failed: 0 })
+    expect(result.created[0]).toMatchObject({ id: 't2', source: 'auto', expensePlaidTransactionId: 'out-t2' })
+    expect(result).toMatchObject({ skipped: 1, failed: 0 })
   })
 
-  it('treats a unique violation as skipped success — the transfer already exists (multi-device race)', async () => {
-    insertMock
-      .mockReturnValueOnce(insertReturning({ error: { code: '23505', message: 'duplicate key' } }))
-      .mockReturnValueOnce(insertReturning({ data: autoRow('t2') }))
-
+  it('throws when the call itself fails', async () => {
+    rpcMock.mockResolvedValue({ data: null, error: new Error('no such function') })
     const { transferRepository } = await import('./transferRepository.js')
-    const result = await transferRepository.createMany('jwt-1', 'user-1', [draft(1), draft(2)])
-
-    expect(result.created.map((t) => t.id)).toEqual(['t2'])
-    expect(result.skipped).toBe(1)
-    expect(result.failed).toBe(0)
-  })
-
-  it('one row failing for another reason never fails the batch — auto-apply is best-effort', async () => {
-    insertMock
-      .mockReturnValueOnce(insertReturning({ error: { code: '57014', message: 'canceled' } }))
-      .mockReturnValueOnce(insertReturning({ data: autoRow('t2') }))
-
-    const { transferRepository } = await import('./transferRepository.js')
-    const result = await transferRepository.createMany('jwt-1', 'user-1', [draft(1), draft(2)])
-
-    expect(result.created.map((t) => t.id)).toEqual(['t2'])
-    expect(result.skipped).toBe(0)
-    expect(result.failed).toBe(1)
+    await expect(transferRepository.createMany('jwt-1', [draft(1)])).rejects.toThrow('no such function')
   })
 })
