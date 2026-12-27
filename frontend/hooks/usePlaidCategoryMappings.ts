@@ -1,8 +1,9 @@
 import { api } from '@/lib/api/client'
+import { RARELY_CHANGES_MS } from '@/lib/api/staleTime'
 
 export function usePlaidCategoryMappings() {
   const utils = api.useUtils()
-  const mappings = api.plaidCategoryMappings.list.useQuery()
+  const mappings = api.plaidCategoryMappings.list.useQuery(undefined, { staleTime: RARELY_CHANGES_MS })
   const createMutation = api.plaidCategoryMappings.create.useMutation({
     onSuccess: () => utils.plaidCategoryMappings.list.invalidate(),
   })

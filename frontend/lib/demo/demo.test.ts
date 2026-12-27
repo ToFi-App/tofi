@@ -54,6 +54,15 @@ describe('demo server', () => {
     expect(await has()).toBe(true)
   })
 
+  it('uncategorizes the transactions of a deleted category, keeping their notes', async () => {
+    const api = client()
+    const { id } = await api.categories.create.mutate({ name: 'Pets', color: '#123456', icon: 'home' })
+    await api.transactionOverrides.upsert.mutate({ plaidTransactionId: 'vet', categoryId: id, subcategoryId: null, note: 'Checkup' })
+    await api.categories.delete.mutate({ id })
+    const override = (await api.transactionOverrides.list.query()).find((o) => o.plaidTransactionId === 'vet')
+    expect(override).toMatchObject({ categoryId: null, note: 'Checkup' })
+  })
+
   it('says so when a feature needs the real service', async () => {
     await expect(client().plaidLink.createLinkToken.mutate()).rejects.toThrow('off in demo mode')
   })

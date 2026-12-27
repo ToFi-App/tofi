@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { Pressable, Text, View, useWindowDimensions } from 'react-native'
 import Animated, { Extrapolation, interpolate, useAnimatedRef, useAnimatedStyle } from 'react-native-reanimated'
 import { useCollapseOnScroll } from '@/hooks/useCollapseOnScroll'
+import { useLazyScopeOnScroll } from '@/hooks/useLazyScopeOnScroll'
 import { Ionicons } from '@expo/vector-icons'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { router, useFocusEffect } from 'expo-router'
@@ -11,6 +12,7 @@ import { useTransactionFeed } from '@/hooks/useTransactionFeed'
 import { usePullToRefresh } from '@/hooks/usePullToRefresh'
 import { useAccounts } from '@/hooks/useAccounts'
 import { useCategories } from '@/hooks/useCategories'
+import { LazyImageScope, useLazyScope } from '@/components/ui/LazyImage'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { LoadingScreen } from '@/components/ui/LoadingScreen'
@@ -121,6 +123,8 @@ export default function DashboardScreen() {
   const [heroHeight, setHeroHeight] = useState(0)
   const collapseAt = Math.max(0, heroHeight - SHEET_OVERLAP - COLLAPSED_BAR_HEIGHT)
   const { scrollY, onScroll, barStyle, isCollapsed } = useCollapseOnScroll(collapseAt)
+  const lazyImages = useLazyScope()
+  useLazyScopeOnScroll(lazyImages, scrollY)
   // Home's tab tapped again: back to the Summary view, scrolled to the top with the month showing.
   useHomeTabReselect(() => {
     setView('grid')
@@ -219,9 +223,11 @@ export default function DashboardScreen() {
         enabled={view === 'grid' || chartPage === 0}
       >
         <View style={{ flex: 1 }}>
+          <LazyImageScope scope={lazyImages}>
           <Animated.ScrollView
             ref={scrollRef}
             onScroll={onScroll}
+            onContentSizeChange={lazyImages.checkAll}
             scrollEventThrottle={16}
             contentInsetAdjustmentBehavior="automatic"
             refreshControl={refreshControl}
@@ -315,6 +321,7 @@ export default function DashboardScreen() {
               ) : null}
             </Animated.View>
           </Animated.ScrollView>
+          </LazyImageScope>
 
           <CollapsedMonthBar
             month={month}

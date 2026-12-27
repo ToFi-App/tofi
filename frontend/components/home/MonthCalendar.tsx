@@ -3,6 +3,7 @@ import { ActivityIndicator, Text, View } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
 import Animated, { useAnimatedRef, useSharedValue } from 'react-native-reanimated'
 import { useCollapseOnScroll } from '@/hooks/useCollapseOnScroll'
+import { useLazyScopeOnScroll } from '@/hooks/useLazyScopeOnScroll'
 import { CALENDAR_BAR_HEIGHT, CollapsedCalendarBar } from '@/components/home/CollapsedCalendarBar'
 import type { DayOffset } from '@/lib/transactions/dayStrip'
 import { colors, shadow } from '@/constants/theme'
@@ -14,9 +15,10 @@ import { useTransfers } from '@/hooks/useTransfers'
 import { DayGroupedTransactions } from '@/components/transactions/DayGroupedTransactions'
 import { CalendarCell } from '@/components/transactions/CalendarCell'
 import { useMonthSwipe } from '@/components/home/useMonthSwipe'
-import { TransactionEditorErrorBanner, useTransactionEditorActions } from '@/components/transactions/TransactionEditorProvider'
+import { useTransactionEditorActions } from '@/components/transactions/TransactionEditorProvider'
 import { TransferSuggestionsBanner, TransferSuggestionsSheet } from '@/components/transfers/TransferSuggestionsSheet'
 import { useTransferDismissals } from '@/hooks/useTransferDismissals'
+import { LazyImageScope, useLazyScope } from '@/components/ui/LazyImage'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { formatMaskableAmount } from '@/lib/format/money'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
@@ -83,8 +85,7 @@ function MonthCalendarContent({
   onOpenGroup,
 }: MonthCalendarProps & { feedState: TransactionFeedState }) {
   const [suggestionsSheetOpen, setSuggestionsSheetOpen] = useState(false)
-  // Only for the suggestion actions below. Everything the edit sheets can fail at reports through
-  // the editor's own saveError.
+  // Only for the suggestion actions below; the edit sheets report their own failures.
   const [suggestionError, setSuggestionError] = useState<string | null>(null)
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
 
@@ -106,6 +107,8 @@ function MonthCalendarContent({
   const [calendarBottom, setCalendarBottom] = useState(0)
   const collapseAt = Math.max(0, monthLayerTop + calendarBottom - CALENDAR_BAR_HEIGHT)
   const { scrollY, onScroll, barStyle, isCollapsed } = useCollapseOnScroll(collapseAt)
+  const lazyImages = useLazyScope()
+  useLazyScopeOnScroll(lazyImages, scrollY)
 
   // Swiped sideways anywhere on the page, the month turns to the one before or after; everything
   // under the header slides with it, while the header stays and its month pill updates.
@@ -308,6 +311,7 @@ function MonthCalendarContent({
             sideways, and keeps that drag for itself. */}
         <GestureDetector gesture={monthSwipe}>
           <View style={{ flex: 1 }}>
+            <LazyImageScope scope={lazyImages}>
             <Animated.ScrollView
               ref={scrollRef}
               onScroll={onScroll}
@@ -317,6 +321,7 @@ function MonthCalendarContent({
               }}
               onContentSizeChange={(_, height) => {
                 contentHeight.value = height
+                lazyImages.checkAll()
               }}
               contentInsetAdjustmentBehavior="automatic"
               contentContainerStyle={{ paddingBottom: 40 }}
@@ -328,7 +333,6 @@ function MonthCalendarContent({
               <View className="gap-5 px-5 pb-4 pt-4">
                 {renderHeader(availableMonths)}
                 {error ? <ErrorBanner message="Something went wrong loading your transactions." onDismiss={dismissError} isLoadError /> : null}
-                <TransactionEditorErrorBanner />
                 {suggestionError ? <ErrorBanner message={suggestionError} onDismiss={() => setSuggestionError(null)} /> : null}
               </View>
 
@@ -429,6 +433,7 @@ function MonthCalendarContent({
               </Animated.View>
               <TabBarSpacer />
             </Animated.ScrollView>
+            </LazyImageScope>
           </View>
         </GestureDetector>
 

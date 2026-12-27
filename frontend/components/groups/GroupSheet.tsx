@@ -25,6 +25,7 @@ import {
 } from '@/lib/groups/groups'
 import type { FeedItem } from '@/lib/transactions/resolveFeed'
 import { haptics } from '@/lib/ui/haptics'
+import { saveInBackground } from '@/lib/ui/saveInBackground'
 import { ColorSwatches } from './ColorSwatches'
 import { GroupEmojiCircle } from './GroupEmojiCircle'
 
@@ -127,11 +128,11 @@ function GroupDetail({ groupId, onClose, onAdd, onChangeColour }: { groupId: str
         {
           text: 'Delete',
           style: 'destructive',
-          onPress: () =>
-            void run(async () => {
-              await groups.delete({ id: group.id })
-              onClose()
-            }, "Couldn't delete the group."),
+          // The sheet goes with the group, so a failure is an alert rather than its banner.
+          onPress: () => {
+            onClose()
+            void saveInBackground("Couldn't delete the group", [() => groups.delete({ id: group.id })])
+          },
         },
       ])
     }
@@ -217,18 +218,16 @@ function GroupDetail({ groupId, onClose, onAdd, onChangeColour }: { groupId: str
                 <Button
                   label={summary.resolved ? 'Reopen' : 'Mark resolved'}
                   variant={summary.resolved ? 'secondary' : 'primary'}
-                  loading={groups.isSaving}
-                  onPress={() =>
-                    void run(
-                      async () => {
-                        if (summary.resolved) return groups.reopen({ id: group.id })
-                        await groups.resolve({ id: group.id })
-                        // Closing out a group is the feature's finish line; it lands with a success.
-                        haptics.success()
-                      },
-                      summary.resolved ? "Couldn't reopen the group." : "Couldn't mark the group resolved.",
-                    )
-                  }
+                  disabled={groups.isSaving}
+                  onPress={() => {
+                    if (summary.resolved) {
+                      void run(() => groups.reopen({ id: group.id }), "Couldn't reopen the group.")
+                      return
+                    }
+                    // Closing out a group is the feature's finish line; it lands with a success.
+                    haptics.success()
+                    void run(() => groups.resolve({ id: group.id }), "Couldn't mark the group resolved.")
+                  }}
                 />
               </View>
             </View>
@@ -305,7 +304,6 @@ function GroupPicker({ groupId, onClose, onBack }: { groupId: string; onClose: (
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Set<string>>(() => new Set())
   const [limit, setLimit] = useState(PICKER_PAGE)
-  const [error, setError] = useState<string | null>(null)
 
   const candidates = useMemo(() => pickerCandidates(feed, groupId, groups.groupIdByItem, query), [feed, groupId, groups.groupIdByItem, query])
   const shown = useMemo(() => candidates.slice(0, limit), [candidates, limit])
@@ -334,16 +332,12 @@ function GroupPicker({ groupId, onClose, onBack }: { groupId: string; onClose: (
     })
   }, [])
 
-  async function add() {
-    setError(null)
-    try {
-      await groups.addMembers({ groupId, members: selectedItems.map(memberRefFor) })
-      haptics.success()
-      onBack()
-    } catch (err) {
-      reportError('group-add-members', err)
-      setError("Couldn't add these. One may already be in another group.")
-    }
+  // Back on the group at once, with the new rows in it.
+  function add() {
+    const members = selectedItems.map(memberRefFor)
+    haptics.success()
+    onBack()
+    void saveInBackground("Couldn't add these to the group", [() => groups.addMembers({ groupId, members })])
   }
 
   if (!group) return null
@@ -406,7 +400,6 @@ function GroupPicker({ groupId, onClose, onBack }: { groupId: string; onClose: (
       </ScrollView>
 
       <View className="gap-2 border-t bg-surface px-5 pb-8 pt-3" style={{ borderColor: colors.border }}>
-        {error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
         {count > 0 ? (
           // Two figures, two Text elements: design.md bans joining them with a dot.
           <View className="flex-row justify-center gap-4">
@@ -416,9 +409,8 @@ function GroupPicker({ groupId, onClose, onBack }: { groupId: string; onClose: (
         ) : null}
         <Button
           label={count === 0 ? 'Select transactions' : `Add ${transactionCountLabel(count)}`}
-          onPress={() => void add()}
+          onPress={add}
           disabled={count === 0}
-          loading={groups.isSaving}
         />
       </View>
     </View>

@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { ActivityIndicator, Pressable, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { colors, hexToRgba } from '@/constants/theme'
 import { formatAmount } from '@/lib/format/money'
@@ -11,7 +10,7 @@ import type { FeedItem, FeedLink } from '@/lib/transactions/resolveFeed'
 
 interface LinkedTransactionsProps {
   item: FeedItem
-  onUnlink: (link: FeedLink) => Promise<void>
+  onUnlink: (link: FeedLink) => void
   /** Opens the linked transaction's own sheet. */
   onOpen: (link: FeedLink) => void
 }
@@ -27,20 +26,7 @@ export function LinkedTransactions({ item, onUnlink, onOpen }: LinkedTransaction
   // Rides the shared accounts query cache, same as TransactionRow. Called before the early return
   // below so the hook order stays fixed across renders.
   const accountMarks = useAccountMarks()
-  // Per link, not one flag for the section: unlinking is two round trips (the dismissal, then the
-  // delete) and several links can be listed, so the spinner has to name the one being removed.
-  // Held above the early return below to keep hook order fixed, same as the logos.
-  const [removingId, setRemovingId] = useState<string | null>(null)
   const markFor = (link: FeedLink) => (link.accountId ? accountMarks.get(link.accountId) ?? null : null)
-
-  const handleUnlink = async (link: FeedLink) => {
-    setRemovingId(link.recordId)
-    try {
-      await onUnlink(link)
-    } finally {
-      setRemovingId(null)
-    }
-  }
 
   if (item.links.length === 0) return null
 
@@ -114,29 +100,13 @@ export function LinkedTransactions({ item, onUnlink, onOpen }: LinkedTransaction
                 ) : null}
               </Text>
               <Pressable
-                onPress={() => void handleUnlink(link)}
-                // Any removal in flight locks every chip: they all write to the same link set, and a
-                // second tap while one is mid-flight is the accidental double-unlink, not a choice.
-                disabled={removingId != null}
+                onPress={() => onUnlink(link)}
                 hitSlop={8}
                 accessibilityRole="button"
-                accessibilityState={{ disabled: removingId != null, busy: removingId === link.recordId }}
-                // Minimum width keeps the chip from collapsing around the spinner, so the card holds
-                // its shape while the row it belongs to is on its way out.
-                // Fixed box, not padding: the spinner is taller than the label it replaces, and
-                // letting the chip grow would shove the card's last line down mid-removal. 24px is
-                // what px-3 py-1 around text-xs already measured.
                 className="h-[24px] min-w-[62px] items-center justify-center rounded-full border px-3"
-                style={{
-                  borderColor: hexToRgba(type.color, 0.45),
-                  opacity: removingId != null && removingId !== link.recordId ? 0.4 : 1,
-                }}
+                style={{ borderColor: hexToRgba(type.color, 0.45) }}
               >
-                {removingId === link.recordId ? (
-                  <ActivityIndicator size="small" color={type.color} />
-                ) : (
-                  <Text className="font-sansMed text-xs" style={{ color: type.color }}>Unlink</Text>
-                )}
+                <Text className="font-sansMed text-xs" style={{ color: type.color }}>Unlink</Text>
               </Pressable>
             </View>
           </Pressable>

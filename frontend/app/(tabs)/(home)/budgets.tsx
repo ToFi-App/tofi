@@ -21,6 +21,7 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { LoadingScreen } from '@/components/ui/LoadingScreen'
 import { ensureNotificationPermission } from '@/lib/notifications/permission'
 import { formatAmount } from '@/lib/format/money'
+import { saveInBackground } from '@/lib/ui/saveInBackground'
 import { filterByMonth, monthFromParams, shiftMonth, type YearMonth } from '@/lib/transactions/filterByMonth'
 import { dailyAllowance, monthElapsedFraction, monthKey, resolveBudgetsForMonth, suggestBudgetAmount } from '@/lib/budgets/budgetMath'
 import { aggregateMonth } from '@/lib/transactions/aggregateMonth'
@@ -69,8 +70,6 @@ export default function BudgetsScreen() {
   // A preset percentage, or null for a custom alert entered in dollars (alertAmountText).
   const [alertPreset, setAlertPreset] = useState<number | null>(DEFAULT_ALERT_PRESET)
   const [alertAmountText, setAlertAmountText] = useState('')
-  const [isSaving, setIsSaving] = useState(false)
-  const [saveError, setSaveError] = useState<string | null>(null)
   const [showOtherCategories, setShowOtherCategories] = useState(false)
 
   const { feed, isLoading, error, dismissError } = useTransactionFeed()
@@ -155,7 +154,6 @@ export default function BudgetsScreen() {
     const isCustom = threshold != null && !ALERT_PRESETS.includes(threshold)
     setAlertPreset(isCustom ? null : (threshold ?? DEFAULT_ALERT_PRESET))
     setAlertAmountText(isCustom && existing ? toDollarText((threshold / 100) * existing.amount) : '')
-    setSaveError(null)
     setEditingCategoryId(categoryId)
   }
 
@@ -184,28 +182,27 @@ export default function BudgetsScreen() {
     setAmountText(String(Math.max(0, next)))
   }
 
-  async function save(amount: string | null) {
+  // Closes at once: useBudgets shows the new amount before the server has it.
+  function save(amount: string | null) {
     if (!editingCategoryId) return
-    setIsSaving(true)
     const armsAlert = amount !== null && alertOn && alertPercent != null
-    try {
-      await budgets.set({
-        categoryId: editingCategoryId,
-        effectiveMonth: monthKey(month),
-        amount,
-        alertThreshold: armsAlert ? alertPercent : null,
-      })
-      setEditingCategoryId(null)
-      // Ask here rather than waiting for the first crossing: the user just armed an alert, so the
-      // prompt is the answer to something they asked for, and it arms the background half now
-      // instead of leaving it mute until an app-open pass happens to catch a crossing. Not
-      // awaited — the sheet has already closed and the save must not hang on a dialog.
-      if (armsAlert) void ensureNotificationPermission({ canPrompt: true })
-    } catch (err) {
-      setSaveError(err instanceof Error ? err.message : 'Could not save this budget. Try again.')
-    } finally {
-      setIsSaving(false)
+    const input = {
+      categoryId: editingCategoryId,
+      effectiveMonth: monthKey(month),
+      amount,
+      alertThreshold: armsAlert ? alertPercent : null,
     }
+    setEditingCategoryId(null)
+    void saveInBackground("Couldn't save this budget", [
+      async () => {
+        await budgets.set(input)
+        // Ask here rather than waiting for the first crossing: the user just armed an alert, so the
+        // prompt is the answer to something they asked for, and it arms the background half now
+        // instead of leaving it mute until an app-open pass happens to catch a crossing. Not
+        // awaited: refusing notifications doesn't mean the budget failed to save.
+        if (armsAlert) void ensureNotificationPermission({ canPrompt: true })
+      },
+    ])
   }
 
   const hasNoCategories = !categories.isLoading && (categories.data?.length ?? 0) === 0
@@ -341,17 +338,11 @@ export default function BudgetsScreen() {
               {editingCategory?.name ?? 'Set budget'}
             </Text>
             {editingBudget ? (
-              <Pressable onPress={() => save(null)} disabled={isSaving} hitSlop={8} accessibilityRole="button" className="rounded-full px-3 py-1.5" style={{ backgroundColor: hexToRgba(colors.expense, 0.1) }}>
+              <Pressable onPress={() => save(null)} hitSlop={8} accessibilityRole="button" className="rounded-full px-3 py-1.5" style={{ backgroundColor: hexToRgba(colors.expense, 0.1) }}>
                 <Text className="font-sansSemi text-sm text-expense">Remove</Text>
               </Pressable>
             ) : null}
           </View>
-
-          {saveError ? (
-            <View className="mb-4">
-              <ErrorBanner message={saveError} onDismiss={() => setSaveError(null)} />
-            </View>
-          ) : null}
 
           {/* The amount on the category's own tint: type it, or step it without the keyboard. */}
           <View className="items-center gap-3 rounded-2xl px-4 py-6" style={{ backgroundColor: hexToRgba(editingCategory?.color ?? colors.primary, 0.12) }}>
@@ -403,7 +394,7 @@ export default function BudgetsScreen() {
             <Button
               label={editingBudget ? 'Save changes' : 'Set budget'}
               onPress={() => save(amountText)}
-              disabled={!isValidAmount || (alertOn && alertPercent == null) || isSaving}
+              disabled={!isValidAmount || (alertOn && alertPercent == null)}
             />
           </View>
         </ScrollView>

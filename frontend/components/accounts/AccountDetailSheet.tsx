@@ -8,14 +8,12 @@ import { AccountGlyph } from '@/components/accounts/AccountGlyph'
 import { FINANCEKIT_ITEM_ID } from '@/lib/financekit/mergeAccounts'
 import { formatMaskableAmount } from '@/lib/format/money'
 import { groupByDay } from '@/lib/transactions/groupByDay'
+import { LazyImageScope, useLazyScope } from '@/components/ui/LazyImage'
 import { BottomSheet, useSheetScroll } from '@/components/ui/BottomSheet'
 import type { SheetScroll } from '@/components/ui/BottomSheet'
 import { DayGroupHeader } from '@/components/transactions/DayGroupHeader'
 import { TransactionRow } from '@/components/transactions/TransactionRow'
-import {
-  TransactionEditorErrorBanner,
-  useTransactionEditorActions,
-} from '@/components/transactions/TransactionEditorProvider'
+import { useTransactionEditorActions } from '@/components/transactions/TransactionEditorProvider'
 import type { FeedItem } from '@/lib/transactions/resolveFeed'
 import type { Category } from '@/types/domain'
 import { SheetHeader } from '@/components/ui/SheetHeader'
@@ -120,6 +118,7 @@ function AccountDetailSheetBody({
   sheetScroll: SheetScroll
   onClose: () => void
 }) {
+  const lazyImages = useLazyScope()
   const insets = useSafeAreaInsets()
   // Wired here rather than by the caller so every row this sheet shows is editable — a linked
   // account's Plaid rows open the detail sheet, the built-in Cash row's manual rows open the
@@ -200,14 +199,15 @@ function AccountDetailSheetBody({
         </Text>
       </View>
 
-      <View className="px-5">
-        <TransactionEditorErrorBanner />
-      </View>
-
       <Text className="mb-2 px-5 font-sansSemi text-sm text-textSecondary">Transactions</Text>
 
+      {/* Every row is mounted up front (see below), so without this so is every row's logo. */}
+      <LazyImageScope scope={lazyImages}>
       <SectionList
         {...sheetScroll.scrollProps}
+        onScroll={(e) => lazyImages.scrolledTo(e.nativeEvent.contentOffset.y)}
+        scrollEventThrottle={16}
+        onContentSizeChange={lazyImages.checkAll}
         sections={sections}
         // Sticky headers OFF. groupByDay turns 696 card transactions into 344 sections — barely two
         // rows a day — and on iOS SectionList makes every one of them a sticky index on the
@@ -229,6 +229,7 @@ function AccountDetailSheetBody({
           <Text className="py-8 text-center font-sans text-sm text-textMuted">{shown.emptyLabel}</Text>
         }
       />
+      </LazyImageScope>
     </>
   )
 }

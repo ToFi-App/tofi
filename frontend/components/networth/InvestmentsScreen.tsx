@@ -17,6 +17,7 @@ import { AccountList, AssetAllocation, type AccountSummaryRow } from '@/componen
 import { FreshnessInfo } from '@/components/investments/FreshnessInfo'
 import { InvestmentHistoryChart } from '@/components/accounts/InvestmentHistoryChart'
 import { HoldingsHeatMap } from '@/components/accounts/HoldingsHeatMap'
+import { LazyImageScope, useLazyScope } from '@/components/ui/LazyImage'
 import { AccountsFilterDropdown } from '@/components/ui/AccountsFilterDropdown'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { IconSwitch, type IconSwitchOption } from '@/components/ui/IconSwitch'
@@ -31,7 +32,6 @@ import { RANGE_LABELS } from '@/components/networth/RangeTabs'
 import { DayGroupHeader } from '@/components/transactions/DayGroupHeader'
 import { TransactionRow } from '@/components/transactions/TransactionRow'
 import {
-  TransactionEditorErrorBanner,
   useTransactionEditorActions,
 } from '@/components/transactions/TransactionEditorProvider'
 import { assetClass, formatGainPct, holdingLabel, holdingsPricedAsOf, monogramText } from '@/lib/accounts/holdings'
@@ -97,6 +97,7 @@ export function InvestmentsScreen() {
   const [view, setView] = useState<InvestmentView>('trend')
   // Whether the page has scrolled under the pinned tabs, which fade it out only then.
   const [isScrolled, setIsScrolled] = useState(false)
+  const lazyImages = useLazyScope()
   // The latest days of transfers first, the rest one tap away, like a position's trades.
   const [showAllTransfers, setShowAllTransfers] = useState(false)
   const isTrend = view === 'trend'
@@ -275,20 +276,21 @@ export function InvestmentsScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: pageBackdrop.stops[0] }} edges={['top']}>
       <PageBackdrop />
+      <LazyImageScope scope={lazyImages}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="pb-10 pt-3"
         refreshControl={refreshControl}
         // The view tabs stay at the top as the page scrolls.
         stickyHeaderIndices={[0]}
-        onScroll={(e) => setIsScrolled(e.nativeEvent.contentOffset.y > 0)}
+        onScroll={(e) => {
+          setIsScrolled(e.nativeEvent.contentOffset.y > 0)
+          lazyImages.scrolledTo(e.nativeEvent.contentOffset.y)
+        }}
+        onContentSizeChange={lazyImages.checkAll}
         scrollEventThrottle={16}
       >
         {header}
-
-        <View className="px-5">
-          <TransactionEditorErrorBanner />
-        </View>
 
         {/* 8pt under the tabs, as on the Overview. */}
         <View className="mt-2">
@@ -426,6 +428,7 @@ export function InvestmentsScreen() {
         ) : null}
         <TabBarSpacer />
       </ScrollView>
+      </LazyImageScope>
     </SafeAreaView>
   )
 }
