@@ -54,7 +54,7 @@ describe('plaidCredentials router', () => {
 
     const result = await caller.capabilities()
 
-    expect(serviceMock.allowedEnvironments).toHaveBeenCalledWith('user@example.com')
+    expect(serviceMock.allowedEnvironments).toHaveBeenCalledWith('user-1', 'user@example.com')
     expect(result).toEqual({ allowedEnvironments: ['production', 'sandbox'] })
   })
 

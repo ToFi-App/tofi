@@ -4,6 +4,9 @@ export const SUBSCRIPTION_MODEL_FLAG = 'subscription-model'
 /** Lets someone new add their own Plaid keys while subscription-model is on. Existing keys never need it. */
 export const OWN_PLAID_KEYS_FLAG = 'own-plaid-keys'
 
+/** Lets someone choose Plaid's sandbox when they first save their own keys. Everyone else gets production only. */
+export const SANDBOX_PLAID_KEYS_FLAG = 'sandbox-plaid-keys'
+
 const TIMEOUT_MS = 2000
 
 /**

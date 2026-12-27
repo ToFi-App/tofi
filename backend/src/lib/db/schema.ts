@@ -28,11 +28,8 @@ const authUsers = authSchema.table('users', {
   id: uuid('id').primaryKey(),
 })
 
-// Developer allowlist. Only these accounts may choose the sandbox Plaid environment; everyone
-// else is pinned to production. Seeded by hand via SQL — deliberately not writable from the app.
-// The lowercase check is a guardrail: lookups normalise the incoming email, so a mixed-case row
-// would silently never match. Better to reject the bad INSERT than to debug a dev who can't
-// see the toggle.
+// No longer read: the sandbox-plaid-keys feature flag decides who may use Plaid's sandbox. Kept only
+// until a migration drops the table.
 export const devEmails = pgTable('dev_emails', {
   email: text('email').primaryKey(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
