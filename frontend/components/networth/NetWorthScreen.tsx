@@ -27,7 +27,8 @@ import { setNetWorthScope } from '@/hooks/useNetWorthScope'
 import { LazyImageScope, useLazyScope } from '@/components/ui/LazyImage'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { LoadErrorBanner } from '@/components/ui/LoadErrorBanner'
-import { EmptyState } from '@/components/ui/EmptyState'
+import { EmptyPreview } from '@/components/emptyStates/EmptyPreview'
+import { BalanceOutline } from '@/components/emptyStates/outlines'
 import { computeNetWorthTotals, isInvestmentAccount, isLiabilityAccount } from '@/lib/accounts/netWorth'
 import { CASH_ON_HAND_KEY } from '@/lib/accounts/composition'
 import type { Account } from '@/types/domain'
@@ -127,19 +128,20 @@ export function NetWorthScreen() {
       <SafeAreaView style={{ flex: 1, backgroundColor: pageBackdrop.stops[0] }} edges={['top']}>
         <PageBackdrop />
         <View className="px-5 pt-4">{error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}</View>
-        {!credentials.data ? (
-          <EmptyState
-            message="Connect your Plaid developer account to get started"
-            actionLabel="Connect Plaid"
-            onAction={() => router.push('/(tabs)/settings/plaid-account')}
-          />
-        ) : (
-          <EmptyState
-            message="Link your first account to get started"
-            actionLabel="Link Account"
-            onAction={addAccount.connectFirstAccount}
-          />
-        )}
+        <EmptyPreview
+          preview={<BalanceOutline listTitle="Your accounts" />}
+          title="See what you’re worth"
+          message={
+            credentials.data
+              ? 'Link your first account and ToFi adds up what you have and what you owe.'
+              : 'Connect your Plaid developer account first, then link your banks.'
+          }
+          action={
+            credentials.data
+              ? { label: 'Link Account', onPress: addAccount.connectFirstAccount, loading: addAccount.isConnecting }
+              : { label: 'Connect Plaid', onPress: () => router.push('/(tabs)/settings/plaid-account') }
+          }
+        />
       </SafeAreaView>
     )
   }

@@ -15,7 +15,8 @@ import { clearItemCache } from '@/lib/storage/mmkv'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { LazyImage, LazyImageScope, useLazyScope } from '@/components/ui/LazyImage'
 import { LoadingScreen } from '@/components/ui/LoadingScreen'
-import { EmptyState } from '@/components/ui/EmptyState'
+import { EmptyPreview } from '@/components/emptyStates/EmptyPreview'
+import { InstitutionsOutline } from '@/components/emptyStates/outlines'
 import { StatusPill } from '@/components/settings/SettingsBlocks'
 import { PlanEndedCard } from '@/components/subscription/PlanEndedCard'
 import { AddAccountFlowSheet } from '@/components/accounts/AddAccountFlowSheet'
@@ -170,11 +171,18 @@ export default function InstitutionsScreen() {
         {header}
         {linkErrorBanner ? <View className="px-5 pt-4">{linkErrorBanner}</View> : null}
         {/* No banks to choose between, so straight to Link, as Net Worth's empty state does. */}
-        <EmptyState
-          message={access === 'none' ? 'A plan connects your banks and investments, so everything updates on its own.' : 'No linked institutions'}
-          actionLabel={access === 'none' ? 'See the Plan' : 'Link Account'}
-          onAction={() => {
-            if (!busy) addAccount.connectFirstAccount()
+        <EmptyPreview
+          preview={<InstitutionsOutline />}
+          title="Nothing linked yet"
+          message={
+            access === 'none'
+              ? 'A plan connects your banks and investments, so everything updates on its own.'
+              : 'Your banks, cards and investments go here.'
+          }
+          action={{
+            label: access === 'none' ? 'See the Plan' : 'Link Account',
+            onPress: addAccount.connectFirstAccount,
+            loading: isConnecting,
           }}
         />
         {/* The header "+" still opens the picker here: with no banks yet it offers a new bank and

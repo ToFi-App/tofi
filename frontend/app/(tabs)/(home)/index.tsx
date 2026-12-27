@@ -14,7 +14,7 @@ import { useAccounts } from '@/hooks/useAccounts'
 import { useCategories } from '@/hooks/useCategories'
 import { LazyImageScope, useLazyScope } from '@/components/ui/LazyImage'
 import { LoadErrorBanner } from '@/components/ui/LoadErrorBanner'
-import { EmptyState } from '@/components/ui/EmptyState'
+import { HomeEmpty } from '@/components/emptyStates/HomeEmpty'
 import { LoadingScreen } from '@/components/ui/LoadingScreen'
 import type { IconSwitchOption } from '@/components/ui/IconSwitch'
 import { MonthCharts } from '@/components/visualizations/MonthCharts'
@@ -159,13 +159,7 @@ export default function DashboardScreen() {
 
   if (isLoading) return <LoadingScreen />
 
-  if (hasNoAccounts) {
-    return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
-        <EmptyState message="Link an account in Settings to see your spending here." />
-      </SafeAreaView>
-    )
-  }
+  if (hasNoAccounts) return <HomeEmpty />
 
   const monthParams = (target: YearMonth) => ({ year: String(target.year), month: String(target.month) })
 
