@@ -5,7 +5,6 @@ import {
   groupIdByItemId,
   groupShowsInMonth,
   groupStartMonthKey,
-  hideActiveGroupMembers,
   memberItemId,
   memberRefFor,
   nextGroupColor,
@@ -124,21 +123,6 @@ describe('summarizeGroup', () => {
     ])
     const s = summarizeGroup(group('trip'), groupIdByItemId([member('trip', 'airbnb'), member('trip', 'venmo')]), netted)
     expect(s.net).toBe(-630)
-  })
-})
-
-describe('hideActiveGroupMembers', () => {
-  const items = [item('a', 10, '2026-11-14'), item('b', 10, '2026-11-15'), item('c', 10, '2026-11-15')]
-
-  it('drops members of active groups and keeps resolved ones', () => {
-    const groups = [group('active'), group('done', '2026-11-20T00:00:00Z')]
-    const out = hideActiveGroupMembers(items, groups, groupIdByItemId([member('active', 'a'), member('done', 'b')]))
-    expect(out.map((i) => i.id)).toEqual(['b', 'c'])
-  })
-
-  it('returns the same array when nothing is hidden, so downstream memos hold', () => {
-    expect(hideActiveGroupMembers(items, [], groupIdByItemId([]))).toBe(items)
-    expect(hideActiveGroupMembers(items, [group('done', '2026-11-20T00:00:00Z')], groupIdByItemId([member('done', 'a')]))).toBe(items)
   })
 })
 

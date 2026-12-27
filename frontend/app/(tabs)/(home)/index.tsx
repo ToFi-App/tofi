@@ -68,7 +68,7 @@ export default function DashboardScreen() {
   // the Cash Flow page.
   const [chartPage, setChartPage] = useState(0)
 
-  const { feed, categoryById, isLoading, error, refresh } = useTransactionFeed()
+  const { feed, categoryById, isLoading, error, dismissError, refresh } = useTransactionFeed()
   const refreshControl = usePullToRefresh(refresh)
   const accounts = useAccounts()
   const categories = useCategories()
@@ -186,7 +186,9 @@ export default function DashboardScreen() {
 
   // Save errors are reported by the edit sheets themselves (CategoryDetailSheet owns the editor),
   // so this screen only surfaces its own data-loading failure.
-  const errorBanner = error ? <ErrorBanner message="Something went wrong loading your data." /> : null
+  const errorBanner = error ? (
+    <ErrorBanner message="Something went wrong loading your data." onDismiss={dismissError} isLoadError />
+  ) : null
 
   // The gradient's first stop, flat: behind the status bar, above the top section when pulled down
   // to refresh, and on the collapsed bar. The gradient runs straight down from it, so the three
