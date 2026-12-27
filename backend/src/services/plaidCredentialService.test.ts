@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const repoMock = {
   upsert: vi.fn(),
@@ -20,9 +20,51 @@ const DEV = { userId: 'dev-1', email: 'dev@example.com' }
 describe('plaidCredentialService', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.stubEnv('VERCEL', '1')
     devEmailMock.isAllowed.mockResolvedValue(false)
     repoMock.getDecrypted.mockResolvedValue(null)
     itemGet.mockResolvedValue({ data: {} })
+  })
+
+  afterEach(() => vi.unstubAllEnvs())
+
+  describe('on a local backend', () => {
+    beforeEach(() => vi.stubEnv('VERCEL', ''))
+
+    it('offers sandbox only, whether or not the user is an allowlisted dev', async () => {
+      const { plaidCredentialService } = await import('./plaidCredentialService.js')
+
+      await expect(plaidCredentialService.allowedEnvironments(NON_DEV.email)).resolves.toEqual(['sandbox'])
+      devEmailMock.isAllowed.mockResolvedValue(true)
+      await expect(plaidCredentialService.allowedEnvironments(DEV.email)).resolves.toEqual(['sandbox'])
+    })
+
+    it('refuses production keys without sending them to Plaid or saving them', async () => {
+      const { plaidCredentialService } = await import('./plaidCredentialService.js')
+      const input = { clientId: 'client-abc', secret: 'secret-abc', environment: 'production' } as const
+
+      for (const result of [
+        await plaidCredentialService.test(DEV.userId, DEV.email, input),
+        await plaidCredentialService.save(DEV.userId, DEV.email, input),
+      ]) {
+        expect(result).toMatchObject({ ok: false, errorCode: 'ENVIRONMENT_NOT_ALLOWED' })
+      }
+      expect(createPlaidClient).not.toHaveBeenCalled()
+      expect(repoMock.upsert).not.toHaveBeenCalled()
+    })
+
+    it('saves sandbox keys', async () => {
+      const { plaidCredentialService } = await import('./plaidCredentialService.js')
+
+      const result = await plaidCredentialService.save(NON_DEV.userId, NON_DEV.email, {
+        clientId: 'client-abc',
+        secret: 'secret-abc',
+        environment: 'sandbox',
+      })
+
+      expect(result).toEqual({ ok: true })
+      expect(repoMock.upsert).toHaveBeenCalled()
+    })
   })
 
   describe('allowedEnvironments', () => {

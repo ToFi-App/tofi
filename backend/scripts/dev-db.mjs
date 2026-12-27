@@ -13,7 +13,6 @@ import { randomBytes } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import dotenv from 'dotenv'
-import postgres from 'postgres'
 
 const backend = fileURLToPath(new URL('..', import.meta.url))
 const root = fileURLToPath(new URL('../..', import.meta.url))
@@ -50,7 +49,7 @@ function writeEnv(path, values) {
   writeFileSync(path, `# Written by backend/scripts/dev-db.mjs (npm run db:start). Local dev only.\n${lines.join('\n')}\n`)
 }
 
-async function start() {
+function start() {
   if (spawnSync('docker', ['info'], { stdio: 'ignore' }).status !== 0) fail('Docker is not running. Open OrbStack, then try again.')
 
   const hosted = readEnv(`${backend}.env`)
@@ -84,32 +83,13 @@ async function start() {
   })
 
   run('npm', ['run', '--silent', 'db:migrate'], { cwd: backend, stdio: 'inherit' })
-  await makeEveryoneADeveloper(local.DB_URL)
 
   console.log(`\nLocal database ready. Browse it at ${local.STUDIO_URL}`)
   console.log('Next: npm run dev here, and restart Expo so it picks up the local settings.')
 }
 
-/** Every local account may choose Plaid's sandbox, which hosted accounts need a dev_emails row for. */
-async function makeEveryoneADeveloper(url) {
-  const sql = postgres(url, { max: 1, onnotice: () => {} })
-  await sql.unsafe(`
-    create schema if not exists dev;
-    create or replace function dev.allow_sandbox() returns trigger language plpgsql security definer set search_path = '' as $$
-    begin
-      if new.email is not null then
-        insert into public.dev_emails (email) values (lower(new.email)) on conflict do nothing;
-      end if;
-      return new;
-    end $$;
-    create or replace trigger allow_sandbox after insert or update of email on auth.users
-      for each row execute function dev.allow_sandbox();
-  `)
-  await sql.end()
-}
-
 const command = process.argv[2]
-if (command === 'start') await start()
+if (command === 'start') start()
 else if (command === 'stop') {
   const id = existingStackId()
   if (id) run('supabase', ['stop', '--stack', id], { stdio: 'inherit' })

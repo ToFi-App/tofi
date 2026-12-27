@@ -11,6 +11,9 @@ type TestResult = { ok: true } | { ok: false; errorCode: string; message: string
 // every linked bank with no way back except re-linking. Only the secret rotates, which is safe
 // because rotation happens within the same client and environment.
 async function resolveAllowedEnvironments(email: string | null): Promise<Environment[]> {
+  // Off Vercel this is someone's own machine, where linking and unlinking are being tested. Real
+  // banks stay out of it: each one linked spends a connection Plaid never gives back.
+  if (!process.env.VERCEL) return ['sandbox']
   return (await devEmailRepository.isAllowed(email)) ? ['production', 'sandbox'] : ['production']
 }
 
@@ -35,11 +38,15 @@ async function probeCredentials(input: CredentialInput): Promise<TestResult> {
   }
 }
 
-const ENVIRONMENT_NOT_ALLOWED = {
-  ok: false,
-  errorCode: 'ENVIRONMENT_NOT_ALLOWED',
-  message: 'This account can only use production Plaid keys.',
-} as const
+function environmentNotAllowed(allowed: Environment[]): TestResult {
+  return {
+    ok: false,
+    errorCode: 'ENVIRONMENT_NOT_ALLOWED',
+    message: allowed.includes('production')
+      ? 'This account can only use production Plaid keys.'
+      : 'A local backend only accepts sandbox Plaid keys.',
+  }
+}
 
 export const plaidCredentialService = {
   allowedEnvironments: resolveAllowedEnvironments,
@@ -62,7 +69,7 @@ export const plaidCredentialService = {
     // save() gates it. Probing writes nothing, but refusing here keeps the two endpoints
     // telling the same story rather than one accepting what the other rejects.
     const allowed = await resolveAllowedEnvironments(email)
-    if (!allowed.includes(input.environment)) return ENVIRONMENT_NOT_ALLOWED
+    if (!allowed.includes(input.environment)) return environmentNotAllowed(allowed)
 
     return probeCredentials(input)
   },
@@ -89,7 +96,7 @@ export const plaidCredentialService = {
       }
     } else {
       const allowed = await resolveAllowedEnvironments(email)
-      if (!allowed.includes(input.environment)) return ENVIRONMENT_NOT_ALLOWED
+      if (!allowed.includes(input.environment)) return environmentNotAllowed(allowed)
     }
 
     const result = await probeCredentials(input)

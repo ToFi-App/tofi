@@ -37,7 +37,7 @@ export function PlaidCredentialsForm({ onSaved }: PlaidCredentialsFormProps) {
   // else, so this keeps the client honest rather than merely convenient.
   const submission = existing
     ? { clientId: existing.clientId, secret, environment: existing.environment as PlaidEnvironment }
-    : { clientId, secret, environment: (canChooseEnvironment ? environment : 'production') as PlaidEnvironment }
+    : { clientId, secret, environment: (canChooseEnvironment ? environment : allowedEnvironments[0]) as PlaidEnvironment }
 
   async function handleTest() {
     setTestResult({ status: 'idle' })
