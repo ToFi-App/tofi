@@ -15,8 +15,8 @@ import { trialReminderDate } from '@/lib/subscription/trialReminder'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const ICON_SIZE = 40
-/** How far the points spread to fill a tall screen, before they'd stop reading as one list. */
-const POINTS_MAX_HEIGHT = 340
+/** Leaves room on a tall screen for a message above the plans, so the points don't move when one appears. */
+const POINTS_MAX_HEIGHT = 280
 
 interface Point {
   icon: ComponentProps<typeof Ionicons>['name']
@@ -99,7 +99,7 @@ interface PaywallProps {
  * Apple. App Review needs each plan's price and length, and the Terms and Privacy links, to stay on it.
  */
 export function Paywall({ onActive, onNotNow, notice, insets, children }: PaywallProps) {
-  const [cycle, setCycle] = useState<PlanCycle>('annual')
+  const [cycle, setCycle] = useState<PlanCycle>('monthly')
   const { isAvailable, offers, loadFailed, retry, busy, error, dismissError, buy, restore } = usePlanPurchase(onActive)
   const canRemind = useCanRemind()
   const offer = offers?.find((o) => o.cycle === cycle) ?? offers?.[0]
