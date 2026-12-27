@@ -20,9 +20,25 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD')
  */
 const alpacaSymbol = z.string().regex(/^[A-Z][A-Z0-9.]{0,9}$/, 'Not an Alpaca equity symbol')
 
+/**
+ * Lookups in progress, by user. The app asks for holdings and activity once per account, batched into
+ * one request, and each call used to read the same credentials and items again. Calls that overlap
+ * share one read; it is dropped the moment it settles, so no decrypted token is kept and a bank linked
+ * or disconnected since is always seen.
+ */
+const linkedItemsInFlight = new Map<string, ReturnType<typeof plaidAccessService.linkedItems>>()
+
+function linkedItems(userId: string) {
+  const existing = linkedItemsInFlight.get(userId)
+  if (existing) return existing
+  const loading = plaidAccessService.linkedItems(userId).finally(() => linkedItemsInFlight.delete(userId))
+  linkedItemsInFlight.set(userId, loading)
+  return loading
+}
+
 /** The user's Plaid client and one of their items' tokens; rejects an item that isn't theirs. */
 async function resolveItem(userId: string, itemId: string) {
-  const items = await plaidAccessService.linkedItems(userId)
+  const items = await linkedItems(userId)
   const item = items.find((i) => i.itemId === itemId)
   if (!item) throw notFoundError('This account is not linked to your profile.')
 

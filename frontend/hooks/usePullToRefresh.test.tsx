@@ -14,8 +14,15 @@ const invalidate = {
   transactions: vi.fn(async () => {}),
   syncedAt: vi.fn(async () => {}),
 }
+/** The lists otherwise reused for an hour. */
+const editedLists = vi.fn(async () => {})
 const utils = {
-  accounts: { list: { invalidate: invalidate.accounts } },
+  accounts: { list: { invalidate: invalidate.accounts }, listInstitutions: { invalidate: editedLists } },
+  categories: { list: { invalidate: editedLists } },
+  subcategories: { list: { invalidate: editedLists } },
+  plaidCategoryMappings: { list: { invalidate: editedLists } },
+  vendorMappings: { list: { invalidate: editedLists } },
+  accountOrders: { list: { invalidate: editedLists } },
   investments: {
     holdings: { invalidate: invalidate.holdings },
     activity: { invalidate: invalidate.activity },
@@ -49,7 +56,7 @@ describe('usePullToRefresh', () => {
     return () => act(async () => control.props.onRefresh())
   }
 
-  it('reloads only the balances with the subscription-model flag off', async () => {
+  it('leaves investments alone with the subscription-model flag off', async () => {
     isFlagOn = false
     await mount()()
 
@@ -57,6 +64,7 @@ describe('usePullToRefresh', () => {
     for (const call of [invalidate.holdings, invalidate.activity, invalidate.transactions, invalidate.syncedAt]) {
       expect(call).not.toHaveBeenCalled()
     }
+    expect(editedLists).toHaveBeenCalledTimes(6)
   })
 
   it('reloads holdings and trades with the balances, but not again on a repeat pull', async () => {
@@ -69,6 +77,7 @@ describe('usePullToRefresh', () => {
     await pull()
     expect(invalidate.accounts).toHaveBeenCalledTimes(2)
     expect(invalidate.holdings).toHaveBeenCalledTimes(1)
+    expect(editedLists).toHaveBeenCalledTimes(12)
 
     vi.advanceTimersByTime(30_000)
     await pull()

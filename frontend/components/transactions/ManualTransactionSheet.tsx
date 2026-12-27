@@ -27,7 +27,6 @@ interface ManualTransactionSheetProps {
   transaction?: ManualTransaction
   categories: Category[]
   subcategories: Subcategory[]
-  isSaving: boolean
   onClose: () => void
   onSave: (input: ManualTransactionInput) => void
   onDelete?: () => void
@@ -59,7 +58,6 @@ export function ManualTransactionSheet({
   transaction,
   categories,
   subcategories,
-  isSaving,
   onClose,
   onSave,
   onDelete,
@@ -332,7 +330,7 @@ export function ManualTransactionSheet({
         ) : null}
 
         <View className="mt-4 gap-2">
-          <Button label="Save Transaction" onPress={handleSave} disabled={!isValidAmount} loading={isSaving} />
+          <Button label="Save Transaction" onPress={handleSave} disabled={!isValidAmount} />
           {onDelete ? <Button label="Delete Transaction" variant="ghost" onPress={onDelete} /> : null}
         </View>
       </ScrollView>

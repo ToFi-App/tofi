@@ -63,7 +63,6 @@ export function TransactionEditSheets({ editor, onOpenGroup }: TransactionEditSh
         categories={editor.categories}
         subcategories={editor.subcategories}
         pendingTransfer={editor.pendingTransfer}
-        isSaving={editor.isSavingDetail}
         onClose={editor.closeDetailSheet}
         onSave={editor.saveCategory}
         onOpenTransfer={editor.openTransfer}
@@ -91,7 +90,6 @@ export function TransactionEditSheets({ editor, onOpenGroup }: TransactionEditSh
           transaction={editor.editingManual ?? undefined}
           categories={editor.categories}
           subcategories={editor.subcategories}
-          isSaving={editor.isSavingManual}
           onClose={editor.closeManualSheet}
           onSave={editor.saveManual}
           onDelete={editor.editingManual ? editor.deleteManual : undefined}

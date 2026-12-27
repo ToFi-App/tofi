@@ -171,17 +171,4 @@ export const transactionGroupRepository = {
       .in('id', memberIds)
     if (error) throw error
   },
-
-  /** Pending-to-posted: repoints members at the posted id, alongside overrides and transfers. */
-  async migrateTransactionIds(jwt: string, migrations: Array<{ oldId: string; newId: string }>): Promise<void> {
-    const client = getScopedClient(jwt)
-    for (const { oldId, newId } of migrations) {
-      const { error } = await client
-        .from('transaction_group_members')
-        .update({ plaid_transaction_id: newId })
-        .eq('plaid_transaction_id', oldId)
-      if (error) throw error
-    }
-  },
-
 }

@@ -20,6 +20,8 @@ import type { PendingTransfer } from '@/lib/transfers/buildTransferInputs'
 import type { FeedItem, FeedLink } from '@/lib/transactions/resolveFeed'
 import type { Account, Category, ManualTransaction, Subcategory, TransferKind } from '@/types/domain'
 import { haptics } from '@/lib/ui/haptics'
+import { isOptimisticId } from '@/lib/api/optimistic'
+import { saveInBackground } from '@/lib/ui/saveInBackground'
 
 // Handoffs between the sheets are synchronous. They used to be deferred behind a setTimeout
 // because each sheet was its own native modal and iOS will not present one while another is
@@ -43,26 +45,16 @@ export interface TransactionEditor {
   activeSheetItem: FeedItem | null
   manualSheetOpen: boolean
   editingManual: ManualTransaction | null
-  isSavingManual: boolean
-  /**
-   * True for the whole of the detail sheet's save — the override, the optional vendor rule and one
-   * transfer create per counterpart — and for unmarking, which deletes one link at a time. Tracking
-   * the sequence rather than any single mutation is the point: between two awaits every individual
-   * mutation reads idle, which is exactly when the sheet looked frozen.
-   */
-  isSavingDetail: boolean
-  saveError: string | null
-  dismissSaveError: () => void
   /** Opens the detail sheet for Plaid items, the manual edit sheet for manual ones. */
   openTransaction: (item: FeedItem) => void
   openNewManual: () => void
   closeDetailSheet: () => void
   closeManualSheet: () => void
-  saveCategory: (input: { categoryId: string | null; subcategoryId: string | null; applyToVendor: boolean; note: string | null }) => Promise<void>
-  saveManual: (input: ManualInput) => Promise<void>
+  saveCategory: (input: { categoryId: string | null; subcategoryId: string | null; applyToVendor: boolean; note: string | null }) => void
+  saveManual: (input: ManualInput) => void
   deleteManual: () => void
   /** Removes a single link from the open transaction, leaving its other links in place. */
-  unlink: (link: FeedLink) => Promise<void>
+  unlink: (link: FeedLink) => void
   /** Swaps the open sheet for the linked transaction's own, when it's in the feed. */
   openLink: (link: FeedLink) => void
 
@@ -77,11 +69,11 @@ export interface TransactionEditor {
   confirmTransfer: (input: { kind: TransferKind; counterpartIds: string[]; amounts?: Record<string, number> }) => void
   declineTransfer: () => void
   clearPendingTransfer: () => void
-  unmarkTransfer: () => Promise<void>
+  unmarkTransfer: () => void
   /** Hands the manual edit (unsaved) to the transfer sheet the moment a mark toggle flips —
    *  the same immediate flow the Plaid detail sheet has. The link is written on save. */
   openManualTransfer: (input: ManualInput, forcedKind?: TransferKind) => void
-  saveManualAndUnmarkTransfer: (input: ManualInput) => Promise<void>
+  saveManualAndUnmarkTransfer: (input: ManualInput) => void
   /** True when the manual transaction being edited is already a leg of a transfer. */
   editingManualIsTransfer: boolean
   /** True when the manual transaction being edited is already part of a reimbursement. */
@@ -91,13 +83,13 @@ export interface TransactionEditor {
 // Owns every piece of state and every mutation behind the three transaction edit sheets, so any
 // screen that lists transactions — the Transactions tab, the account detail sheet — gets the same
 // editing behaviour by pairing this with <TransactionEditSheets />.
+//
+// Saving closes the sheet at once: the hooks behind each write show it in the feed before the server
+// answers (lib/api/optimistic.ts), and a failure puts it back and says so (saveInBackground).
 export function useTransactionEditor(feed: FeedItem[]): TransactionEditor {
   const [activeSheetItem, setActiveSheetItem] = useState<FeedItem | null>(null)
   const [manualSheetOpen, setManualSheetOpen] = useState(false)
   const [editingManual, setEditingManual] = useState<ManualTransaction | null>(null)
-  const [saveError, setSaveError] = useState<string | null>(null)
-  const [isSavingDetail, setIsSavingDetail] = useState(false)
-  const [isSavingManual, setIsSavingManual] = useState(false)
   const [transferItem, setTransferItem] = useState<FeedItem | null>(null)
   const [pendingTransfer, setPendingTransfer] = useState<PendingTransfer | null>(null)
   const [transferForcedKind, setTransferForcedKind] = useState<TransferKind | undefined>(undefined)
@@ -125,6 +117,8 @@ export function useTransactionEditor(feed: FeedItem[]): TransactionEditor {
   )
 
   const openTransaction = useCallback((item: FeedItem) => {
+    // Just added and not yet confirmed: its real id, which any edit needs, is a moment away.
+    if (isOptimisticId(item.id)) return
     if (item.source === 'manual') {
       setEditingManual({
         id: item.id,
@@ -170,48 +164,38 @@ export function useTransactionEditor(feed: FeedItem[]): TransactionEditor {
   }, [])
 
   const saveCategory = useCallback(
-    async (input: { categoryId: string | null; subcategoryId: string | null; applyToVendor: boolean; note: string | null }) => {
+    (input: { categoryId: string | null; subcategoryId: string | null; applyToVendor: boolean; note: string | null }) => {
       if (!activeSheetItem) return
-      setIsSavingDetail(true)
-      try {
-        // One override row carries both edits, so a note is written whenever it changed even
-        // if no category is picked — and a category-only save must not erase a saved note.
-        const noteChanged = (input.note ?? null) !== (activeSheetItem.note ?? null)
+      // One override row carries both edits, so a note is written whenever it changed even
+      // if no category is picked — and a category-only save must not erase a saved note.
+      const noteChanged = (input.note ?? null) !== (activeSheetItem.note ?? null)
 
-        // None of these writes depend on another's result — the vendor mapping only needs the
-        // input the user already typed, and every transfer leg references activeSheetItem/the
-        // chosen counterparts, not anything overrides.upsert or vendorMappings.upsert return.
-        // Each one's onSuccess invalidates its own query, and the feed's useMemo depends on all
-        // three (overrides, vendor mappings, transfers), so running them in stages meant paying
-        // that full-history recompute once per stage instead of once per save.
-        const tasks: Promise<unknown>[] = []
-        if (input.categoryId || noteChanged) {
-          tasks.push(
-            overrides.upsert({
-              plaidTransactionId: activeSheetItem.id,
-              categoryId: input.categoryId,
-              subcategoryId: input.subcategoryId,
-              note: input.note,
-            }),
-          )
-          if (input.categoryId && input.applyToVendor) {
-            tasks.push(
-              vendorMappings.upsert({ vendorName: activeSheetItem.merchantName, categoryId: input.categoryId, subcategoryId: input.subcategoryId }),
-            )
-          }
+      // None of these writes depend on another's result — the vendor mapping only needs the
+      // input the user already typed, and every transfer leg references activeSheetItem/the
+      // chosen counterparts — so they all go at once.
+      const writes: (() => Promise<unknown>)[] = []
+      if (input.categoryId || noteChanged) {
+        writes.push(() =>
+          overrides.upsert({
+            plaidTransactionId: activeSheetItem.id,
+            categoryId: input.categoryId,
+            subcategoryId: input.subcategoryId,
+            note: input.note,
+          }),
+        )
+        const { categoryId } = input
+        if (categoryId && input.applyToVendor) {
+          writes.push(() => vendorMappings.upsert({ vendorName: activeSheetItem.merchantName, categoryId, subcategoryId: input.subcategoryId }))
         }
-        if (pendingTransfer) {
-          tasks.push(...buildTransferInputs(activeSheetItem, pendingTransfer, feed).map((input) => transfers.create(input)))
-        }
-        await Promise.all(tasks)
-        haptics.success()
-        if (pendingTransfer) setPendingTransfer(null)
-        setActiveSheetItem(null)
-      } catch (err) {
-        setSaveError(err instanceof Error ? err.message : 'Could not save this change. Try again.')
-      } finally {
-        setIsSavingDetail(false)
       }
+      if (pendingTransfer) {
+        for (const transfer of buildTransferInputs(activeSheetItem, pendingTransfer, feed)) writes.push(() => transfers.create(transfer))
+      }
+
+      haptics.success()
+      setPendingTransfer(null)
+      setActiveSheetItem(null)
+      void saveInBackground("Couldn't save your changes", writes)
     },
     [activeSheetItem, feed, overrides, pendingTransfer, transfers, vendorMappings],
   )
@@ -233,48 +217,29 @@ export function useTransactionEditor(feed: FeedItem[]): TransactionEditor {
     [editingManual, feed],
   )
 
-  // The save itself, without the saving flag: the two entry points below each raise the flag once
-  // around their own whole sequence, so wrapping it here too would clear it early on the path that
-  // still has links to unmark.
-  const saveManualSequence = useCallback(
-    async (input: ManualInput) => {
-      try {
-        // Same contract as saveCategory: the counterpart picked in the transfer sheet is only
-        // written when the edit itself is saved, so abandoning the edit abandons the link. The
-        // transfer legs reference editingManual.id (already known) rather than anything the
-        // update call returns, so the two writes have no data dependency and can run together.
-        const tasks: Promise<unknown>[] = [
-          editingManual ? manualTransactions.update({ id: editingManual.id, ...input }) : manualTransactions.create(input),
-        ]
-        if (pendingTransfer && editingManual) {
-          const standIn = editedManualAsFeedItem(input)
-          if (standIn) {
-            tasks.push(...buildTransferInputs(standIn, pendingTransfer, feed).map((transferInput) => transfers.create(transferInput)))
-          }
-        }
-        await Promise.all(tasks)
-        haptics.success()
-        if (pendingTransfer && editingManual) setPendingTransfer(null)
-        setManualSheetOpen(false)
-        setEditingManual(null)
-      } catch (err) {
-        setSaveError(err instanceof Error ? err.message : 'Could not save this transaction. Try again.')
+  /** Closes the manual sheet and saves it, along with anything else the save should carry. */
+  const commitManual = useCallback(
+    (input: ManualInput, alsoWrite: (() => Promise<unknown>)[] = []) => {
+      // Same contract as saveCategory: the counterpart picked in the transfer sheet is only
+      // written when the edit itself is saved, so abandoning the edit abandons the link. The
+      // transfer legs reference editingManual.id (already known) rather than anything the
+      // update call returns, so the two writes have no data dependency and can run together.
+      const writes: (() => Promise<unknown>)[] = [
+        () => (editingManual ? manualTransactions.update({ id: editingManual.id, ...input }) : manualTransactions.create(input)),
+      ]
+      const standIn = pendingTransfer ? editedManualAsFeedItem(input) : null
+      if (pendingTransfer && standIn) {
+        for (const transfer of buildTransferInputs(standIn, pendingTransfer, feed)) writes.push(() => transfers.create(transfer))
       }
+
+      haptics.success()
+      closeManualSheet()
+      void saveInBackground("Couldn't save this transaction", [...writes, ...alsoWrite])
     },
-    [editingManual, manualTransactions, pendingTransfer, editedManualAsFeedItem, feed, transfers],
+    [editingManual, manualTransactions, pendingTransfer, editedManualAsFeedItem, feed, transfers, closeManualSheet],
   )
 
-  const saveManual = useCallback(
-    async (input: ManualInput) => {
-      setIsSavingManual(true)
-      try {
-        await saveManualSequence(input)
-      } finally {
-        setIsSavingManual(false)
-      }
-    },
-    [saveManualSequence],
-  )
+  const saveManual = useCallback((input: ManualInput) => commitManual(input), [commitManual])
 
   const openTransfer = useCallback(
     (forcedKind?: TransferKind) => {
@@ -327,39 +292,41 @@ export function useTransactionEditor(feed: FeedItem[]): TransactionEditor {
     resumeAfterTransfer()
   }, [resumeAfterTransfer])
 
-  // Removes one link. unmark rather than delete, so the dismissal it writes stops the next
-  // detection pass re-creating the pair the user just took apart.
-  const unlink = useCallback(
-    async (link: FeedLink) => {
-      try {
-        await transfers.unmark({ id: link.recordId })
-      } catch (err) {
-        setSaveError(err instanceof Error ? err.message : 'Could not remove this link. Try again.')
+  /**
+   * The writes that remove these links, or null (having said why) while one is still being created and
+   * has no id to remove it by. unmark rather than delete, so the dismissal it writes stops the next
+   * detection pass re-creating the pair the user just took apart.
+   */
+  const unlinkWrites = useCallback(
+    (links: FeedLink[]) => {
+      if (links.some((link) => isOptimisticId(link.recordId))) {
+        Alert.alert('Still saving this link', 'Try again in a moment.')
+        return null
       }
+      return links.map((link) => () => transfers.unmark({ id: link.recordId }))
     },
     [transfers],
   )
 
-  // Unmarking drops every link the item has. Driven off item.links rather than item.transferId:
-  // a reimbursed expense can hold several links and is never stamped with a transferId at all, so
-  // the old guard on transferId made unmarking one silently do nothing.
-  const unmarkTransferItem = useCallback(
-    async (item: FeedItem) => {
-      for (const link of item.links) await unlink(link)
+  const unlink = useCallback(
+    (link: FeedLink) => {
+      const writes = unlinkWrites([link])
+      if (writes) void saveInBackground("Couldn't remove this link", writes)
     },
-    [unlink],
+    [unlinkWrites],
   )
 
-  const unmarkTransfer = useCallback(async () => {
-    if (!activeSheetItem) return
-    setIsSavingDetail(true)
-    try {
-      await unmarkTransferItem(activeSheetItem)
-    } finally {
-      setIsSavingDetail(false)
-    }
+  // Unmarking drops every link the item has. Driven off item.links rather than item.transferId:
+  // a reimbursed expense can hold several links and is never stamped with a transferId at all, so
+  // the old guard on transferId made unmarking one silently do nothing. The live item, whose links
+  // are current: one unlinked since the sheet opened is already gone.
+  const unmarkTransfer = useCallback(() => {
+    if (!liveActiveSheetItem) return
+    const writes = unlinkWrites(liveActiveSheetItem.links)
+    if (!writes) return
     setActiveSheetItem(null)
-  }, [activeSheetItem, unmarkTransferItem])
+    void saveInBackground("Couldn't unlink this transaction", writes)
+  }, [liveActiveSheetItem, unlinkWrites])
 
   // The manual-edit counterpart of the detail sheet's toggles: hand the (unsaved) edit to the
   // transfer sheet the moment a toggle flips. The manual sheet closes but keeps editingManual —
@@ -381,17 +348,11 @@ export function useTransactionEditor(feed: FeedItem[]): TransactionEditor {
   )
 
   const saveManualAndUnmarkTransfer = useCallback(
-    async (input: ManualInput) => {
-      const item = editedManualAsFeedItem(input)
-      setIsSavingManual(true)
-      try {
-        await saveManualSequence(input)
-        if (item) await unmarkTransferItem(item)
-      } finally {
-        setIsSavingManual(false)
-      }
+    (input: ManualInput) => {
+      const writes = unlinkWrites(editedManualAsFeedItem(input)?.links ?? [])
+      if (writes) commitManual(input, writes)
     },
-    [editedManualAsFeedItem, saveManualSequence, unmarkTransferItem],
+    [commitManual, editedManualAsFeedItem, unlinkWrites],
   )
 
   const transferCandidateItems = useMemo(
@@ -427,19 +388,14 @@ export function useTransactionEditor(feed: FeedItem[]): TransactionEditor {
         {
           text: 'Delete',
           style: 'destructive',
-          onPress: async () => {
-            try {
-              await manualTransactions.delete({ id })
-              setManualSheetOpen(false)
-              setEditingManual(null)
-            } catch (err) {
-              setSaveError(err instanceof Error ? err.message : 'Could not delete this transaction. Try again.')
-            }
+          onPress: () => {
+            closeManualSheet()
+            void saveInBackground("Couldn't delete this transaction", [() => manualTransactions.delete({ id })])
           },
         },
       ],
     )
-  }, [editingManual, feed, manualTransactions])
+  }, [editingManual, feed, manualTransactions, closeManualSheet])
 
   return {
     accounts: accounts.data ?? [],
@@ -448,10 +404,6 @@ export function useTransactionEditor(feed: FeedItem[]): TransactionEditor {
     activeSheetItem: liveActiveSheetItem,
     manualSheetOpen,
     editingManual,
-    isSavingManual,
-    isSavingDetail,
-    saveError,
-    dismissSaveError: useCallback(() => setSaveError(null), []),
     openTransaction,
     openNewManual,
     // Dismissing the detail sheet discards the transfer chosen alongside it — nothing was

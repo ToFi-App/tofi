@@ -13,7 +13,7 @@ import type { FeedItem } from '@/lib/transactions/resolveFeed'
  */
 
 // react-native cannot be imported under vitest's node environment, and the hook only reaches for
-// Alert (the manual-delete confirmation, which this file never triggers).
+// Alert (a failed save, and the manual-delete confirmation).
 vi.mock('react-native', () => ({ Alert: { alert: vi.fn() } }))
 // expo-haptics is a native module and can't load under node; the haptics are fire-and-forget anyway.
 vi.mock('@/lib/ui/haptics', () => ({
@@ -24,9 +24,9 @@ const noopMutations = {
   create: vi.fn(async () => {}),
   update: vi.fn(async () => {}),
   delete: vi.fn(async () => {}),
-  upsert: vi.fn(async () => {}),
+  upsert: vi.fn(async (_input?: unknown) => {}),
   createMany: vi.fn(async () => {}),
-  unmark: vi.fn(async () => {}),
+  unmark: vi.fn(async (_input?: unknown) => {}),
   data: [],
   isLoading: false,
   isSaving: false,
@@ -190,5 +190,61 @@ describe('opening a linked transaction from the detail sheet', () => {
     act(() => harness.editor.openLink(link(null)))
 
     expect(harness.editor.activeSheetItem?.id).toBe('venmo')
+  })
+})
+
+describe('saving', () => {
+  const edit = { categoryId: 'food', subcategoryId: null, applyToVendor: false, note: null }
+  const manualInput = { amount: '5.00', type: 'expense' as const, categoryId: null, subcategoryId: null, date: '2026-08-20', note: null }
+
+  it('closes the sheet without waiting for the server', () => {
+    noopMutations.upsert.mockReturnValueOnce(new Promise(() => {}))
+    const expense = feedItem()
+    const harness = mountEditor([expense])
+    act(() => harness.editor.openTransaction(expense))
+    act(() => harness.editor.saveCategory(edit))
+
+    expect(harness.active).toBeNull()
+    expect(noopMutations.upsert).toHaveBeenCalledWith(expect.objectContaining({ plaidTransactionId: 'card-expense', categoryId: 'food' }))
+  })
+
+  it('says so when the save fails', async () => {
+    const { Alert } = await import('react-native')
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {})
+    noopMutations.create.mockRejectedValueOnce(new Error('No connection'))
+    const harness = mountEditor([])
+    act(() => harness.editor.openNewManual())
+    await act(async () => harness.editor.saveManual(manualInput))
+
+    expect(harness.active).toBeNull()
+    expect(Alert.alert).toHaveBeenCalledWith("Couldn't save this transaction", 'No connection', expect.anything())
+  })
+
+  it('unlinks everything a transaction is linked to', async () => {
+    const link = (recordId: string) => ({ recordId, kind: 'reimbursement' as const, itemId: null, merchantName: 'x', date: null, accountId: null, amount: 1, counterpartAmount: 1 })
+    const expense = feedItem({ links: [link('r1'), link('r2')] as FeedItem['links'] })
+    const harness = mountEditor([expense])
+    act(() => harness.editor.openTransaction(expense))
+    await act(async () => harness.editor.unmarkTransfer())
+
+    expect(harness.active).toBeNull()
+    expect(noopMutations.unmark.mock.calls).toEqual([[{ id: 'r1' }], [{ id: 'r2' }]])
+  })
+
+  it('keeps the sheet open while a link is still being created', () => {
+    noopMutations.unmark.mockClear()
+    const expense = feedItem({ links: [{ recordId: 'optimistic-1' }] as FeedItem['links'] })
+    const harness = mountEditor([expense])
+    act(() => harness.editor.openTransaction(expense))
+    act(() => harness.editor.unmarkTransfer())
+
+    expect(harness.active).toBe('detail')
+    expect(noopMutations.unmark).not.toHaveBeenCalled()
+  })
+
+  it("doesn't open a transaction the server hasn't confirmed yet", () => {
+    const harness = mountEditor([])
+    act(() => harness.editor.openTransaction(feedItem({ id: 'optimistic-1', source: 'manual' })))
+    expect(harness.active).toBeNull()
   })
 })

@@ -58,10 +58,8 @@ export function GroupField({ itemId, memberRef }: { itemId: string; memberRef: M
     haptics.select()
     setError(null)
     try {
-      if (currentGroupId && storedMember) {
-        await groups.removeMembers({ groupId: currentGroupId, memberIds: [storedMember.id] })
-      }
-      if (groupId) await groups.addMembers({ groupId, members: [memberRef] })
+      if (groupId) await groups.addMembers({ groupId, members: [memberRef] }, storedMember)
+      else if (storedMember) await groups.removeMembers({ groupId: storedMember.groupId, memberIds: [storedMember.id] })
     } catch (err) {
       reportError('group-field', err)
       // Shown as plain text rather than an ErrorBanner, so it buzzes here itself.

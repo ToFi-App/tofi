@@ -39,6 +39,14 @@ export function usePullToRefresh(refresh: () => Promise<void>) {
         void utils.investments.transactions.invalidate()
         void utils.investments.syncedAt.invalidate()
       }
+      // Lists that are otherwise reused for an hour, in case another device changed them. Not waited
+      // for: the pull is about balances and transactions.
+      void utils.categories.list.invalidate()
+      void utils.subcategories.list.invalidate()
+      void utils.plaidCategoryMappings.list.invalidate()
+      void utils.vendorMappings.list.invalidate()
+      void utils.accountOrders.list.invalidate()
+      void utils.accounts.listInstitutions.invalidate()
       await Promise.all([refresh(), utils.accounts.list.invalidate()])
     } finally {
       setRefreshing(false)

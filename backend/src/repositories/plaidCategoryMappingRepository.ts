@@ -50,6 +50,25 @@ export const plaidCategoryMappingRepository = {
     return fromRow(data)
   },
 
+  /** Inserts every row in one statement. */
+  async createMany(
+    jwt: string,
+    userId: string,
+    inputs: Array<{ plaidPfcPrimary: string; plaidPfcDetailed: string | null; categoryId: string }>,
+  ): Promise<void> {
+    if (inputs.length === 0) return
+    const client = getScopedClient(jwt)
+    const { error } = await client.from('plaid_category_mappings').insert(
+      inputs.map((input) => ({
+        user_id: userId,
+        plaid_pfc_primary: input.plaidPfcPrimary,
+        plaid_pfc_detailed: input.plaidPfcDetailed,
+        category_id: input.categoryId,
+      })),
+    )
+    if (error) throw error
+  },
+
   async update(jwt: string, id: string, categoryId: string): Promise<PlaidCategoryMapping> {
     const client = getScopedClient(jwt)
     const { data, error } = await client

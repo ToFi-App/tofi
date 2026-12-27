@@ -1,5 +1,6 @@
 import { memo, useState } from 'react'
-import { Image, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
+import { LazyImage } from '@/components/ui/LazyImage'
 import { colors, hexToRgba } from '@/constants/theme'
 
 /** Logo URLs that already failed to load this session (offline, CDN down), so later mounts keep
@@ -53,7 +54,7 @@ export const SecurityMark = memo(function SecurityMark({
         </Text>
       </View>
       {showLogo ? (
-        <Image
+        <LazyImage
           source={{ uri, cache: 'force-cache' }}
           style={{
             position: 'absolute',
@@ -85,7 +86,7 @@ export const SecurityLogo = memo(function SecurityLogo({ uri, size }: { uri: str
   const [hasFailed, setHasFailed] = useState(() => failedLogos.has(uri))
   if (hasFailed) return null
   return (
-    <Image
+    <LazyImage
       source={{ uri, cache: 'force-cache' }}
       style={{
         width: size,

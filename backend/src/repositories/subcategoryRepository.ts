@@ -38,6 +38,16 @@ export const subcategoryRepository = {
     return { id: data.id, categoryId: data.category_id, name: data.name }
   },
 
+  /** Inserts every row in one statement. */
+  async createMany(jwt: string, userId: string, inputs: Array<{ categoryId: string; name: string }>): Promise<void> {
+    if (inputs.length === 0) return
+    const client = getScopedClient(jwt)
+    const { error } = await client
+      .from('subcategories')
+      .insert(inputs.map((input) => ({ user_id: userId, category_id: input.categoryId, name: input.name })))
+    if (error) throw error
+  },
+
   async update(jwt: string, id: string, input: Partial<{ name: string }>): Promise<Subcategory> {
     const client = getScopedClient(jwt)
     const { data, error } = await client.from('subcategories').update(input).eq('id', id).select('id, category_id, name').single()

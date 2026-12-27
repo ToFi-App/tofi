@@ -30,6 +30,23 @@ describe('investments router', () => {
     expect(result).toEqual([{ securityId: 's1' }])
   })
 
+  it('reads credentials and items once for overlapping calls, and again for a later one', async () => {
+    credRepoMock.getDecrypted.mockResolvedValue({ clientId: 'c', secret: 's', environment: 'sandbox' })
+    itemRepoMock.listDecryptedTokens.mockResolvedValue([
+      { itemId: 'item-1', accessToken: 'token-1', institutionName: 'Chase', institutionId: 'ins_1', institutionLogo: null },
+    ])
+    investmentRepoMock.getHoldings.mockResolvedValue([{ securityId: 's1' }])
+    const api = await caller()
+
+    await Promise.all(['a', 'b', 'c'].map((accountId) => api.holdings({ itemId: 'item-1', accountId })))
+    expect(investmentRepoMock.getHoldings).toHaveBeenCalledTimes(3)
+    expect(credRepoMock.getDecrypted).toHaveBeenCalledTimes(1)
+    expect(itemRepoMock.listDecryptedTokens).toHaveBeenCalledTimes(1)
+
+    await api.holdings({ itemId: 'item-1', accountId: 'a' })
+    expect(credRepoMock.getDecrypted).toHaveBeenCalledTimes(2)
+  })
+
   it('holdings rejects an itemId that does not belong to the user', async () => {
     credRepoMock.getDecrypted.mockResolvedValue({ clientId: 'c', secret: 's', environment: 'sandbox' })
     itemRepoMock.listDecryptedTokens.mockResolvedValue([])

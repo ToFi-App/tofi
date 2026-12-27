@@ -153,6 +153,9 @@ export function createDemoServer(data: SampleData): DemoServer {
         remove(data.plaidCategoryMappings, (m) => m.categoryId === id)
         remove(data.vendorMappings, (m) => m.categoryId === id)
         remove(data.budgets, (b) => b.categoryId === id)
+        for (const row of [...data.transactionOverrides, ...data.manualTransactions]) {
+          if (row.categoryId === id) Object.assign(row, { categoryId: null, subcategoryId: null })
+        }
       },
     },
     subcategories: {

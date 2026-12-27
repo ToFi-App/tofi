@@ -66,77 +66,82 @@ export const transactionSyncService = {
     const rateLimited: Record<string, true> = {}
     const itemErrors: TransactionSyncItemError[] = []
 
-    for (const item of items) {
-      const { client } = item
-      const originalCursor = cursors[item.itemId] ?? ''
-      let cursor = originalCursor
-      // Nothing is filtered here, so the profile is what Plaid sent: which accounts, how far back.
-      const profile = new DataProfile('transactions.sync')
-      let pages = 0
-      try {
-        // Drain this item page by page. The cursor is recorded after every successful page, so
-        // an error partway through leaves a valid resume point (the client's merge is idempotent
-        // by transaction_id, so re-fetching a page is harmless).
-        for (let page = 1; ; page++) {
-          const data = await transactionRepository.sync(client, item.accessToken, cursor)
-          pages = page
-          for (const a of data.accounts ?? []) profile.noteAccount(a.account_id, { type: a.type, subtype: a.subtype ?? null })
-          for (const txn of data.added) profile.record(syncRowFacts(txn), 'added')
-          for (const txn of data.modified) profile.record(syncRowFacts(txn), 'modified')
-          for (const txn of data.removed) profile.record({ accountId: txn.account_id, shape: {} }, 'removed')
-          added.push(...data.added)
-          modified.push(...data.modified)
-          removed.push(...data.removed)
-          cursor = data.next_cursor
-          nextCursors[item.itemId] = cursor
-          if (!data.has_more) {
-            hasMore[item.itemId] = false
-            break
+    // Every institution at once, as accounts.list does. Plaid's sync quota is per Item, so this spends
+    // no more of any one item's than draining them in turn did. Pages within an item stay sequential:
+    // each needs the last one's cursor.
+    await Promise.all(
+      items.map(async (item) => {
+        const { client } = item
+        const originalCursor = cursors[item.itemId] ?? ''
+        let cursor = originalCursor
+        // Nothing is filtered here, so the profile is what Plaid sent: which accounts, how far back.
+        const profile = new DataProfile('transactions.sync')
+        let pages = 0
+        try {
+          // Drain this item page by page. The cursor is recorded after every successful page, so
+          // an error partway through leaves a valid resume point (the client's merge is idempotent
+          // by transaction_id, so re-fetching a page is harmless).
+          for (let page = 1; ; page++) {
+            const data = await transactionRepository.sync(client, item.accessToken, cursor)
+            pages = page
+            for (const a of data.accounts ?? []) profile.noteAccount(a.account_id, { type: a.type, subtype: a.subtype ?? null })
+            for (const txn of data.added) profile.record(syncRowFacts(txn), 'added')
+            for (const txn of data.modified) profile.record(syncRowFacts(txn), 'modified')
+            for (const txn of data.removed) profile.record({ accountId: txn.account_id, shape: {} }, 'removed')
+            added.push(...data.added)
+            modified.push(...data.modified)
+            removed.push(...data.removed)
+            cursor = data.next_cursor
+            nextCursors[item.itemId] = cursor
+            if (!data.has_more) {
+              hasMore[item.itemId] = false
+              break
+            }
+            if (page >= MAX_PAGES_PER_ITEM) {
+              hasMore[item.itemId] = true
+              break
+            }
           }
-          if (page >= MAX_PAGES_PER_ITEM) {
+          profile.setContext('pages', pages)
+          profile.setContext('hasMore', hasMore[item.itemId] ?? false)
+          // An empty cursor is the item's first sync: the one whose depth is the history it keeps.
+          await reportDataProfile({
+            userId,
+            itemId: item.itemId,
+            institutionName: item.institutionName,
+            profile,
+            variant: originalCursor ? 'incremental' : 'initial',
+            plaid: { client, accessToken: item.accessToken },
+          })
+        } catch (err) {
+          // Throttling is handled before the generic failure path: no itemError, and hasMore is
+          // set true rather than left unset, because unlike a broken item this one genuinely has
+          // pages left. Whatever cursor the last successful page recorded stays in nextCursors as
+          // the resume point; if page 1 was the one throttled, nothing is returned for this item
+          // and the client simply keeps the cursor it already had.
+          if (isRateLimitError(err)) {
             hasMore[item.itemId] = true
-            break
+            rateLimited[item.itemId] = true
+            return
+          }
+          // One user's misconfigured/broken Plaid item must not block sync for their other
+          // items (architecture.md's BYOK isolation tradeoff). hasMore is left unset so the
+          // client doesn't hot-loop on a failing item; the next app-driven sync retries it.
+          itemErrors.push({
+            itemId: item.itemId,
+            ...plaidItemErrorDetail(err, 'Sync failed for this account.'),
+          })
+          // After the rate-limit branch above on purpose: throttling is not a broken connection.
+          await reportPlaidItemError({ userId, itemId: item.itemId, institutionName: item.institutionName, operation: 'transactions.sync', err })
+          // Plaid requires restarting pagination from the cursor it began with when the
+          // underlying data mutated mid-pagination; discard this item's partial progress.
+          if (plaidErrorOf(err).errorCode === 'TRANSACTIONS_SYNC_MUTATION_DURING_PAGINATION') {
+            if (originalCursor) nextCursors[item.itemId] = originalCursor
+            else delete nextCursors[item.itemId]
           }
         }
-        profile.setContext('pages', pages)
-        profile.setContext('hasMore', hasMore[item.itemId] ?? false)
-        // An empty cursor is the item's first sync: the one whose depth is the history it keeps.
-        await reportDataProfile({
-          userId,
-          itemId: item.itemId,
-          institutionName: item.institutionName,
-          profile,
-          variant: originalCursor ? 'incremental' : 'initial',
-          plaid: { client, accessToken: item.accessToken },
-        })
-      } catch (err) {
-        // Throttling is handled before the generic failure path: no itemError, and hasMore is
-        // set true rather than left unset, because unlike a broken item this one genuinely has
-        // pages left. Whatever cursor the last successful page recorded stays in nextCursors as
-        // the resume point; if page 1 was the one throttled, nothing is returned for this item
-        // and the client simply keeps the cursor it already had.
-        if (isRateLimitError(err)) {
-          hasMore[item.itemId] = true
-          rateLimited[item.itemId] = true
-          continue
-        }
-        // One user's misconfigured/broken Plaid item must not block sync for their other
-        // items (architecture.md's BYOK isolation tradeoff). hasMore is left unset so the
-        // client doesn't hot-loop on a failing item; the next app-driven sync retries it.
-        itemErrors.push({
-          itemId: item.itemId,
-          ...plaidItemErrorDetail(err, 'Sync failed for this account.'),
-        })
-        // After the rate-limit branch above on purpose: throttling is not a broken connection.
-        await reportPlaidItemError({ userId, itemId: item.itemId, institutionName: item.institutionName, operation: 'transactions.sync', err })
-        // Plaid requires restarting pagination from the cursor it began with when the
-        // underlying data mutated mid-pagination; discard this item's partial progress.
-        if (plaidErrorOf(err).errorCode === 'TRANSACTIONS_SYNC_MUTATION_DURING_PAGINATION') {
-          if (originalCursor) nextCursors[item.itemId] = originalCursor
-          else delete nextCursors[item.itemId]
-        }
-      }
-    }
+      }),
+    )
 
     // Relay only — nothing here is written to a table (see Constraint 10 in the plan header).
     return { added, modified, removed, cursors: nextCursors, hasMore, rateLimited, itemErrors }

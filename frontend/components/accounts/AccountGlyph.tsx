@@ -1,6 +1,7 @@
 import { memo } from 'react'
-import { Image, View } from 'react-native'
+import { View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { LazyImage } from '@/components/ui/LazyImage'
 import { colors } from '@/constants/theme'
 
 /**
@@ -36,7 +37,7 @@ export const AccountGlyph = memo(function AccountGlyph({
 }) {
   if (logo) {
     return (
-      <Image
+      <LazyImage
         source={{ uri: `data:image/png;base64,${logo}` }}
         style={{ width: size, height: size, borderRadius: size / 4, flexShrink: 0 }}
         resizeMode="contain"

@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { api } from '@/lib/api/client'
+import { RARELY_CHANGES_MS } from '@/lib/api/staleTime'
 import { applyGroupOrder, toPositionMap } from '@/lib/accounts/order'
 
 /**
@@ -11,7 +12,7 @@ import { applyGroupOrder, toPositionMap } from '@/lib/accounts/order'
  */
 export function useAccountOrder() {
   const utils = api.useUtils()
-  const query = api.accountOrders.list.useQuery()
+  const query = api.accountOrders.list.useQuery(undefined, { staleTime: RARELY_CHANGES_MS })
   const mutation = api.accountOrders.setOrder.useMutation({
     // Optimistic, because the row is already sitting where the user dropped it. Waiting for
     // the round trip would snap it back to the old position and then jump forward again.

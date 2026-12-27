@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
+import { resetOptimisticWrites } from '@/lib/api/optimistic'
 import { shouldResetCache } from '@/lib/auth/shouldResetCache'
 import { clearTransactionCache } from '@/lib/storage/mmkv'
 import { clearPersistedQueryCache } from '@/lib/storage/queryPersister'
@@ -28,6 +29,8 @@ export function useResetCacheOnUserChange(queryClient: QueryClient): void {
     const { data: listener } = supabaseAuth.auth.onAuthStateChange((_event, session) => {
       const nextUserId = session?.user.id ?? null
       if (shouldResetCache(cachedUserId.current, nextUserId)) {
+        // First, so a write still in flight can't put the previous user's list back.
+        resetOptimisticWrites()
         queryClient.clear()
         clearTransactionCache()
         // The persisted snapshot too, not just the live cache: the persister writes on a

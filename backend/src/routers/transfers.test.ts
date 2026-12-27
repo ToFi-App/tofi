@@ -94,7 +94,7 @@ describe('transfers router', () => {
 
       await (await caller()).createMany({ transfers: [autoDraft] })
 
-      expect(repoMock.createMany).toHaveBeenCalledWith('jwt-1', 'user-1', [autoDraft])
+      expect(repoMock.createMany).toHaveBeenCalledWith('jwt-1', [autoDraft])
     })
 
     it('rejects kinds auto-detection must never create', async () => {
