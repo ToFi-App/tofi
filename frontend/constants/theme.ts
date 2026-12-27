@@ -369,3 +369,6 @@ export const yearWrapColors = {
   banner: { stops: ['#F97316', '#EC4899'], ink: '#FFFFFF' },
   confetti: ['#FDE047', '#FFFFFF', '#5EEAD4', '#FB923C', '#F9A8D4', '#86EFAC'],
 } as const
+
+/** The row whose detail is showing beside its list. Solid, since a long name's fades are painted in it. */
+export const SELECTED_ROW = blendOver(colors.primary, 0.1, colors.surface)

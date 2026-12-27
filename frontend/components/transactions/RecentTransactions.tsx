@@ -1,6 +1,6 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Text, View } from 'react-native'
-import { colors } from '@/constants/theme'
+import { useRowLookups } from '@/hooks/useRowLookups'
 import { ShowAllRow } from '@/components/ui/ShowAllRow'
 import { groupByDay } from '@/lib/transactions/groupByDay'
 import type { FeedItem } from '@/lib/transactions/resolveFeed'
@@ -26,17 +26,7 @@ export function RecentTransactions({
   const [dayLimit, setDayLimit] = useState(FIRST_DAYS)
   const days = useMemo(() => groupByDay(items), [items])
   const shown = useMemo(() => days.slice(0, dayLimit).flatMap((day) => day.items), [days, dayLimit])
-  const categoryFor = useCallback(
-    (item: FeedItem) => {
-      const category = item.categoryId ? categoryById.get(item.categoryId) : undefined
-      return { name: category?.name ?? 'Uncategorized', color: category?.color ?? colors.textMuted, icon: category?.icon ?? null }
-    },
-    [categoryById],
-  )
-  const paidBackName = useCallback(
-    (item: FeedItem) => (item.reimbursementCategoryId ? (categoryById.get(item.reimbursementCategoryId)?.name ?? null) : null),
-    [categoryById],
-  )
+  const { categoryFor, reimbursementCategoryNameFor } = useRowLookups(categoryById)
 
   return (
     <View>
@@ -49,7 +39,7 @@ export function RecentTransactions({
         <DayGroupedTransactions
           items={shown}
           categoryFor={categoryFor}
-          reimbursementCategoryNameFor={paidBackName}
+          reimbursementCategoryNameFor={reimbursementCategoryNameFor}
           onItemPress={openTransaction}
         />
       )}

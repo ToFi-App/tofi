@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { Text, View } from 'react-native'
 import { colors, spacing } from '@/constants/theme'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
+import { useRowLookups } from '@/hooks/useRowLookups'
 import { CashFlowHeadline } from '@/components/cashflow/CashFlowHeadline'
 import { HouseholdFlowChart } from '@/components/cashflow/HouseholdFlowChart'
 import { accountFallbackIcon, variantIcons } from '@/components/accounts/AccountRow'
@@ -57,13 +58,7 @@ export function CashFlowView({ month, feed, categoryById, accounts }: CashFlowVi
   const feedById = useMemo(() => new Map(feed.map((item) => [item.id, item])), [feed])
   const flow = useMemo(() => buildHouseholdFlow(graph, { maxIncome: MAX_INCOME_ROWS, maxSpend: MAX_SPEND_ROWS }), [graph])
 
-  const categoryFor = useCallback(
-    (item: FeedItem) => {
-      const category = item.categoryId ? categoryById.get(item.categoryId) : undefined
-      return { name: category?.name ?? 'Uncategorized', color: category?.color ?? colors.textMuted, icon: category?.icon ?? null }
-    },
-    [categoryById],
-  )
+  const { categoryFor } = useRowLookups(categoryById)
   const sideMeta = useCallback((node: SideNode) => sideNodeMeta(node, graphNodeById, categoryById), [graphNodeById, categoryById])
   const accountById = useMemo(() => new Map(accounts.map((a) => [a.account_id, a])), [accounts])
   const glyphFor = useCallback(

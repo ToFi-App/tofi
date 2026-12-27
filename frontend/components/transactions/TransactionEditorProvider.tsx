@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
+import { LinkedTransactions } from '@/components/transactions/LinkedTransactions'
 import { TransactionEditSheets } from '@/components/transactions/TransactionEditSheets'
 import { SheetHostProvider } from '@/components/ui/SheetHost'
 import { useTransactionEditor } from '@/hooks/useTransactionEditor'
@@ -21,6 +22,8 @@ import type { FeedItem } from '@/lib/transactions/resolveFeed'
 export interface TransactionEditorActions {
   openTransaction: (item: FeedItem) => void
   openNewManual: () => void
+  /** Picks what paid a transaction back, straight from its page. */
+  linkReimbursement: (item: FeedItem) => void
   /**
    * Opens a group's sheet, from wherever a group pill is tapped — a feed row or the transaction
    * sheet itself. Closes the transaction sheet first: sheets stack in the order they open, so a
@@ -48,7 +51,7 @@ const OpenGroupContext = createContext<OpenGroupState | null>(null)
  * changes — never because a sheet opened.
  *
  * That only works while the screen reads nothing from EditorContext. It reads ActionsContext,
- * whose value is memoized on two callbacks that never change identity, so subscribing to it costs
+ * whose value is memoized on callbacks that never change identity, so subscribing to it costs
  * nothing. Anything needing live editor state must be its own small component (see
  * TransactionEditorErrorBanner) rather than a value threaded through the screen.
  */
@@ -67,8 +70,13 @@ export function TransactionEditorProvider({ feed, children }: { feed: FeedItem[]
   const closeGroup = useCallback(() => setOpenGroupId(null), [])
 
   const actions = useMemo(
-    () => ({ openTransaction: editor.openTransaction, openNewManual: editor.openNewManual, openGroup }),
-    [editor.openTransaction, editor.openNewManual, openGroup],
+    () => ({
+      openTransaction: editor.openTransaction,
+      openNewManual: editor.openNewManual,
+      linkReimbursement: editor.linkReimbursement,
+      openGroup,
+    }),
+    [editor.openTransaction, editor.openNewManual, editor.linkReimbursement, openGroup],
   )
   const openGroupState = useMemo(() => ({ groupId: openGroupId, close: closeGroup }), [openGroupId, closeGroup])
 
@@ -118,4 +126,14 @@ export function TransactionEditorErrorBanner() {
   const editor = useContext(EditorContext)
   if (!editor?.saveError) return null
   return <ErrorBanner message={editor.saveError} onDismiss={editor.dismissSaveError} />
+}
+
+/**
+ * What a transaction is linked to, on its own page: the sheet's section, wired to the same unlink and
+ * open. A component for the same reason as the banner above.
+ */
+export function TransactionLinks({ item }: { item: FeedItem }) {
+  const editor = useContext(EditorContext)
+  if (!editor || item.links.length === 0) return null
+  return <LinkedTransactions item={item} onUnlink={editor.unlink} onOpen={editor.openLink} />
 }

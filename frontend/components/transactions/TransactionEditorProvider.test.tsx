@@ -27,6 +27,7 @@ vi.mock('react-native-gesture-handler', () => ({
   GestureHandlerRootView: ({ children }: { children?: ReactNode }) => children ?? null,
 }))
 vi.mock('@/components/ui/ErrorBanner', () => ({ ErrorBanner: () => null }))
+vi.mock('@/components/transactions/LinkedTransactions', () => ({ LinkedTransactions: () => null }))
 // The host logs its layer stack through the dev probe, which reads __DEV__ — undefined outside Metro.
 vi.mock('@/hooks/useTransactionEditor', () => ({ useTransactionEditor: () => ({}) }))
 

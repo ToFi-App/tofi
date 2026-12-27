@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { Pressable, ScrollView, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { borderRadius, colors, fontFamily, fontSize } from '@/constants/theme'
+import { colors } from '@/constants/theme'
 import { BottomSheet } from '@/components/ui/BottomSheet'
 import { SheetHeader } from '@/components/ui/SheetHeader'
 import { Button } from '@/components/ui/Button'
+import { SearchField } from '@/components/ui/SearchField'
 import { RangeSlider } from '@/components/ui/RangeSlider'
 import { CategoryIcon } from '@/components/categories/CategoryIcon'
 import {
@@ -152,34 +153,11 @@ export function CalendarFilterSheet({
       <SheetHeader title="Filter" onClose={onClose} />
       <ScrollView className="flex-1" contentContainerClassName="gap-6 px-5 pb-6 pt-2" keyboardShouldPersistTaps="handled">
         <Section title="Search">
-          <View
-            className="flex-row items-center gap-2 px-4"
-            style={{
-              height: 48,
-              borderRadius: borderRadius.sm,
-              backgroundColor: colors.background,
-              borderWidth: 1,
-              borderColor: colors.border,
-            }}
-          >
-            <Ionicons name="search" size={18} color={colors.textSecondary} />
-            <TextInput
-              value={draft.search}
-              onChangeText={(search) => setDraft({ ...draft, search })}
-              placeholder="Merchant, description or note"
-              placeholderTextColor={colors.textMuted}
-              autoCorrect={false}
-              autoCapitalize="none"
-              returnKeyType="search"
-              clearButtonMode="while-editing"
-              style={{
-                flex: 1,
-                fontSize: fontSize.base,
-                fontFamily: fontFamily.sans,
-                color: colors.textPrimary,
-              }}
-            />
-          </View>
+          <SearchField
+            value={draft.search}
+            onChangeText={(search) => setDraft({ ...draft, search })}
+            placeholder="Merchant, description or note"
+          />
         </Section>
 
         <Section title="Type">

@@ -11,6 +11,7 @@ import { DayGroupedTransactions } from '@/components/transactions/DayGroupedTran
 import { useOpenGroup, useTransactionEditorActions } from '@/components/transactions/TransactionEditorProvider'
 import { useTransactionFeed } from '@/hooks/useTransactionFeed'
 import { useTransactionGroups } from '@/hooks/useTransactionGroups'
+import { useRowLookups } from '@/hooks/useRowLookups'
 import { colors, fontSize, hexToRgba, shadow } from '@/constants/theme'
 import { formatAmount } from '@/lib/format/money'
 import { formatDayLabel } from '@/lib/format/date'
@@ -23,7 +24,6 @@ import {
   transactionCountLabel,
   type PickerCandidate,
 } from '@/lib/groups/groups'
-import type { FeedItem } from '@/lib/transactions/resolveFeed'
 import { haptics } from '@/lib/ui/haptics'
 import { ColorSwatches } from './ColorSwatches'
 import { GroupEmojiCircle } from './GroupEmojiCircle'
@@ -83,17 +83,7 @@ function GroupDetail({ groupId, onClose, onAdd, onChangeColour }: { groupId: str
     [group, groups.groupIdByItem, groups.feedById],
   )
 
-  const categoryFor = useCallback(
-    (item: FeedItem) => {
-      const category = item.categoryId ? categoryById.get(item.categoryId) : undefined
-      return { name: category?.name ?? 'Uncategorized', color: category?.color ?? colors.textMuted, icon: category?.icon ?? null }
-    },
-    [categoryById],
-  )
-  const reimbursementCategoryNameFor = useCallback(
-    (item: FeedItem) => (item.reimbursementCategoryId ? (categoryById.get(item.reimbursementCategoryId)?.name ?? null) : null),
-    [categoryById],
-  )
+  const { categoryFor, reimbursementCategoryNameFor } = useRowLookups(categoryById)
 
   if (!group || !summary) return null
 

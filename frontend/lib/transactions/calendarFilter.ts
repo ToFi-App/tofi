@@ -1,4 +1,5 @@
 import type { FeedItem } from './resolveFeed'
+import { matchesText } from './searchFeed'
 import { countsTowardTotals, isInternalMovement } from './totals'
 
 /** What a row is, for the filter's Type section. */
@@ -79,12 +80,7 @@ export function matchesCalendarFilter(item: FeedItem, filter: CalendarFilter): b
   if (filter.amountMin != null && size < filter.amountMin) return false
   if (filter.amountMax != null && size > filter.amountMax) return false
 
-  const query = filter.search.trim().toLowerCase()
-  if (query) {
-    const haystack = [item.merchantName, item.plaidName, item.note]
-    if (!haystack.some((text) => text?.toLowerCase().includes(query))) return false
-  }
-  return true
+  return filter.search.trim() === '' || matchesText(item, filter.search)
 }
 
 export function applyCalendarFilter(feed: FeedItem[], filter: CalendarFilter): FeedItem[] {

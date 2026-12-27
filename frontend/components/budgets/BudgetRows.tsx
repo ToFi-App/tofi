@@ -19,7 +19,7 @@ interface CategoryLike {
 }
 
 /** The category's two-tone badge — Home's icon well, at list size. */
-export function CategoryWell({ category, size = WELL }: { category: CategoryLike; size?: number }) {
+export function CategoryWell({ category, size = WELL }: { category: Pick<CategoryLike, 'icon' | 'color'>; size?: number }) {
   return (
     <View className="items-center justify-center rounded-full" style={{ width: size, height: size, backgroundColor: hexToRgba(category.color, 0.22) }}>
       <CategoryIcon icon={category.icon} size={Math.round(size * 0.45)} color={category.color} />
@@ -41,7 +41,7 @@ interface BudgetRowProps {
   category: CategoryLike
   isFirst: boolean
   onPress: () => void
-  /** The right-hand control: an AmountChip, a suggestion, or nothing. */
+  /** What's at the right: a suggested amount, or a plus. */
   trailing: ReactNode
   accessibilityLabel: string
 }
@@ -61,18 +61,6 @@ export function BudgetRow({ category, isFirst, onPress, trailing, accessibilityL
       </Text>
       {trailing}
     </Pressable>
-  )
-}
-
-/**
- * The budgeted amount as a tinted chip in the category's colour — shaped like something to tap,
- * because tapping it is how the amount changes.
- */
-export function AmountChip({ amount, color }: { amount: number; color: string }) {
-  return (
-    <View className="rounded-full px-3 py-1.5" style={{ backgroundColor: hexToRgba(color, 0.16) }}>
-      <Text className="font-mono text-base text-textPrimary">{budgetDollars(amount)}</Text>
-    </View>
   )
 }
 

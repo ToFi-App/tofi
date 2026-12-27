@@ -5,7 +5,6 @@ import { PAGE_HEADER, TabStack } from '@/components/layout/TabStack'
 export default function DetailsLayout() {
   return (
     <TabStack>
-      <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="calendar" options={{ ...PAGE_HEADER, title: 'Calendar' }} />
     </TabStack>
   )

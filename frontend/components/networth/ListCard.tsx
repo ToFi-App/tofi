@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { Pressable, Text, View, type DimensionValue } from 'react-native'
-import { blendOver, colors, hexToRgba } from '@/constants/theme'
+import { SELECTED_ROW, colors, hexToRgba } from '@/constants/theme'
 import { ScrollingText } from '@/components/ui/ScrollingText'
 
 /** A row's corners: rounder than a rule, squarer than the app's cards. */
@@ -23,9 +23,6 @@ export const DETAIL_LINE_HEIGHT = 15
 // GroupCard's header, so header and rows read as one rhythm.
 const ROW_PADDING = 10
 const MARK_GAP = 12
-
-/** The row whose detail is showing. Solid, since a name's fades are painted in it. */
-export const SELECTED_ROW = blendOver(colors.primary, 0.1, colors.surface)
 
 // The mark and name together take at most this share of the row, so a long name starts fading well
 // short of the figures and the rest of the row belongs to them. Every list row, accounts and

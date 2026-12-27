@@ -39,6 +39,8 @@ interface DayGroupedTransactionsProps {
   /** The group pill for a row, or null for none. Absent everywhere but the Calendar tab. */
   groupFor?: (item: FeedItem) => RowGroup | null
   onGroupPress?: (groupId: string) => void
+  /** The row whose detail is showing beside the list. */
+  selectedId?: string | null
 }
 
 /**
@@ -62,6 +64,7 @@ function DayGroupedTransactionsComponent({
   cardClassName = 'mb-3 rounded-xl bg-surface px-4',
   groupFor,
   onGroupPress,
+  selectedId = null,
 }: DayGroupedTransactionsProps) {
   return (
     <>
@@ -89,6 +92,7 @@ function DayGroupedTransactionsComponent({
                   groupName={group?.name ?? null}
                   groupColor={group?.color ?? null}
                   onGroupPress={onGroupPress}
+                  selected={item.id === selectedId}
                 />
               </View>
             )

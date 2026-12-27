@@ -56,6 +56,11 @@ export interface TransactionEditor {
   /** Opens the detail sheet for Plaid items, the manual edit sheet for manual ones. */
   openTransaction: (item: FeedItem) => void
   openNewManual: () => void
+  /**
+   * Straight to picking what paid a transaction back, from its page. The pick then lands on the
+   * transaction's own sheet, to be saved there as it always is.
+   */
+  linkReimbursement: (item: FeedItem) => void
   closeDetailSheet: () => void
   closeManualSheet: () => void
   saveCategory: (input: { categoryId: string | null; subcategoryId: string | null; applyToVendor: boolean; note: string | null }) => Promise<void>
@@ -86,6 +91,19 @@ export interface TransactionEditor {
   editingManualIsTransfer: boolean
   /** True when the manual transaction being edited is already part of a reimbursement. */
   editingManualIsReimbursed: boolean
+}
+
+/** A manual feed row in the shape its own sheet edits. */
+function manualFrom(item: FeedItem): ManualTransaction {
+  return {
+    id: item.id,
+    amount: Math.abs(item.amount).toFixed(2),
+    type: item.amount < 0 ? 'income' : 'expense',
+    categoryId: item.categoryId,
+    subcategoryId: item.subcategoryId,
+    date: item.date,
+    note: item.note,
+  }
 }
 
 // Owns every piece of state and every mutation behind the three transaction edit sheets, so any
@@ -126,15 +144,7 @@ export function useTransactionEditor(feed: FeedItem[]): TransactionEditor {
 
   const openTransaction = useCallback((item: FeedItem) => {
     if (item.source === 'manual') {
-      setEditingManual({
-        id: item.id,
-        amount: Math.abs(item.amount).toFixed(2),
-        type: item.amount < 0 ? 'income' : 'expense',
-        categoryId: item.categoryId,
-        subcategoryId: item.subcategoryId,
-        date: item.date,
-        note: item.note,
-      })
+      setEditingManual(manualFrom(item))
       setManualSheetOpen(true)
     } else {
       setActiveSheetItem(item)
@@ -159,6 +169,18 @@ export function useTransactionEditor(feed: FeedItem[]): TransactionEditor {
   const openNewManual = useCallback(() => {
     setEditingManual(null)
     setManualSheetOpen(true)
+  }, [])
+
+  const linkReimbursement = useCallback((item: FeedItem) => {
+    const isManual = item.source === 'manual'
+    setPendingTransfer(null)
+    setEditingManual(isManual ? manualFrom(item) : null)
+    setTransferForcedKind('reimbursement')
+    const { selection, transferReturn: destination } = isManual ? openTransferFromManual(item) : openTransferFrom(item, null)
+    setTransferReturn(destination)
+    setActiveSheetItem(selection.detailItem)
+    setTransferItem(selection.transferItem)
+    setManualSheetOpen(selection.manualOpen)
   }, [])
 
   const closeManualSheet = useCallback(() => {
@@ -454,6 +476,7 @@ export function useTransactionEditor(feed: FeedItem[]): TransactionEditor {
     dismissSaveError: useCallback(() => setSaveError(null), []),
     openTransaction,
     openNewManual,
+    linkReimbursement,
     // Dismissing the detail sheet discards the transfer chosen alongside it — nothing was
     // written yet, and leaving it pending would attach it to the next item opened.
     closeDetailSheet: useCallback(() => {
