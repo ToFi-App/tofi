@@ -39,7 +39,7 @@ import {
 import { CalendarFilterSheet } from '@/components/transactions/CalendarFilterSheet'
 import { GroupsCard } from '@/components/groups/GroupsCard'
 import { useTransactionGroups } from '@/hooks/useTransactionGroups'
-import { groupShowsInMonth, hideActiveGroupMembers, summarizeGroup } from '@/lib/groups/groups'
+import { groupShowsInMonth, summarizeGroup } from '@/lib/groups/groups'
 
 /** Shared empty values, so a quiet day passes the same objects every render. */
 const NO_SQUARES: DaySquare[] = []
@@ -64,7 +64,7 @@ interface MonthCalendarProps {
   onFilterSheetClose: () => void
   /** The filter button, shown again on the bar the calendar collapses into. */
   filterButton: ReactNode
-  /** Opens a group's sheet: from the Groups card, or a resolved row's group pill. */
+  /** Opens a group's sheet: from the Groups card, or a row's group pill. */
   onOpenGroup: (groupId: string) => void
 }
 
@@ -130,15 +130,10 @@ function MonthCalendarContent({
 
   // After the month, before aggregation: a filter narrows what the days and totals add up, but
   // aggregateMonth still decides what counts among the rows it's given.
-  const filterMatches = useMemo(() => applyCalendarFilter(monthFeed, filter), [monthFeed, filter])
-  // An active group's transactions sit in the Groups card until it's resolved, so they leave the
-  // day cards — and with them the day totals and shading built from the same rows
-  // (docs/transaction-groups.md §2). Same array back when nothing is hidden.
+  const filteredFeed = useMemo(() => applyCalendarFilter(monthFeed, filter), [monthFeed, filter])
+  // Groups are a way to view transactions together and nothing more: a grouped row stays on its own
+  // day and counts like any other (docs/transaction-groups.md).
   const transactionGroups = useTransactionGroups()
-  const filteredFeed = useMemo(
-    () => hideActiveGroupMembers(filterMatches, transactionGroups.groups, transactionGroups.groupIdByItem),
-    [filterMatches, transactionGroups.groups, transactionGroups.groupIdByItem],
-  )
   // Whole-group figures, from the whole feed: a trip's card shows the trip, not this month's slice
   // of it or one account's. Months before the group began don't show it (groupShowsInMonth).
   const activeGroupSummaries = useMemo(() => {
@@ -148,7 +143,7 @@ function MonthCalendarContent({
       .map((group) => summarizeGroup(group, transactionGroups.groupIdByItem, transactionGroups.feedById))
       .filter((summary) => groupShowsInMonth(summary, key))
   }, [transactionGroups.groups, transactionGroups.groupIdByItem, transactionGroups.feedById, month])
-  // The pill on a resolved group's rows.
+  // The pill on a grouped row, active or resolved.
   const groupFor = useGroupFor()
   const isFiltered = activeFilterCount(filter) > 0
   // A new month's rows are most of what it costs to draw, so they come a beat after the rest: the

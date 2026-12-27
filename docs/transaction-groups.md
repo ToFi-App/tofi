@@ -22,8 +22,8 @@ that pay it back. Nothing in ToFi today shows a trip as one thing, so the user c
 | **Member** | A transaction in a group: an expense or an income. A transaction belongs to **at most one** group. |
 | **Out / In / Net** | Sum of member expenses / sum of member incomes / `In − Out`. Net is what the group cost the user. |
 | **Group dates** | First to last **expense** date, worked out from the members. Never shown to the user; used only for the calendar underline. Incomes never stretch the range. |
-| **Active** | Default for a new group. Shown in the Groups card, its transactions kept out of the day cards. |
-| **Resolved** | The user tapped "Mark resolved". Leaves the Groups card; its transactions go back to their own days on the Calendar, each with a pill naming the group. |
+| **Active** | Default for a new group. Shown in the Groups card. |
+| **Resolved** | The user tapped "Mark resolved". Leaves the Groups card. |
 
 Status is set **by hand**: the app does not try to work out whether everyone has paid. The group
 page shows Out / In / Net, which is enough for the user to judge. "Reopen" moves a resolved group
@@ -91,14 +91,14 @@ the feed, like everywhere else.
 
 ## Effect on existing totals
 
+A group is only a way to view transactions together. Putting a transaction in one, or resolving or
+reopening the group, changes no total anywhere.
+
 - **Home, budgets and category totals: unchanged.** Each member keeps its own category and date
   there. Groups do not net incomes against expenses for budgets; the existing reimbursement link is
   still the way to do that, and it works the same whether or not the transactions are grouped.
-- **Calendar day totals and shading follow the rows on screen.** Day IN/OUT, day shading
-  (`daySquares.ts`) and the Calendar's month total count only what the day cards show (UI §2):
-  - **Active group:** its members are not in the day cards, so they count nowhere on the Calendar
-    yet. They are visible in the Groups card and on the group page.
-  - **Resolved group:** every member counts on its own day, exactly as if it were not grouped.
+- **Calendar: unchanged.** Every member shows and counts on its own day: day IN/OUT, day shading and
+  the month's Income, Expenses and Balance. With no Calendar filter on, the month totals equal Home's.
 
 ## API
 
@@ -132,16 +132,10 @@ Out and In use each transaction's **raw amount**, not `netAmount`. If a grouped 
 reimbursement link to a grouped Venmo, using `netAmount` would count the payback twice.
 
 Hook: `useTransactionGroups()` (query + mutations, same pattern as `useTransfers`). The feed
-resolver adds `groupId` to each `FeedItem` so the Calendar can pull members out without a second
+resolver adds `groupId` to each `FeedItem` so the Calendar can draw a row's group pill without a second
 lookup.
 
-For the Calendar, a step after the feed is resolved (`lib/groups/calendarFeed.ts`) drops every
-member of an **Active** group. Members of a **Resolved** group pass through unchanged; their
-`groupId` is what the row reads to draw the group pill.
-
-Everything downstream (`groupByDay`, `dayTotals`, `daySquares`, the calendar filter) then works
-unchanged. Only the Calendar applies this step; Home, budgets and category screens use the
-plain feed.
+No screen filters the feed by group. On the Calendar, a row's group is only read to draw its pill.
 
 ## UI
 
@@ -157,17 +151,13 @@ menu (§4), not from this card.
 - **Totals are always whole-group,** never the visible month's slice.
 - **No active groups (screen 5):** the card is not shown at all; the list starts with the day
   cards. Creating a group is always possible from the write menu (§4). No Resolved list: a resolved
-  group leaves this card and its transactions go back into the day cards (§2).
+  group leaves this card; its rows keep their group pill in the day cards (§2).
 - The Calendar filter does not hide the card; the day cards follow the filter as today.
 
 ### 2. Day cards (screens 1, 4)
 
-**Active group: not in the day cards.**
-- Its transactions are left out of the day cards entirely, until it is resolved.
-- Adding a transaction to a group removes it from its day card at once; removing it from the
-  group puts it back.
-
-**Resolved group: its transactions are back on their own days, each with a group pill.**
+**Grouped transactions stay on their own days, each with a group pill,** whether the group is active or
+resolved.
 - Every member shows as a normal row on its own date (Trader Joe's on Dec 5, Sam's Zelle on
   Dec 6), with its own amount and category.
 - Under the amount, a small pill in the group colour reading "Group: <name> ›" ("Group: Holiday
@@ -176,13 +166,12 @@ menu (§4), not from this card.
 - A payback that's in the group through the expense it reimbursed shows only the group pill, not
   the reimbursement pill as well: the purple icon and amount already mark it as a reimbursement.
 - Day IN/OUT and shading count these rows as normal.
-- Reopening the group takes its transactions out of the day cards again and puts it back in the
-  Groups card.
+- Resolving or reopening the group changes nothing here, only whether the Groups card lists it.
 
 ### 3. Calendar grid
 
 - Active groups: a 3px underline in the group colour under each cell from the group's first to
-  last expense date. This is the only mark an active group leaves on the grid.
+  last expense date. Its transactions shade their own days as normal.
 - Resolved groups: no underline. Their transactions shade their own days as normal.
 - Two active groups on one day: the underline splits into two segments.
 
@@ -254,7 +243,7 @@ account details open, with the picker pushed inside it as a second view.
 | Pending transaction | Can be added; the amount updates when it posts; ID migrates (see above). |
 | Group with only incomes | Allowed (e.g. collecting money for a gift). |
 | Venmo arrives after the group is resolved | User adds it through the editor's Group field. It shows on its own day with the group pill. |
-| Trip spans two months (Oct 30 – Nov 2) | While active: underline in both months, Groups card in both. Once resolved: each transaction back in its own month. |
+| Trip spans two months (Oct 30 – Nov 2) | While active: underline in both months, Groups card in both. Each transaction shows and counts in its own month throughout. |
 | Account filter on Calendar | Day cards follow it. Group totals always use every account. |
 | Masked amounts | All group amounts respect the existing `$****` masking. |
 
@@ -266,8 +255,7 @@ account details open, with the picker pushed inside it as a second view.
 4. `useTransactionGroups`, `groupId` on `FeedItem`.
 5. Group page, reachable from the transaction editor's Group field.
 6. Write menu with the new-feature dot, "New group", and the Add transactions picker.
-7. Calendar: Groups card, `calendarFeed.ts` (hide active members), group pill on resolved
-   members' rows, grid underline.
+7. Calendar: Groups card, group pill on members' rows, grid underline.
 
 Each step ships on its own; 1–5 give a working feature with the editor as the only entry point.
 

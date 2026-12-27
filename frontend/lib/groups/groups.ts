@@ -108,21 +108,6 @@ export function effectiveGroupIdByItemId(members: TransactionGroupMember[], feed
 }
 
 /**
- * The Calendar's view of the feed: an ACTIVE group's transactions leave the day cards (and so
- * the day totals and shading built from them) until the group is resolved — they live in the
- * Groups card and the group's own sheet meanwhile. A resolved group's transactions are ordinary
- * rows again. Returns the input array itself when nothing is hidden, so memos downstream hold.
- */
-export function hideActiveGroupMembers(items: FeedItem[], groups: TransactionGroup[], groupIdByItem: Map<string, string>): FeedItem[] {
-  const active = new Set(groups.filter((g) => g.resolvedAt === null).map((g) => g.id))
-  if (active.size === 0) return items
-  const hidden = new Set<string>()
-  for (const [itemId, groupId] of groupIdByItem) if (active.has(groupId)) hidden.add(itemId)
-  if (hidden.size === 0) return items
-  return items.filter((item) => !hidden.has(item.id))
-}
-
-/**
  * The first month an active group's card belongs on: the month it was created, or the month of
  * its earliest transaction if that's earlier (a trip started before the user made the group). An
  * earlier month's statement has nothing of the trip in it, so the card stays out of it; from this
