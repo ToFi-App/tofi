@@ -1,6 +1,7 @@
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
+import { useSubscriptionModel } from '@/lib/featureFlags/subscriptionModel'
 import { signInWithApple, signInWithGoogle } from '@/lib/supabase/auth'
 import { AppleSignInButton } from '@/components/auth/AppleSignInButton'
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton'
@@ -14,6 +15,7 @@ import { Reveal } from '@/components/ui/Reveal'
 export default function LoginScreen() {
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const hasTour = useSubscriptionModel()
 
   // One shared runner: both providers resolve to a Supabase session (or null on cancel),
   // and only one attempt can be in flight at a time.
@@ -71,7 +73,13 @@ export default function LoginScreen() {
         </View>
       </Reveal>
 
-      <View className="flex-1" />
+      <View className="flex-1 items-center justify-end pb-6">
+        {hasTour ? (
+          <Pressable onPress={() => router.replace('/(auth)/welcome')} disabled={isSubmitting} hitSlop={12} accessibilityRole="button">
+            <Text className="font-sansMed text-base text-primary">Take the Tour</Text>
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   )
 }

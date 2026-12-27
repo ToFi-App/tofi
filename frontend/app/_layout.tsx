@@ -23,6 +23,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { usePurgeSessionOnFreshInstall } from '@/hooks/usePurgeSessionOnFreshInstall'
 import { useResetCacheOnUserChange } from '@/hooks/useResetCacheOnUserChange'
 import { useFeatureFlagIdentity } from '@/hooks/useFeatureFlagIdentity'
+import { useRememberSignIn } from '@/hooks/useRememberSignIn'
 import { api, createApiClient } from '@/lib/api/client'
 import { demo } from '@/lib/demo'
 // Side-effect import: defineTask must run at module scope so the task exists when iOS
@@ -66,6 +67,7 @@ export default function RootLayout() {
 
   // Tells the feature-flag service who's signed in, so flags targeted by email resolve for them.
   useFeatureFlagIdentity()
+  useRememberSignIn()
 
   // The Keychain outlives an uninstall, so a reinstall would otherwise restore the previous
   // session. Nothing may render until this resolves, or the redirect in `app/index.tsx`
