@@ -17,7 +17,7 @@ export default function SettingsIndexScreen() {
   const [error, setError] = useState<string | null>(null)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const lock = useLockAvailability()
-  const { isFlagOn, access, canAddOwnKeys } = useSubscription()
+  const { isFlagOn, access, overview, canAddOwnKeys } = useSubscription()
 
   function handleSignOut() {
     if (!outboxes.hasUnsaved()) {
@@ -43,7 +43,7 @@ export default function SettingsIndexScreen() {
   }
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" className="flex-1" contentContainerClassName="gap-6 px-5 py-6">
+    <ScrollView contentInsetAdjustmentBehavior="automatic" className="flex-1" contentContainerClassName="gap-6 px-5 pb-6">
       {error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
 
       <SettingsPlan />
@@ -70,9 +70,10 @@ export default function SettingsIndexScreen() {
         <SettingsRow icon="image" label="Stock logos provided by Logo.dev" onPress={() => Linking.openURL(LOGO_DEV_URL)} />
       </SettingsGroup>
 
-      {isFlagOn ? (
+      {/* Someone who has never had a plan finds the tour on the plan's card instead. */}
+      {isFlagOn && (access === 'own-keys' || overview?.plan) ? (
         <SettingsGroup title="About">
-          <SettingsRow icon="sparkles" label="Take the Tour" onPress={() => router.push('/(tabs)/settings/tour')} />
+          <SettingsRow icon="sparkles" label="Take the Tour" onPress={() => router.push('/tour')} />
         </SettingsGroup>
       ) : null}
 

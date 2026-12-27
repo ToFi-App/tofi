@@ -1,5 +1,5 @@
 import type { ActivitySecurity, DailyClose, Holding, InvestmentActivity, InvestmentTransaction } from '@/types/domain'
-import { DEMO_TODAY } from '../clock'
+import { SAMPLE_TODAY } from './today'
 import { addDays, dayIn, daysFrom, isWeekend } from './dates'
 import { BROKERAGE, ROTH } from './ids'
 import { MERCHANTS } from './merchants'
@@ -41,7 +41,7 @@ const ACCOUNTS = [
 
 function createCloses(): Record<string, DailyClose[]> {
   const random = createRandom(150)
-  const days = daysFrom(addDays(DEMO_TODAY, -PRICE_DAYS), addDays(DEMO_TODAY, -1)).filter((day) => !isWeekend(day))
+  const days = daysFrom(addDays(SAMPLE_TODAY, -PRICE_DAYS), addDays(SAMPLE_TODAY, -1)).filter((day) => !isWeekend(day))
   const market = days.map(() => (MARKET_SWING / Math.sqrt(TRADING_DAYS)) * random.gauss())
   return Object.fromEntries(
     SECURITIES.map((s) => {
@@ -137,7 +137,7 @@ export function createInvestments() {
         costBasis: cents(cost),
         institutionPrice: security.price,
         closePrice: security.price,
-        priceAsOf: addDays(DEMO_TODAY, -1),
+        priceAsOf: addDays(SAMPLE_TODAY, -1),
         optionContract: null,
         isoCurrencyCode: 'USD',
       }
@@ -147,7 +147,7 @@ export function createInvestments() {
       ...positions.sort((a, b) => b.institutionValue! - a.institutionValue!),
       {
         securityId: 'demo-security-cash', name: 'U.S. Dollar', ticker: 'CUR:USD', type: 'cash', quantity: cashHeld,
-        institutionValue: cashHeld, costBasis: cashHeld, institutionPrice: 1, closePrice: 1, priceAsOf: addDays(DEMO_TODAY, -1),
+        institutionValue: cashHeld, costBasis: cashHeld, institutionPrice: 1, closePrice: 1, priceAsOf: addDays(SAMPLE_TODAY, -1),
         optionContract: null, isoCurrencyCode: 'USD',
       },
     ]

@@ -71,25 +71,3 @@ export function PlanCardIconButton({
     </Pressable>
   )
 }
-
-const BENEFITS = [
-  { icon: 'wallet', label: 'Every account' },
-  { icon: 'refresh', label: 'Always current' },
-  { icon: 'checkmark-circle', label: 'Cancel anytime' },
-] as const
-
-/** What a plan gives, at a glance: the paywall's three points without their sentences. */
-export function PlanBenefits() {
-  return (
-    <View className="flex-row gap-1">
-      {BENEFITS.map(({ icon, label }) => (
-        <View key={label} className="flex-1 items-center gap-2">
-          <View className="h-10 w-10 items-center justify-center rounded-full bg-surface">
-            <Ionicons name={icon} size={19} color={colors.primary} />
-          </View>
-          <Text className="text-center font-sansMed text-sm text-textPrimary">{label}</Text>
-        </View>
-      ))}
-    </View>
-  )
-}

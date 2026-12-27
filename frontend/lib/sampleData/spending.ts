@@ -1,5 +1,5 @@
 import type { PlaidTransaction, Transfer } from '@/types/domain'
-import { DEMO_TODAY } from '../clock'
+import { SAMPLE_TODAY } from './today'
 import { addDays, dayIn, daysFrom, isWeekend, weekday } from './dates'
 import { BROKERAGE, CARD, CHECKING, ROTH, SAVINGS, demoId } from './ids'
 import { MERCHANTS, type Merchant } from './merchants'
@@ -36,7 +36,7 @@ const EVENTS: Array<{ on: string; merchant: Named; amount: number; tag?: string 
   { on: dayIn(0, 13), merchant: 'hardware', amount: 38.62, tag: 'livingRoom' },
   { on: dayIn(0, 12), merchant: 'noodles', amount: 142.8 },
   { on: dayIn(0, 10), merchant: 'clothes', amount: 64.5 },
-  { on: DEMO_TODAY, merchant: 'coffee', amount: 5.25 },
+  { on: SAMPLE_TODAY, merchant: 'coffee', amount: 5.25 },
   // Earlier months.
   { on: dayIn(1, 9), merchant: 'electronics', amount: 389 },
   { on: dayIn(2, 11), merchant: 'gifts', amount: 58.25, tag: 'birthday' },
@@ -76,7 +76,7 @@ export function createSpending() {
     const id = `demo-txn-${String(transactions.length + 1).padStart(5, '0')}`
     const posted = addDays(day, 1)
     // Today's purchases haven't settled, so they show as pending like a real bank's.
-    const pending = posted > DEMO_TODAY
+    const pending = posted > SAMPLE_TODAY
     // Plaid's sign on both: positive is money out, which lowers a bank balance and raises a card's.
     balance[accountId] += accountId === CARD ? amount : -amount
     transactions.push({

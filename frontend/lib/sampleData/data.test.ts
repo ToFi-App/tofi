@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_PFC_MAPPING } from '../../../../backend/src/lib/plaid/pfc'
+import { DEFAULT_PFC_MAPPING } from '../../../backend/src/lib/plaid/pfc'
 import { effectiveGroupIdByItemId, summarizeGroup } from '@/lib/groups/groups'
 import { buildAccountHistory } from '@/lib/investments/accountHistory'
 import { applyTransfers, mergeFeed } from '@/lib/transactions/resolveFeed'
 import { applySweepExclusion } from '@/lib/transactions/sweepExclusion'
 import { detectTransfers } from '@/lib/transfers/autoMatch'
-import { DEMO_TODAY } from '../clock'
+import { SAMPLE_TODAY } from './today'
 import { SEEDED } from './categories'
 import { addDays } from './dates'
 import { createSampleData } from './index'
@@ -32,7 +32,7 @@ describe('sample data', () => {
   })
 
   it('ends today', () => {
-    expect(feed[0].date).toBe(DEMO_TODAY)
+    expect(feed[0].date).toBe(SAMPLE_TODAY)
   })
 
   it('seeds the categories a real account starts with', () => {
@@ -91,8 +91,8 @@ describe('sample data', () => {
         anchorValue: account.balances.current!,
         closes: data.investments.closes,
         splits: [],
-        startDate: addDays(DEMO_TODAY, -730),
-        today: DEMO_TODAY,
+        startDate: addDays(SAMPLE_TODAY, -730),
+        today: SAMPLE_TODAY,
       })
       expect(history.incomplete).toBe(false)
       expect(history.flat.count).toBe(0)

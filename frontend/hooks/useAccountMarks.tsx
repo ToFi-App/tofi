@@ -40,7 +40,12 @@ const AccountMarksContext = createContext<Map<string, AccountMark> | null>(null)
  */
 export function AccountMarksProvider({ children }: { children: ReactNode }) {
   const accounts = useAccounts()
-  const marks = useMemo(() => buildAccountMarks(accounts.data ?? []), [accounts.data])
+  return <AccountMarksFor accounts={accounts.data}>{children}</AccountMarksFor>
+}
+
+/** The same marks for accounts given to it, as the tour does with its made-up ones. */
+export function AccountMarksFor({ accounts, children }: { accounts: Account[] | undefined; children: ReactNode }) {
+  const marks = useMemo(() => buildAccountMarks(accounts ?? []), [accounts])
   return <AccountMarksContext.Provider value={marks}>{children}</AccountMarksContext.Provider>
 }
 

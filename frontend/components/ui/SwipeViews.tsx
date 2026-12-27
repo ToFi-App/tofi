@@ -95,7 +95,7 @@ export function SwipeViews({ index, onIndexChange, enabled = true, children }: S
       <View style={{ flex: 1, overflow: 'hidden' }}>
         <Animated.View style={[{ flex: 1, flexDirection: 'row', width: width * count }, rowStyle]}>
           {pages.map((page, i) => (
-            <View key={i} style={{ width, flex: 0 }}>
+            <View key={i} style={{ width, flexGrow: 0, flexShrink: 0 }}>
               {page}
             </View>
           ))}

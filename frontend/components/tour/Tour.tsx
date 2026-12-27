@@ -1,55 +1,104 @@
-import { useState, type ComponentType } from 'react'
-import { ScrollView, Text, View } from 'react-native'
-import { BudgetPicture, CalendarPicture, GroupPicture, NetWorthPicture } from '@/components/tour/TourPictures'
+import { useEffect, useState, type ComponentType } from 'react'
+import { Pressable, Text, View } from 'react-native'
+import { LinearGradient } from 'expo-linear-gradient'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { AuroraBackdrop } from '@/components/subscription/AuroraBackdrop'
+import { TourPhone } from '@/components/tour/TourPhone'
+import {
+  CalendarScreen,
+  GroupScreen,
+  PaybacksScreen,
+  PortfolioScreen,
+  TradesScreen,
+  TransfersScreen,
+  type TourScreenProps,
+} from '@/components/tour/TourScreens'
 import { Button } from '@/components/ui/Button'
 import { SwipeViews } from '@/components/ui/SwipeViews'
-import { colors } from '@/constants/theme'
+import { colors, hexToRgba } from '@/constants/theme'
 
-const PAGES: { title: string; body: string; Picture: ComponentType }[] = [
-  { title: 'All your money in one place', body: 'Banks, cards and investments add up to one number.', Picture: NetWorthPicture },
-  { title: 'See where each day went', body: 'Every day takes the color of what you spent most on.', Picture: CalendarPicture },
-  { title: 'Know what’s left to spend', body: 'Set a budget for each category and watch it as you go.', Picture: BudgetPicture },
-  { title: 'Count only your share', body: 'Group a trip or a dinner, and what friends pay back comes off your spending.', Picture: GroupPicture },
+const PAGES: { title: string; body: string; Screen: ComponentType<TourScreenProps> }[] = [
+  { title: 'Your month in color', body: 'Each day takes the colors of what you bought.', Screen: CalendarScreen },
+  { title: 'Transfers don’t count', body: 'Moves between your accounts link themselves.', Screen: TransfersScreen },
+  { title: 'Count only your share', body: 'What friends pay you back comes off the bill.', Screen: PaybacksScreen },
+  { title: 'What the trip cost', body: 'The flight, the food and the paybacks, together.', Screen: GroupScreen },
+  { title: 'All your investments', body: 'Every account, added up into one line.', Screen: PortfolioScreen },
+  { title: 'Every buy and sell', body: 'Your trades, marked right on the price.', Screen: TradesScreen },
 ]
 
-/** What ToFi does, a page to swipe at a time. The last page's button is `doneLabel`. */
-export function Tour({ doneLabel, onDone }: { doneLabel: string; onDone: () => void }) {
+interface TourProps {
+  /** The last page's button. */
+  doneLabel: string
+  onDone: () => void
+  /** Leaves the tour from any page. */
+  exits: { label: string; onPress: () => void }[]
+}
+
+/** What ToFi does, shown by the app itself: each page is a real screen on made-up data, playing as it's swiped to. */
+export function Tour({ doneLabel, onDone, exits }: TourProps) {
+  const insets = useSafeAreaInsets()
   const [index, setIndex] = useState(0)
+  // Pages are heavy, so each is drawn only once it's next in line, and kept from then on.
+  const [reached, setReached] = useState(1)
+  useEffect(() => setReached((current) => Math.max(current, index + 2)), [index])
   const isLast = index === PAGES.length - 1
 
   return (
     <View className="flex-1">
-      <View className="flex-1">
+      <AuroraBackdrop />
+      <View className="flex-1" style={{ paddingTop: insets.top }}>
+        <View className={`flex-row px-5 pt-2 ${exits.length > 1 ? 'justify-between' : 'justify-end'}`}>
+          {exits.map(({ label, onPress }) => (
+            <Pressable key={label} onPress={onPress} hitSlop={12} accessibilityRole="button">
+              <Text className="font-sansMed text-base text-textPrimary">{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+
         <SwipeViews index={index} onIndexChange={setIndex}>
-          {PAGES.map(({ title, body, Picture }, i) => (
-            <ScrollView
-              key={title}
-              contentContainerStyle={{ flexGrow: 1 }}
-              contentContainerClassName="justify-center gap-8 px-5 py-6"
-              // Every page stays mounted, so without this a screen reader would read all four at once.
-              accessibilityElementsHidden={i !== index}
-            >
-              <View accessible={false} accessibilityElementsHidden>
-                <Picture />
-              </View>
-              <View className="gap-2">
-                <Text accessibilityRole="header" className="font-sansSemi text-xl text-textPrimary">
+          {PAGES.map(({ title, body, Screen }, i) => (
+            // Every page stays mounted, so without this a screen reader would read all of them at once.
+            <View key={title} className="flex-1 overflow-hidden" accessibilityElementsHidden={i !== index}>
+              <View className="gap-1.5 px-5 pb-6 pt-4">
+                <Text
+                  accessibilityRole="header"
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  className="text-center font-display text-xl text-textPrimary"
+                >
                   {title}
                 </Text>
-                <Text className="font-sans text-base leading-6 text-textPrimary">{body}</Text>
+                <Text className="text-center font-sans text-base text-textPrimary">{body}</Text>
               </View>
-            </ScrollView>
+              {i < reached ? (
+                <TourPhone>
+                  <Screen isPlaying={i === index} />
+                </TourPhone>
+              ) : null}
+            </View>
           ))}
         </SwipeViews>
       </View>
 
-      <View className="gap-5 px-5 pb-4 pt-2">
-        <View className="flex-row justify-center gap-2" accessible accessibilityLabel={`Page ${index + 1} of ${PAGES.length}`}>
-          {PAGES.map(({ title }, i) => (
-            <View key={title} className="h-2 w-2 rounded-full" style={{ backgroundColor: i === index ? colors.primary : colors.borderStrong }} />
-          ))}
+      {/* Over the foot of the phone, which fades out under it. */}
+      <View pointerEvents="box-none" className="absolute bottom-0 left-0 right-0">
+        <LinearGradient
+          pointerEvents="none"
+          colors={[hexToRgba(colors.surface, 0), colors.surface]}
+          style={{ height: 56 }}
+        />
+        <View className="gap-4 bg-surface px-5" style={{ marginTop: -1, paddingBottom: Math.max(insets.bottom, 16) }}>
+          <View className="flex-row justify-center gap-2" accessible accessibilityLabel={`Page ${index + 1} of ${PAGES.length}`}>
+            {PAGES.map(({ title }, i) => (
+              <View
+                key={title}
+                className="h-2 rounded-full"
+                style={{ width: i === index ? 20 : 8, backgroundColor: i === index ? colors.primary : colors.borderStrong }}
+              />
+            ))}
+          </View>
+          <Button label={isLast ? doneLabel : 'Next'} onPress={() => (isLast ? onDone() : setIndex(index + 1))} />
         </View>
-        <Button label={isLast ? doneLabel : 'Next'} onPress={() => (isLast ? onDone() : setIndex(index + 1))} />
       </View>
     </View>
   )

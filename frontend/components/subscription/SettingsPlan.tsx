@@ -1,8 +1,7 @@
 import { router } from 'expo-router'
 import { PlanCard } from '@/components/subscription/PlanCard'
-import { PlanBenefits, PlanCardFrame, PlanCardHead } from '@/components/subscription/PlanCardFrame'
 import { PlanEndedCard } from '@/components/subscription/PlanEndedCard'
-import { Button } from '@/components/ui/Button'
+import { PlanIntroCard } from '@/components/subscription/PlanIntroCard'
 import { useSubscription } from '@/hooks/useSubscription'
 
 /**
@@ -16,13 +15,7 @@ export function SettingsPlan() {
   const { plan } = overview
   const openPaywall = () => router.push('/plan')
   if (plan?.active) return <PlanCard overview={overview} plan={plan} />
-  if (plan) return <PlanEndedCard plan={plan} onSubscribe={openPaywall} showBenefits />
+  if (plan) return <PlanEndedCard plan={plan} onSubscribe={openPaywall} />
 
-  return (
-    <PlanCardFrame>
-      <PlanCardHead badge="paid" title="ToFi plan" />
-      <PlanBenefits />
-      <Button label="See the Plan" onPress={openPaywall} />
-    </PlanCardFrame>
-  )
+  return <PlanIntroCard onTour={() => router.push('/tour')} onSeePlan={openPaywall} />
 }

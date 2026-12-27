@@ -57,7 +57,7 @@ They land in the workspace, replacing the old ones under the same names, so ever
 Look at each picture before going on.
 
 - **Another screen:** add a line to `frontend/lib/demo/scenes.ts`.
-- **Different content:** edit `frontend/lib/demo/data/`, run `npx vitest run lib/demo`, then retake
+- **Different content:** edit `frontend/lib/sampleData/`, run `npx vitest run lib/sampleData lib/demo`, then retake
   **every** picture. Balances and totals run across screens, so retaking one leaves pages that disagree.
 - Everyone and everything in the sample data is made up. Never use a real account.
 

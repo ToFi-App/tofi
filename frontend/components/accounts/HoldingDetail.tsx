@@ -49,6 +49,10 @@ interface HoldingDetailProps {
   portfolioShare?: number | null
   /** Shown at the end of the price-change line: the ⓘ for how current the figures are. */
   info?: ReactNode
+  /** The window the chart opens on. */
+  defaultRange?: TrendRange
+  /** Reads one of the chart's trades, counted from the first in view, as tapping its dot would. */
+  readTrade?: number | null
 }
 
 /**
@@ -62,7 +66,7 @@ interface HoldingDetailProps {
  * Prices are public, so the price figures ignore the hide toggle; everything about the position
  * honours it.
  */
-export function HoldingDetail({ holding, inputs, earliest, today, isMasked, trades: tradesState, isSeveral, portfolioShare = null, info }: HoldingDetailProps) {
+export function HoldingDetail({ holding, inputs, earliest, today, isMasked, trades: tradesState, isSeveral, portfolioShare = null, info, defaultRange = DEFAULT_RANGE, readTrade }: HoldingDetailProps) {
   const { width: windowW } = useWindowDimensions()
   const symbol = holdingSymbol(holding)
   const activity = useMemo(
@@ -92,11 +96,11 @@ export function HoldingDetail({ holding, inputs, earliest, today, isMasked, trad
       earliestDay: dayOf(earliest),
       todayDay: dayOf(today),
       yearStartDay: dayOf(`${today.slice(0, 4)}-01-01`),
-      defaultRange: DEFAULT_RANGE,
+      defaultRange,
     })
   // Each holding opens on the default window, not wherever the last one was left.
   useEffect(() => {
-    chooseRange(DEFAULT_RANGE)
+    chooseRange(defaultRange)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [holding.securityId])
 
@@ -121,6 +125,11 @@ export function HoldingDetail({ holding, inputs, earliest, today, isMasked, trad
       label: m.label,
     }))
   }, [series, visible])
+
+  const readIndexOfTrade = readTrade == null ? readTrade : (markers[readTrade]?.index ?? null)
+  useEffect(() => {
+    if (readIndexOfTrade !== undefined) handleSelect(readIndexOfTrade)
+  }, [readIndexOfTrade, handleSelect])
 
   // The position's change over the past week, read as the chart's 1W window and the Investments
   // view's rows read it: from that window's first day, with the trades since undone, so money put in

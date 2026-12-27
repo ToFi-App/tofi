@@ -9,8 +9,11 @@ import os from 'node:os'
 import path from 'node:path'
 import { DEMO_ENV, FRONTEND_DIR } from './demo-app.mjs'
 
-/** One from each part of it: the server, sign-in, sample data, investments, scenes, and the runner. */
-const DEMO_TEXT = ['Demo mode has no answer', 'alex@example.com', 'Brightside Studio', 'demo-security-', '01-home', 'demoSceneUrl']
+/**
+ * One from each part of it: the server, sign-in, scenes, and the runner. The made-up data itself
+ * (lib/sampleData) is meant to be there: the tour plays on it.
+ */
+const DEMO_TEXT = ['Demo mode has no answer', 'alex@example.com', '01-home', 'demoSceneUrl']
 /** In every bundle, so finding it proves the search can find things. */
 const APP_TEXT = 'ledge-transaction-cache'
 
