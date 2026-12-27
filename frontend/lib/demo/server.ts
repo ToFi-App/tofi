@@ -56,12 +56,23 @@ export function createDemoServer(data: SampleData): DemoServer {
     for (const institution of data.institutions) if (institution.itemId === itemId) institution.disabled = disabled
   }
 
+  /** On their own keys, so the demo never offers a plan. */
+  const demoPlan: Outputs['plan']['get'] = {
+    ownKeys: true,
+    plan: null,
+    connections: { bank: { used: 0, limit: null }, brokerage: { used: 0, limit: null } },
+  }
+
   const procedures: Procedures = {
     plaidCredentials: {
       get: () => ({ clientId: 'demo', environment: 'production', hasSecret: true }),
       capabilities: () => ({ allowedEnvironments: ['production'] }),
       test: () => ({ ok: true }),
       save: () => ({ ok: true }),
+    },
+    plan: {
+      get: () => demoPlan,
+      refresh: () => demoPlan,
     },
     plaidLink: {
       createLinkToken: () => unavailable('Connecting a bank'),

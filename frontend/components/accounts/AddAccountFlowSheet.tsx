@@ -31,6 +31,7 @@ export function AddAccountFlowSheet({ flow }: { flow: ReturnType<typeof useAddAc
         },
       }}
       onConnectNewBank={flow.connectNewBank}
+      plan={flow.planOverview ? { overview: flow.planOverview, onConnect: flow.connectKind } : undefined}
     />
   )
 }

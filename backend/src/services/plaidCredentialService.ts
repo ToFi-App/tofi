@@ -1,5 +1,6 @@
 import { devEmailRepository } from '../repositories/devEmailRepository.js'
 import { plaidCredentialRepository } from '../repositories/plaidCredentialRepository.js'
+import { isFeatureEnabled, OWN_PLAID_KEYS_FLAG, SUBSCRIPTION_MODEL_FLAG } from '../lib/featureFlags.js'
 import { createPlaidClient } from '../lib/plaid/client.js'
 
 type Environment = 'sandbox' | 'production'
@@ -11,6 +12,9 @@ type TestResult = { ok: true } | { ok: false; errorCode: string; message: string
 // every linked bank with no way back except re-linking. Only the secret rotates, which is safe
 // because rotation happens within the same client and environment.
 async function resolveAllowedEnvironments(email: string | null): Promise<Environment[]> {
+  // Off Vercel this is someone's own machine, where linking and unlinking are being tested. Real
+  // banks stay out of it: each one linked spends a connection Plaid never gives back.
+  if (!process.env.VERCEL) return ['sandbox']
   return (await devEmailRepository.isAllowed(email)) ? ['production', 'sandbox'] : ['production']
 }
 
@@ -35,11 +39,27 @@ async function probeCredentials(input: CredentialInput): Promise<TestResult> {
   }
 }
 
-const ENVIRONMENT_NOT_ALLOWED = {
+function environmentNotAllowed(allowed: Environment[]): TestResult {
+  return {
+    ok: false,
+    errorCode: 'ENVIRONMENT_NOT_ALLOWED',
+    message: allowed.includes('production')
+      ? 'This account can only use production Plaid keys.'
+      : 'A local backend only accepts sandbox Plaid keys.',
+  }
+}
+
+const OWN_KEYS_NOT_ALLOWED: TestResult = {
   ok: false,
-  errorCode: 'ENVIRONMENT_NOT_ALLOWED',
-  message: 'This account can only use production Plaid keys.',
-} as const
+  errorCode: 'OWN_KEYS_NOT_ALLOWED',
+  message: "This account can't use its own Plaid keys. Banks connect through a ToFi plan instead.",
+}
+
+/** With subscriptions on for someone, they also need the own-plaid-keys flag to start using their own. */
+async function mayAddOwnKeys(userId: string, email: string | null): Promise<boolean> {
+  const user = { userId, email }
+  return !(await isFeatureEnabled(SUBSCRIPTION_MODEL_FLAG, user)) || (await isFeatureEnabled(OWN_PLAID_KEYS_FLAG, user))
+}
 
 export const plaidCredentialService = {
   allowedEnvironments: resolveAllowedEnvironments,
@@ -61,8 +81,9 @@ export const plaidCredentialService = {
     // With no row yet, the environment is the caller's to propose, so it is gated exactly as
     // save() gates it. Probing writes nothing, but refusing here keeps the two endpoints
     // telling the same story rather than one accepting what the other rejects.
+    if (!(await mayAddOwnKeys(userId, email))) return OWN_KEYS_NOT_ALLOWED
     const allowed = await resolveAllowedEnvironments(email)
-    if (!allowed.includes(input.environment)) return ENVIRONMENT_NOT_ALLOWED
+    if (!allowed.includes(input.environment)) return environmentNotAllowed(allowed)
 
     return probeCredentials(input)
   },
@@ -88,8 +109,9 @@ export const plaidCredentialService = {
         }
       }
     } else {
+      if (!(await mayAddOwnKeys(userId, email))) return OWN_KEYS_NOT_ALLOWED
       const allowed = await resolveAllowedEnvironments(email)
-      if (!allowed.includes(input.environment)) return ENVIRONMENT_NOT_ALLOWED
+      if (!allowed.includes(input.environment)) return environmentNotAllowed(allowed)
     }
 
     const result = await probeCredentials(input)

@@ -13,7 +13,6 @@ import { randomBytes } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import dotenv from 'dotenv'
-import postgres from 'postgres'
 
 const backend = fileURLToPath(new URL('..', import.meta.url))
 const root = fileURLToPath(new URL('../..', import.meta.url))
@@ -50,7 +49,7 @@ function writeEnv(path, values) {
   writeFileSync(path, `# Written by backend/scripts/dev-db.mjs (npm run db:start). Local dev only.\n${lines.join('\n')}\n`)
 }
 
-async function start() {
+function start() {
   if (spawnSync('docker', ['info'], { stdio: 'ignore' }).status !== 0) fail('Docker is not running. Open OrbStack, then try again.')
 
   const hosted = readEnv(`${backend}.env`)
@@ -64,17 +63,29 @@ async function start() {
   )
 
   const port = hosted.PORT || '3000'
+  const previous = readEnv(BACKEND_ENV)
   writeEnv(BACKEND_ENV, {
     DATABASE_URL: local.DB_URL,
     SUPABASE_URL: local.API_URL,
     SUPABASE_ANON_KEY: local.PUBLISHABLE_KEY,
     SUPABASE_SERVICE_ROLE_KEY: local.SECRET_KEY,
     // Kept across runs: Plaid tokens already saved locally can only be read with the same key.
-    ACCESS_TOKEN_ENCRYPTION_KEY: readEnv(BACKEND_ENV).ACCESS_TOKEN_ENCRYPTION_KEY || randomBytes(32).toString('hex'),
+    ACCESS_TOKEN_ENCRYPTION_KEY: previous.ACCESS_TOKEN_ENCRYPTION_KEY || randomBytes(32).toString('hex'),
     PORT: port,
     PLAID_REDIRECT_URI: hosted.PLAID_REDIRECT_URI,
     ALPACA_KEY_ID: hosted.ALPACA_KEY_ID,
     ALPACA_SECRET_KEY: hosted.ALPACA_SECRET_KEY,
+    // Filled in by hand here, with the sandbox secret, to try a trial or paid account.
+    TOFI_PLAID_CLIENT_ID: previous.TOFI_PLAID_CLIENT_ID,
+    TOFI_PLAID_SECRET: previous.TOFI_PLAID_SECRET,
+    REVENUECAT_SECRET_KEY: previous.REVENUECAT_SECRET_KEY,
+    REVENUECAT_PROJECT_ID: previous.REVENUECAT_PROJECT_ID,
+    REVENUECAT_WEBHOOK_SECRET: previous.REVENUECAT_WEBHOOK_SECRET,
+    CRON_SECRET: previous.CRON_SECRET,
+    REMOVE_ENDED_CONNECTIONS: previous.REMOVE_ENDED_CONNECTIONS,
+    // The app's own project, so a flag turned on for you is on in both.
+    POSTHOG_KEY: app.EXPO_PUBLIC_POSTHOG_KEY,
+    POSTHOG_HOST: app.EXPO_PUBLIC_POSTHOG_HOST,
   })
   // Expo reads this over frontend/.env in development only, so release builds are unaffected.
   writeEnv(APP_ENV, {
@@ -84,32 +95,13 @@ async function start() {
   })
 
   run('npm', ['run', '--silent', 'db:migrate'], { cwd: backend, stdio: 'inherit' })
-  await makeEveryoneADeveloper(local.DB_URL)
 
   console.log(`\nLocal database ready. Browse it at ${local.STUDIO_URL}`)
   console.log('Next: npm run dev here, and restart Expo so it picks up the local settings.')
 }
 
-/** Every local account may choose Plaid's sandbox, which hosted accounts need a dev_emails row for. */
-async function makeEveryoneADeveloper(url) {
-  const sql = postgres(url, { max: 1, onnotice: () => {} })
-  await sql.unsafe(`
-    create schema if not exists dev;
-    create or replace function dev.allow_sandbox() returns trigger language plpgsql security definer set search_path = '' as $$
-    begin
-      if new.email is not null then
-        insert into public.dev_emails (email) values (lower(new.email)) on conflict do nothing;
-      end if;
-      return new;
-    end $$;
-    create or replace trigger allow_sandbox after insert or update of email on auth.users
-      for each row execute function dev.allow_sandbox();
-  `)
-  await sql.end()
-}
-
 const command = process.argv[2]
-if (command === 'start') await start()
+if (command === 'start') start()
 else if (command === 'stop') {
   const id = existingStackId()
   if (id) run('supabase', ['stop', '--stack', id], { stdio: 'inherit' })

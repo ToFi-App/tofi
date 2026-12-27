@@ -32,8 +32,39 @@ The hook returns `false` until PostHog says otherwise. That covers no project ke
 brand-new install, and a flag key that doesn't exist yet, so new code should always treat "off"
 as the safe, existing behaviour.
 
-Flags only hide things in the app. Anything the backend must refuse still needs its own check
-there.
+The app's flags only hide things. Anything the backend must refuse needs its own check there,
+against the same flag:
+
+```ts
+import { isFeatureEnabled, SUBSCRIPTION_MODEL_FLAG } from '../lib/featureFlags.js'
+
+if (await isFeatureEnabled(SUBSCRIPTION_MODEL_FLAG, { userId, email })) { … }
+```
+
+That asks PostHog each time and counts as a flag request, so use it on rare actions such as linking
+a bank, never on something every screen loads. It also reads as off when PostHog is unreachable, so
+don't let it guard anything that must keep working once started.
+
+## `subscription-model`
+
+Checked in both the app and the backend. Off, the app works as it did before subscriptions. The plan
+itself, its setup and its launch steps are in [subscriptions.md](subscriptions.md).
+
+| Where | What it turns on |
+| --- | --- |
+| Backend | Starting a connection on ToFi's Plaid key, and requiring `own-plaid-keys` to add your own keys. |
+| App | Asking again while a new brokerage loads, the messages about missing holdings and trades, leaving an account without holdings out of the chart, reloading investments on pull to refresh, and asking once more for two years of deposits. |
+| App | The plan: the trial step in onboarding, the Plan page, connecting banks and investments separately with their limits, the unlink warning, and Net Worth without a bank. |
+| App | The tour before sign-in and in Settings. Signed-out people have no email to match, so the first only shows once the flag is on for everyone. |
+
+Connections already on ToFi's key are read, repaired and removed whatever the flag says, so turning
+it off never strands one that is being billed.
+
+## `own-plaid-keys`
+
+Only matters where `subscription-model` is on. It lets someone new use their own Plaid keys instead of a
+plan, so target it by email. The app shows the option and the backend checks again when keys are saved.
+Turning it off takes nothing away: keys already saved keep working and can still be updated.
 
 ## How it's wired
 
@@ -45,6 +76,8 @@ there.
   sign-in it identifies the user to PostHog by their Supabase user id, with their lowercased email
   as a person property, and sends the email with flag requests so targeting works on the very
   first fetch. On sign-out it resets, so the next account on the device starts with no flags.
+- `backend/src/lib/featureFlags.ts` asks PostHog's `/flags` endpoint directly, with the user id
+  and lowercased email from the verified sign-in token, and gives up after two seconds.
 - What reaches PostHog: the user id and email on sign-in, and the flag requests themselves.
   Nothing about transactions or accounts.
 
@@ -66,5 +99,10 @@ that builds one:
 - **expo.dev → project → Environment variables:** add both to the `production` environment, for
   App Store builds made with `eas build`.
 - **Locally:** `frontend/.env` (see `.env.example`).
+
+The backend reads the same two values as `POSTHOG_KEY` and `POSTHOG_HOST`:
+
+- **Vercel → project → Environment variables:** add both to Production.
+- **Locally:** `npm run db:start` copies them from `frontend/.env`.
 
 Leaving the key unset is safe: every flag reads as off and nothing is sent.

@@ -2,6 +2,8 @@ import { useMemo } from 'react'
 import { useInvestmentPortfolio } from '@/hooks/useInvestmentPortfolio'
 import type { InvestmentHistoryState } from '@/hooks/useInvestmentHistory'
 import { combineHistoryStates, mergeHoldings } from '@/lib/investments/portfolio'
+import { useSubscriptionModel } from '@/lib/featureFlags/subscriptionModel'
+import { isLeftOutOfChart, worstHoldingsStatus } from '@/lib/investments/availability'
 import type { Holding } from '@/types/domain'
 
 const TODAY_ISO = new Date().toISOString().slice(0, 10)
@@ -14,6 +16,7 @@ const EMPTY_HISTORY: InvestmentHistoryState = {
   isLoading: true,
   isRateLimited: false,
   tradesUnavailable: false,
+  trades: 'fetching',
 }
 
 /**
@@ -24,7 +27,8 @@ const EMPTY_HISTORY: InvestmentHistoryState = {
  */
 export function useInvestmentScope(accountId: string | null) {
   const portfolio = useInvestmentPortfolio()
-  const { investmentAccounts, holdingsByAccount, failedHoldings, histories } = portfolio
+  const isFlagOn = useSubscriptionModel()
+  const { investmentAccounts, holdingsByAccount, failedHoldings, holdingsStatuses, histories } = portfolio
 
   const selectedAccount = accountId ? (investmentAccounts.find((a) => a.account_id === accountId) ?? null) : null
   const shownAccounts = useMemo(
@@ -37,10 +41,22 @@ export function useInvestmentScope(accountId: string | null) {
     return lists.length === 1 ? lists[0] : mergeHoldings(lists)
   }, [shownAccounts, holdingsByAccount])
 
+  // Drawn anyway, an account whose holdings never came would count its whole balance as cash that sat
+  // still, and one whose request failed has no line at all, which held back every other account's.
+  const leftOutOfChart = useMemo(() => {
+    if (!isFlagOn) return []
+    return shownAccounts.flatMap((account) => {
+      const status = holdingsStatuses.get(account.account_id) ?? 'fetching'
+      return isLeftOutOfChart(status) ? [{ accountId: account.account_id, name: account.name, status }] : []
+    })
+  }, [isFlagOn, shownAccounts, holdingsStatuses])
+
   const investmentHistory = useMemo(() => {
-    const states = shownAccounts.map((a) => histories.get(a.account_id)).filter((s): s is InvestmentHistoryState => s != null)
+    const leftOut = new Set(leftOutOfChart.map((a) => a.accountId))
+    const charted = shownAccounts.filter((a) => !leftOut.has(a.account_id))
+    const states = charted.map((a) => histories.get(a.account_id)).filter((s): s is InvestmentHistoryState => s != null)
     return combineHistoryStates(states) ?? EMPTY_HISTORY
-  }, [shownAccounts, histories])
+  }, [shownAccounts, leftOutOfChart, histories])
 
   return {
     portfolio,
@@ -49,6 +65,10 @@ export function useInvestmentScope(accountId: string | null) {
     holdings,
     holdingsLoading: shownAccounts.some((a) => !holdingsByAccount.has(a.account_id) && !failedHoldings.has(a.account_id)),
     holdingsFailed: shownAccounts.length > 0 && shownAccounts.every((a) => failedHoldings.has(a.account_id)),
+    /** The one status that speaks for every account in view when there are no holdings to show. */
+    holdingsStatus: worstHoldingsStatus(shownAccounts.map((a) => holdingsStatuses.get(a.account_id) ?? 'fetching')),
+    /** Accounts in view whose value the chart can't include, and why. Empty with the flag off. */
+    leftOutOfChart,
     investmentHistory,
   }
 }

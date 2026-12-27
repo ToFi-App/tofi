@@ -70,5 +70,7 @@ export function adaptAccount(raw: RawAccount, balance: RawBalance | undefined): 
     itemId: 'financekit',
     institutionName: raw.institutionName,
     institutionLogo: null,
+    connectedAt: null,
+    connectionKind: null,
   }
 }

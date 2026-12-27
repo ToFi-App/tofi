@@ -1,61 +1,16 @@
 import type { ReactNode } from 'react'
-import { Image, Pressable, ScrollView, Text, View } from 'react-native'
+import { Image, ScrollView, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { borderRadius, colors, shadow } from '@/constants/theme'
+import { colors } from '@/constants/theme'
+import { MARK_SIZE, MarkWell, SheetRow } from '@/components/accounts/SheetRow'
+import { PlanConnectRows } from '@/components/subscription/PlanConnectRows'
 import { BottomSheet, useSheetScroll } from '@/components/ui/BottomSheet'
+import type { ConnectionKind, SubscriptionOverview } from '@/lib/subscription/access'
 import type { Institution } from '@/types/domain'
-
-/** A row's logo or glyph well. */
-const MARK_SIZE = 36
 
 /** A group's heading: dark and in sentence case, a step under the row titles, not grey capitals. */
 function SectionHeading({ children, isFirst = true }: { children: ReactNode; isFirst?: boolean }) {
   return <Text className={`font-sansSemi text-sm text-textPrimary ${isFirst ? 'pt-1' : 'pt-4'}`}>{children}</Text>
-}
-
-/** The round well a glyph sits in when there is no logo. */
-function MarkWell({ children, tint = colors.surfaceRaised }: { children: ReactNode; tint?: string }) {
-  return (
-    <View style={{ width: MARK_SIZE, height: MARK_SIZE, borderRadius: MARK_SIZE / 2, backgroundColor: tint }} className="items-center justify-center">
-      {children}
-    </View>
-  )
-}
-
-/**
- * One choice, on a card of its own — white, rounded, lightly shadowed, as Home's categories and the
- * investment accounts are laid out — so on the white sheet each reads as something to tap rather
- * than a line of text.
- */
-function SheetRow({
-  onPress,
-  accessibilityLabel,
-  mark,
-  title,
-  subtitle,
-}: {
-  onPress: () => void
-  accessibilityLabel: string
-  mark: ReactNode
-  title: string
-  subtitle?: string
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      style={[shadow.sm, { borderRadius: borderRadius.xl, backgroundColor: colors.surface }]}
-      className="flex-row items-center gap-3 px-4 py-3"
-    >
-      {mark}
-      <View className="flex-1 gap-0.5">
-        <Text className="font-sansSemi text-base text-textPrimary">{title}</Text>
-        {subtitle ? <Text className="font-sans text-sm text-textPrimary">{subtitle}</Text> : null}
-      </View>
-      <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
-    </Pressable>
-  )
 }
 
 interface AddAccountSheetProps {
@@ -66,6 +21,8 @@ interface AddAccountSheetProps {
   logoByItemId: Map<string, string | null>
   onManageInstitution: (itemId: string) => void
   onConnectNewBank: () => void
+  /** On a ToFi plan, a new bank and new investments are separate connections with their own limits. */
+  plan?: { overview: SubscriptionOverview; onConnect: (kind: ConnectionKind) => void }
   /**
    * Apple Card / Cash / Savings via FinanceKit. Optional so the sheet stays usable without it.
    * `visible` is false on devices that cannot serve FinanceKit data at all, in which case the row
@@ -95,6 +52,7 @@ export function AddAccountSheet({
   logoByItemId,
   onManageInstitution,
   onConnectNewBank,
+  plan,
   appleAccounts,
 }: AddAccountSheetProps) {
   const sheetScroll = useSheetScroll()
@@ -148,18 +106,22 @@ export function AddAccountSheet({
             subtitle={appleAccounts.isConnected ? 'Connected, reads Wallet on this iPhone' : 'Reads Wallet on this iPhone'}
           />
         ) : null}
-        <SheetRow
-          onPress={onConnectNewBank}
-          accessibilityLabel="Connect a new bank"
-          mark={
-            <MarkWell tint={colors.primaryMuted}>
-              <Ionicons name="add" size={20} color={colors.primary} />
-            </MarkWell>
-          }
-          title="Connect a new bank"
-          // The cost is stated on the only row that carries it.
-          subtitle="Uses one of your Plaid connections"
-        />
+        {plan ? (
+          <PlanConnectRows overview={plan.overview} onConnect={plan.onConnect} />
+        ) : (
+          <SheetRow
+            onPress={onConnectNewBank}
+            accessibilityLabel="Connect a new bank"
+            mark={
+              <MarkWell tint={colors.primaryMuted}>
+                <Ionicons name="add" size={20} color={colors.primary} />
+              </MarkWell>
+            }
+            title="Connect a new bank"
+            // The cost is stated on the only row that carries it.
+            subtitle="Uses one of your Plaid connections"
+          />
+        )}
       </ScrollView>
     </BottomSheet>
   )

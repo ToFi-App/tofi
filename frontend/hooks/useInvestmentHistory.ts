@@ -12,7 +12,15 @@ import {
   shouldRetryPriceFetch,
 } from '@/lib/investments/priceCache'
 import { buildAccountHistory, historySymbols, type AccountHistory } from '@/lib/investments/accountHistory'
+import { useSubscriptionModel } from '@/lib/featureFlags/subscriptionModel'
 import { priceReadiness } from '@/lib/investments/readiness'
+import {
+  isNewConnection,
+  plaidErrorCode,
+  recheckInterval,
+  tradesStatus,
+  type TradesStatus,
+} from '@/lib/investments/availability'
 import type { ActivitySecurity, DailyClose, Holding, InvestmentActivity, Split } from '@/types/domain'
 
 /**
@@ -54,13 +62,16 @@ export interface InvestmentHistoryState {
   today: string
   isLoading: boolean
   isRateLimited: boolean
-  /** The institution didn't serve activity, so the line is today's holdings priced back. */
+  /** The trades didn't come through, so the line is today's holdings priced back. */
   tradesUnavailable: boolean
+  /** The same in more detail, for the notes. Always `ready` with the subscription-model flag off. */
+  trades: TradesStatus
 }
 
 export interface InvestmentAccountInput {
   itemId: string
   accountId: string
+  connectedAt: string | null
   /** The account's balance today — live-priced — which its history ends on. */
   anchorValue: number
   /** Today's holdings, live-priced; undefined while they load or when they failed. */
@@ -82,6 +93,7 @@ export interface InvestmentAccountInput {
  * quota's own reset and retries; meanwhile tickers without closes sit flat at today's price.
  */
 export function useInvestmentHistories(accounts: InvestmentAccountInput[]): Map<string, InvestmentHistoryState> {
+  const isFlagOn = useSubscriptionModel()
   // Bumped after MMKV writes land so the history memo re-reads the cache — the same side-effect
   // pattern as useInvestmentTransactions.
   const [writtenAt, setWrittenAt] = useState(0)
@@ -101,13 +113,31 @@ export function useInvestmentHistories(accounts: InvestmentAccountInput[]): Map<
     accounts.map((a) =>
       t.investments.activity(
         { itemId: a.itemId, accountId: a.accountId, startDate, endDate: today },
-        { staleTime: ACTIVITY_STALE_MS, retry: 1 },
+        {
+          staleTime: ACTIVITY_STALE_MS,
+          retry: 1,
+          // A brokerage connected minutes ago can answer with nothing, or only its last month.
+          refetchInterval: (data, query) => {
+            if (!isFlagOn) return false
+            const now = Date.now()
+            const status = tradesStatus({
+              dates: data?.transactions.map((row) => row.date),
+              failed: query.state.error != null,
+              errorCode: plaidErrorCode(query.state.error),
+              incomplete: false,
+              isNew: isNewConnection(a.connectedAt, now),
+              today,
+            })
+            return recheckInterval(status, a.connectedAt, now)
+          },
+        },
       ),
     ),
   )
   // useQueries hands back a new array every render; the memos below key on when each query's data
   // last changed instead.
-  const activityVersion = activityQueries.map((q) => `${q.dataUpdatedAt}:${q.isLoading}`).join(',')
+  const activityVersion = activityQueries.map((q) => `${q.dataUpdatedAt}:${q.errorUpdatedAt}:${q.isLoading}`).join(',')
+  const newVersion = accounts.map((a) => isNewConnection(a.connectedAt, Date.now())).join(',')
   const holdingsVersion = accounts.map((a) => (a.holdings ? a.holdings.length : a.holdingsFailed ? 'x' : -1)).join(',')
   const { ready: allResolved, included } = priceReadiness(
     accounts,
@@ -192,6 +222,16 @@ export function useInvestmentHistories(accounts: InvestmentAccountInput[]): Map<
         inputs && account.holdings
           ? buildAccountHistory({ holdings: account.holdings, anchorValue: account.anchorValue, startDate, today, ...inputs })
           : null
+      const trades: TradesStatus = isFlagOn
+        ? tradesStatus({
+            dates: activity?.data?.transactions.map((row) => row.date),
+            failed: activity?.isError ?? false,
+            errorCode: plaidErrorCode(activity?.error),
+            incomplete: history?.incomplete ?? false,
+            isNew: isNewConnection(account.connectedAt, Date.now()),
+            today,
+          })
+        : 'ready'
       byAccount.set(account.accountId, {
         history,
         inputs,
@@ -202,10 +242,11 @@ export function useInvestmentHistories(accounts: InvestmentAccountInput[]): Map<
         // A failed account has nothing coming; its sheet shows the holdings error instead.
         isLoading: account.holdingsFailed ? false : (activity?.isLoading ?? true) || pricesLoading,
         isRateLimited: rateLimited,
-        tradesUnavailable: activity?.isError ?? false,
+        tradesUnavailable: isFlagOn ? trades === 'unavailable' || trades === 'loading' : (activity?.isError ?? false),
+        trades,
       })
     })
     return byAccount
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [accounts, activityVersion, market, startDate, priceStart, today, pricesLoading, rateLimited])
+  }, [accounts, activityVersion, newVersion, isFlagOn, market, startDate, priceStart, today, pricesLoading, rateLimited])
 }

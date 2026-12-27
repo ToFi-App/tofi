@@ -1,26 +1,10 @@
-import { plaidCredentialRepository } from '../repositories/plaidCredentialRepository.js'
-import { plaidItemRepository } from '../repositories/plaidItemRepository.js'
-import { createPlaidClient } from '../lib/plaid/client.js'
 import type { PlaidApi } from 'plaid'
-import { notFoundError, preconditionError } from '../trpc/errors.js'
-
-async function requireCredentials(userId: string) {
-  const creds = await plaidCredentialRepository.getDecrypted(userId)
-  if (!creds) {
-    throw preconditionError('No Plaid credentials saved for this user — connect a Plaid developer account first.')
-  }
-  return creds
-}
-
-
-async function removeItem(client: PlaidApi, userId: string, item: { itemId: string; accessToken: string }): Promise<void> {
-  try {
-    await client.itemRemove({ access_token: item.accessToken })
-  } catch {
-    // Already revoked at Plaid (or keys rotated) — the local row still has to go.
-  }
-  await plaidItemRepository.delete(userId, item.itemId)
-}
+import { plaidItemRepository } from '../repositories/plaidItemRepository.js'
+import type { ConnectionKind } from '../lib/subscriptions/limits.js'
+import { notFoundError } from '../trpc/errors.js'
+import { connectionLimitService } from './connectionLimitService.js'
+import { plaidAccessService, type NewLinkAccess } from './plaidAccessService.js'
+import { plaidRemovalService } from './plaidRemovalService.js'
 
 // Shared by both modes. `products`/`optional_products` are deliberately absent: they belong to
 // item creation only, and sending them in update mode changes the request's meaning.
@@ -33,11 +17,39 @@ function baseLinkTokenRequest(userId: string) {
   }
 }
 
+// How much history Plaid ingests for an item, decided once at link time — /transactions/sync has no
+// per-request date range, so without this the default 90 days is all an item would ever have. 730 is
+// Plaid's maximum. This is genuinely one-shot: Plaid documents that the value "cannot be updated if
+// Transactions has already been added to the Item", and the only way to deepen an existing item is
+// /item/remove plus a fresh link — which spends another Item. So an item linked shallow stays shallow
+// unless it is worth a connection.
+const FULL_HISTORY = { transactions: { days_requested: 730 } }
+
+/** On ToFi's key each connection asks for the one product it is for, since each one is billed. */
+const TOFI_KEY_PRODUCTS = {
+  bank: { products: ['transactions'], ...FULL_HISTORY },
+  brokerage: { products: ['investments'] },
+}
+
 export const plaidLinkService = {
-  async createLinkToken(userId: string): Promise<{ linkToken: string }> {
-    const creds = await requireCredentials(userId)
-    const client = createPlaidClient(creds.clientId, creds.secret, creds.environment)
-    const response = await client.linkTokenCreate({
+  /** `kind` matters on ToFi's key only; a user's own key links both at once. */
+  async createLinkToken(
+    userId: string,
+    email: string | null,
+    kind: ConnectionKind = 'bank',
+  ): Promise<{ linkToken: string }> {
+    const access = await plaidAccessService.forNewLink(userId, email)
+    if (access.usesTofiKey) {
+      // Before Link opens, so nobody signs in to their bank only to be turned away.
+      await connectionLimitService.assertRoom(userId, access.subscription, kind)
+      const response = await access.client.linkTokenCreate({
+        ...baseLinkTokenRequest(userId),
+        ...TOFI_KEY_PRODUCTS[kind],
+      } as never)
+      return { linkToken: response.data.link_token }
+    }
+
+    const response = await access.client.linkTokenCreate({
       ...baseLinkTokenRequest(userId),
       products: ['transactions'],
       // optional_products activates investments (holdings) where the institution supports
@@ -45,13 +57,7 @@ export const plaidLinkService = {
       // Items linked before this consent exists return ADDITIONAL_CONSENT_REQUIRED on
       // holdings calls until relinked.
       optional_products: ['investments'],
-      // How much history Plaid ingests for an item, decided once at link time — /transactions/sync
-      // has no per-request date range, so without this the default 90 days is all an item would
-      // ever have. 730 is Plaid's maximum. This is genuinely one-shot: Plaid documents that the
-      // value "cannot be updated if Transactions has already been added to the Item", and the
-      // only way to deepen an existing item is /item/remove plus a fresh link — which spends
-      // another Item. So an item linked shallow stays shallow unless it is worth a connection.
-      transactions: { days_requested: 730 },
+      ...FULL_HISTORY,
     } as never)
     return { linkToken: response.data.link_token }
   },
@@ -77,14 +83,13 @@ export const plaidLinkService = {
     itemId: string,
     options: { accountSelection?: boolean } = {},
   ): Promise<{ linkToken: string }> {
-    const creds = await requireCredentials(userId)
     // Disconnected items are reachable here on purpose: reconnecting one opens update mode.
     const item = await plaidItemRepository.getDecryptedToken(userId, itemId)
     if (!item) {
       throw notFoundError('No connection found for this institution.')
     }
 
-    const client = createPlaidClient(creds.clientId, creds.secret, creds.environment)
+    const client = await plaidAccessService.forItem(userId, item)
     const response = await client.linkTokenCreate({
       ...baseLinkTokenRequest(userId),
       access_token: item.accessToken,
@@ -94,43 +99,91 @@ export const plaidLinkService = {
   },
 
   async exchangeToken(userId: string, publicToken: string): Promise<{ institutionId: string; institutionName: string }> {
-    const creds = await requireCredentials(userId)
-    const client = createPlaidClient(creds.clientId, creds.secret, creds.environment)
+    const access = await plaidAccessService.forLinkExchange(userId)
+    const exchange = await access.client.itemPublicTokenExchange({ public_token: publicToken } as never)
+    const linked = { accessToken: exchange.data.access_token as string, itemId: exchange.data.item_id as string }
+    if (!access.usesTofiKey) return saveConnection(userId, access, linked)
 
-    const exchange = await client.itemPublicTokenExchange({ public_token: publicToken } as never)
-    const accessToken = exchange.data.access_token
-    const itemId = exchange.data.item_id
+    try {
+      return await saveConnection(userId, access, linked)
+    } catch (err) {
+      // The connection already exists at Plaid and is on ToFi's bill, and nothing here will ever
+      // point at it again.
+      await access.client.itemRemove({ access_token: linked.accessToken }).catch(() => {})
+      throw err
+    }
+  },
+}
 
-    const itemResponse = await client.itemGet({ access_token: accessToken } as never)
-    const institutionId = itemResponse.data.item.institution_id as string
+/** Stores a connection Link just made, replacing any the user already had for the same thing. */
+async function saveConnection(
+  userId: string,
+  access: NewLinkAccess,
+  { accessToken, itemId }: { accessToken: string; itemId: string },
+): Promise<{ institutionId: string; institutionName: string }> {
+  const itemResponse = await access.client.itemGet({ access_token: accessToken } as never)
+  const institutionId = itemResponse.data.item.institution_id as string
+  const { institutionName, institutionLogo } = await fetchInstitution(access.client, institutionId)
 
-    // include_optional_metadata carries the institution's logo (base64 PNG). Stored at link
-    // time so account/transaction rows can badge the bank without a Plaid call per render;
-    // Plaid has no logo for some institutions, recorded as '' (fetched-none) vs null (never
-    // fetched) so the accounts.list lazy backfill knows not to retry.
-    const institutionResponse = await client.institutionsGetById({
-      institution_id: institutionId,
-      country_codes: ['US'],
-      options: { include_optional_metadata: true },
-    } as never)
-    const institutionName = institutionResponse.data.institution.name as string
-    const institutionLogo = (institutionResponse.data.institution.logo as string | null) ?? ''
+  // Read from Plaid rather than passed in by the app, so a brokerage can't be counted as a bank.
+  const tofiKind: ConnectionKind | undefined = !access.usesTofiKey
+    ? undefined
+    : itemResponse.data.item.products?.includes('transactions' as never)
+      ? 'bank'
+      : 'brokerage'
 
+  const release = access.usesTofiKey
+    ? await connectionLimitService.claim(userId, access.subscription, tofiKind!)
+    : null
+  try {
     // Relinking an institution is a CLEAN SLATE: the new connection replaces every
     // existing one for this institution. Accounts re-selected in Link carry on (their
     // history re-syncs in full under fresh ids, and transfer links re-detect
     // automatically); accounts NOT re-selected genuinely disappear and stop syncing.
     // This is also how a single account is disconnected: relink without it. No
     // duplicates are possible because only the newest connection survives.
+    //
+    // On ToFi's key an institution can have both a bank and a brokerage connection, and linking one
+    // leaves the other alone.
     const existingItems = (await plaidItemRepository.listDecryptedTokens(userId)).filter(
-      (item) => item.institutionId === institutionId,
+      (item) =>
+        item.institutionId === institutionId &&
+        item.usesTofiKey === access.usesTofiKey &&
+        item.kind === (tofiKind ?? null),
     )
     for (const existing of existingItems) {
-      await removeItem(client, userId, existing)
+      await plaidRemovalService.remove(userId, existing)
     }
 
-    await plaidItemRepository.create({ userId, institutionId, institutionName, accessToken, itemId, institutionLogo })
+    await plaidItemRepository.create({
+      userId,
+      institutionId,
+      institutionName,
+      accessToken,
+      itemId,
+      institutionLogo,
+      ...(tofiKind ? { tofiKind } : {}),
+    })
+  } catch (err) {
+    await release?.()
+    throw err
+  }
 
-    return { institutionId, institutionName }
-  },
+  return { institutionId, institutionName }
+}
+
+// include_optional_metadata carries the institution's logo (base64 PNG). Stored at link
+// time so account/transaction rows can badge the bank without a Plaid call per render;
+// Plaid has no logo for some institutions, recorded as '' (fetched-none) vs null (never
+// fetched) so the accounts.list lazy backfill knows not to retry.
+async function fetchInstitution(client: PlaidApi, institutionId: string) {
+  const response = await client.institutionsGetById({
+    institution_id: institutionId,
+    country_codes: ['US'],
+    options: { include_optional_metadata: true },
+  } as never)
+  return {
+    institutionName: response.data.institution.name as string,
+    institutionLogo: (response.data.institution.logo as string | null) ?? '',
+  }
 }

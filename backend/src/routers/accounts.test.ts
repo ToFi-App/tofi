@@ -24,7 +24,7 @@ describe('accounts router', () => {
 
   it('list relays live balances across every linked item, tagged with institution name', async () => {
     itemRepoMock.listDecryptedTokens.mockResolvedValue([
-      { itemId: 'item-1', accessToken: 'access-1', institutionName: 'Chase' },
+      { itemId: 'item-1', accessToken: 'access-1', institutionName: 'Chase', createdAt: new Date('2026-08-01T12:00:00Z') },
     ])
     accountsGet.mockResolvedValue({
       data: { accounts: [{ account_id: 'acc-1', name: 'Sapphire', balances: { current: 4821 } }] },
@@ -44,6 +44,8 @@ describe('accounts router', () => {
           balances: { current: 4821 },
           institutionName: 'Chase',
           itemId: 'item-1',
+          connectedAt: '2026-08-01T12:00:00.000Z',
+          connectionKind: null,
           // Explicit rather than absent: the field is always present in the response, and this
           // institution has neither a Plaid logo nor a bundled one.
           institutionLogo: null,
@@ -55,8 +57,8 @@ describe('accounts router', () => {
 
   it('sends each logo once when asked to, and on every account otherwise', async () => {
     itemRepoMock.listDecryptedTokens.mockResolvedValue([
-      { itemId: 'item-1', accessToken: 'access-1', institutionName: 'Chase', institutionLogo: 'CHASE' },
-      { itemId: 'item-2', accessToken: 'access-2', institutionName: 'Plain', institutionLogo: '' },
+      { itemId: 'item-1', accessToken: 'access-1', institutionName: 'Chase', institutionLogo: 'CHASE', createdAt: new Date('2026-08-01T12:00:00Z') },
+      { itemId: 'item-2', accessToken: 'access-2', institutionName: 'Plain', institutionLogo: '', createdAt: new Date('2026-08-01T12:00:00Z') },
     ])
     accountsGet.mockImplementation(async ({ access_token }: { access_token: string }) => ({
       data: { accounts: [{ account_id: `${access_token}-a` }, { account_id: `${access_token}-b` }] },
@@ -75,8 +77,8 @@ describe('accounts router', () => {
 
   it('returns the surviving accounts when one item fails, instead of throwing', async () => {
     itemRepoMock.listDecryptedTokens.mockResolvedValue([
-      { itemId: 'item-broken', accessToken: 'access-broken', institutionName: 'Old Bank' },
-      { itemId: 'item-ok', accessToken: 'access-ok', institutionName: 'Chase' },
+      { itemId: 'item-broken', accessToken: 'access-broken', institutionName: 'Old Bank', createdAt: new Date('2026-08-01T12:00:00Z') },
+      { itemId: 'item-ok', accessToken: 'access-ok', institutionName: 'Chase', createdAt: new Date('2026-08-01T12:00:00Z') },
     ])
     accountsGet
       // Shaped like a real Plaid rejection: axios puts the status string on the message and the
@@ -100,7 +102,7 @@ describe('accounts router', () => {
     const result = await caller.list()
 
     expect(result.accounts).toEqual([
-      { account_id: 'acc-1', name: 'Sapphire', institutionName: 'Chase', itemId: 'item-ok', institutionLogo: null },
+      { account_id: 'acc-1', name: 'Sapphire', institutionName: 'Chase', itemId: 'item-ok', connectedAt: '2026-08-01T12:00:00.000Z', connectionKind: null, institutionLogo: null },
     ])
     expect(result.itemErrors).toEqual([
       {
@@ -114,8 +116,8 @@ describe('accounts router', () => {
 
   it('reports every failing item rather than stopping at the first', async () => {
     itemRepoMock.listDecryptedTokens.mockResolvedValue([
-      { itemId: 'item-a', accessToken: 'access-a', institutionName: 'Bank A' },
-      { itemId: 'item-b', accessToken: 'access-b', institutionName: 'Bank B' },
+      { itemId: 'item-a', accessToken: 'access-a', institutionName: 'Bank A', createdAt: new Date('2026-08-01T12:00:00Z') },
+      { itemId: 'item-b', accessToken: 'access-b', institutionName: 'Bank B', createdAt: new Date('2026-08-01T12:00:00Z') },
     ])
     accountsGet.mockRejectedValue(new Error('nope'))
 
@@ -128,13 +130,13 @@ describe('accounts router', () => {
     expect(result.itemErrors.map((e) => e.itemId)).toEqual(['item-a', 'item-b'])
   })
 
-  it('still throws when the user has no credentials at all', async () => {
+  it('is empty for a user with no credentials, who can use the app without a bank', async () => {
     credRepoMock.getDecrypted.mockResolvedValue(null)
 
     const { accountsRouter } = await import('./accounts.js')
     const caller = accountsRouter.createCaller(ctx)
 
-    await expect(caller.list()).rejects.toThrow()
+    await expect(caller.list()).resolves.toEqual({ accounts: [], itemErrors: [] })
   })
 
   describe('disconnecting an institution', () => {

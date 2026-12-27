@@ -16,6 +16,11 @@ describe('onboardingBackTarget', () => {
     expect(onboardingBackTarget(3, { seedingFailed: false })).toBeNull()
   })
 
+  it('never goes back to the Plaid keys form for someone who has no keys of their own', () => {
+    expect(onboardingBackTarget(2, { isPlanPath: true })).toBeNull()
+    expect(onboardingBackTarget(3, { isPlanPath: true, seedingFailed: true })).toBeNull()
+  })
+
   it('offers back once seeding has failed, alongside Try Again', () => {
     expect(onboardingBackTarget(3, { seedingFailed: true })).toBe(ONBOARDING_ROUTES[2])
   })

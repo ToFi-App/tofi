@@ -3,6 +3,7 @@ import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Text, View } from 'react-native'
 import { useOnboarding } from '@/hooks/useOnboarding'
+import { useSubscription } from '@/hooks/useSubscription'
 import { onboardingBackTarget } from '@/lib/onboarding/backTarget'
 import { OnboardingStepHeader } from '@/components/onboarding/OnboardingStepHeader'
 import { Button } from '@/components/ui/Button'
@@ -23,7 +24,8 @@ export default function SeedingScreen() {
   const [completed, setCompleted] = useState<Set<StepKey>>(new Set())
   const [error, setError] = useState<string | null>(null)
   const hasStarted = useRef(false)
-  const backTarget = onboardingBackTarget(3, { seedingFailed: error !== null })
+  const { access } = useSubscription()
+  const backTarget = onboardingBackTarget(3, { seedingFailed: error !== null, isPlanPath: access !== 'own-keys' })
 
   async function runSequence() {
     setError(null)

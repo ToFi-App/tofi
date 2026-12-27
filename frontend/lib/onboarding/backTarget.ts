@@ -16,13 +16,16 @@ interface BackTargetOptions {
   // Step 3 kicks off an unattended seeding sequence. Leaving mid-run would strand it, so back
   // is offered only once the run has failed and the user is already looking at "Try Again".
   seedingFailed?: boolean
+  /** Without own Plaid keys, the steps before are a trial already started or turned down. */
+  isPlanPath?: boolean
 }
 
 // Returns the route "back" should go to, or null when the step should not offer back at all.
 export function onboardingBackTarget(
   step: OnboardingStep,
-  { seedingFailed = false }: BackTargetOptions = {},
+  { seedingFailed = false, isPlanPath = false }: BackTargetOptions = {},
 ): OnboardingRoute | null {
+  if (isPlanPath) return null
   switch (step) {
     case 1:
       return null
