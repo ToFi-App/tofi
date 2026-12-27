@@ -43,9 +43,20 @@ See `docs/product.md`, `docs/architecture.md`, and `docs/design.md` for the full
 cd backend
 cp .env.example .env   # fill in the values below
 npm install
-npm run db:migrate     # applies the Drizzle schema to your Supabase Postgres
-npm run dev            # starts the Fastify server on :3000
+npm run db:start       # starts the local dev database and applies the Drizzle schema to it
+npm run dev            # starts the Fastify server on :3000, against the local database
 ```
+
+`db:start` needs Docker running and the Supabase CLI (`brew install supabase`, v3 or later). It writes
+`backend/.env.dev` and `frontend/.env.development.local`, so local dev never uses the hosted project;
+restart Expo after the first run. Link banks with Plaid **sandbox** keys there. `npm run db:stop`
+stops it and keeps the data. The local database listens on this Mac only, so use the simulator
+rather than a physical phone.
+
+`backend/.env` holds the hosted project's values. Its database is production, and `npm run db:migrate`
+refuses to touch it. The [Database migrations](.github/workflows/database-migrations.yml) workflow
+applies migrations there when they merge to `main`, using the `PRODUCTION_DATABASE_URL` secret of the
+`production-database` GitHub environment (the **session pooler** connection string, port 5432).
 
 `.env` values:
 

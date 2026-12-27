@@ -17,6 +17,7 @@ What reaches users, and how:
 | Part | How it ships | Your action |
 |---|---|---|
 | `backend/` | Vercel deploys `main` to Production on every merge (its bot also posts a `Vercel` check on PRs) | Merge; nothing else |
+| Migrations in `backend/drizzle/` | The `Database migrations` workflow applies them to production when they merge | Merge them in **their own PR first**, and wait for that run to pass before merging code that needs them: Vercel doesn't wait for it |
 | JS/TS in `frontend/` | OTA update on channel `production` | `action=update` workflow run |
 | Native code in `frontend/` | New binary, `expo.version` bump, TestFlight, App Store review | **Ask first**, then `action=build` |
 

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // The local database for dev, started by `npm run db:start` in backend/ (backend/scripts/dev-db.mjs).
+  // Nothing here reaches the hosted project. The schema comes from backend/drizzle, not from a
+  // migrations folder here. Kept at the repo root rather than in backend/ because the CLI also reads
+  // .env files beside it, and backend/.env holds the hosted project's SUPABASE_* values.
+  "project_id": "tofi",
+
+  "db": { "major_version": 17 },
+
+  // ToFi uses only the database, sign-in and the data API.
+  "realtime": { "enabled": false },
+  "storage": { "enabled": false },
+  "edge_runtime": { "enabled": false },
+  "analytics": { "enabled": false },
+  "local_smtp": { "enabled": false },
+  // Sleeps until it is opened, then again after five idle minutes.
+  "studio": { "enabled": true },
+
+  "auth": {
+    "enabled": true,
+    "external": {
+      // The app signs in with ID tokens, which are checked against client_id alone. The secrets are
+      // for the web redirect flow, which ToFi doesn't have, but the CLI requires a value.
+      "google": {
+        "enabled": true,
+        "client_id": "env(TOFI_GOOGLE_CLIENT_IDS)",
+        "secret": "unused",
+        "skip_nonce_check": true
+      },
+      "apple": {
+        "enabled": true,
+        "client_id": "com.qihongw08.ledge",
+        "secret": "unused"
+      }
+    }
+  },
+
+  // Starts only Postgres, and wakes the rest on first use.
+  "experimental": { "stack": { "enabled": true } }
+}

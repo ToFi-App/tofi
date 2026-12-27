@@ -1,0 +1,90 @@
+name: Database migrations
+
+# Production's schema changes only here: backend/drizzle.config.ts refuses the hosted database
+# anywhere else. A pull request tries its migrations on an empty database; merging applies them.
+#
+# Vercel deploys the backend from the same merge without waiting for this, so a migration that new
+# code depends on goes in its own pull request first.
+
+on:
+  pull_request:
+    paths:
+      - backend/drizzle/**
+      - backend/drizzle.config.ts
+      - .github/workflows/database-migrations.yml
+  push:
+    branches: [main]
+    paths:
+      - backend/drizzle/**
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Apply them (off: only list what production is missing)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  try:
+    name: Try on an empty database
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 15
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Add the parts Supabase provides
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci-supabase-stub.sql
+      - run: npx drizzle-kit migrate
+      - name: Check every migration was applied
+        run: node scripts/pending-migrations.mjs --fail-if-any
+
+  production:
+    name: Production
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: try
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Holds PRODUCTION_DATABASE_URL, so no other workflow can read it.
+    environment: production-database
+    concurrency:
+      group: production-database
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: List what production is missing
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+        run: node scripts/pending-migrations.mjs
+      - name: Apply
+        if: github.event_name == 'push' || inputs.apply
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+        run: |
+          npx drizzle-kit migrate
+          node scripts/pending-migrations.mjs --fail-if-any
