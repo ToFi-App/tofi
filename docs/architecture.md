@@ -474,7 +474,7 @@ Note: `PLAID_CLIENT_ID` / `PLAID_SECRET` no longer exist as global env vars — 
 9. **NativeWind** requires the Babel plugin. Use `className` props as in web Tailwind, driven by the same token file (see `tailwind.config.js` derivation in `design.md`).
 10. **No `<form>` tags** — use controlled inputs with `onChangeText` / `onPress` handlers throughout.
 11. **Never persist raw Plaid transaction/balance data server-side.** Sync and accounts endpoints are stateless relays.
-12. **Every connection belongs to one Plaid key.** Either the user's own (`plaid_credentials`) or ToFi's (`TOFI_PLAID_*`, for users with a running trial or plan). `plaid_items.uses_tofi_key` records which, and `plaidAccessService` is the only place that picks a client. Users with their own key always stay on it. Starting a connection on ToFi's key also needs the `subscription-model` flag (see `feature-flags.md`).
+12. **Every connection belongs to one Plaid key.** Either the user's own (`plaid_credentials`) or ToFi's (`TOFI_PLAID_*`, for users with a running trial or plan). `plaid_items.uses_tofi_key` records which, and `plaidAccessService` is the only place that picks a client. Users with their own key always stay on it. Starting a connection on ToFi's key also needs the `subscription-model` flag (see `feature-flags.md`). How plans are bought, checked and cleaned up after is in `subscriptions.md`.
 
 ---
 
