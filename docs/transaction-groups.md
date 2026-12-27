@@ -2,7 +2,7 @@
 
 Status: implemented. Scope: let the user put expenses and incomes (Venmo, Zelle, cash) under a named
 **group** (a trip, a night out, a shared dinner), see them together, and mark the group resolved
-once everyone has paid them back. Lives in the Calendar tab.
+once everyone has paid them back. Lives in the Calendar.
 
 Mockups: the "Transaction Groups" design canvas (7 screens, plus a row of alternatives considered for the entry point). Screen numbers below refer to it.
 
@@ -140,14 +140,14 @@ member of an **Active** group. Members of a **Resolved** group pass through unch
 `groupId` is what the row reads to draw the group pill.
 
 Everything downstream (`groupByDay`, `dayTotals`, `daySquares`, the calendar filter) then works
-unchanged. Only the Calendar tab applies this step; Home, budgets and category screens use the
+unchanged. Only the Calendar applies this step; Home, budgets and category screens use the
 plain feed.
 
 ## UI
 
-### 1. Calendar tab: Groups card (screens 1, 4)
+### 1. Calendar: Groups card (screens 1, 4)
 
-A card above the first day card, scrolling with the list. New groups are created from the "+"
+A card above the first day card, scrolling with the list. New groups are created from the write
 menu (§4), not from this card.
 
 - **Active groups only, in every month, until resolved.** No month label, even for a group from
@@ -156,7 +156,7 @@ menu (§4), not from this card.
   under it, and a `›` chevron at the right so it reads as tappable. Tap opens the group page.
 - **Totals are always whole-group,** never the visible month's slice.
 - **No active groups (screen 5):** the card is not shown at all; the list starts with the day
-  cards. Creating a group is always possible from the "+" menu (§4). No Resolved list: a resolved
+  cards. Creating a group is always possible from the write menu (§4). No Resolved list: a resolved
   group leaves this card and its transactions go back into the day cards (§2).
 - The Calendar filter does not hide the card; the day cards follow the filter as today.
 
@@ -194,7 +194,7 @@ menu (§4), not from this card.
   - **New-feature badge:** "New" on the button until something has been picked from the menu once
     (`useGroupsMenuSeen`, an MMKV preference). The system menu doesn't report being opened.
   - "New transaction" does what the old pen button did.
-- **New group** (`NewGroupSheet`): from the "+" menu. It asks for a name, a
+- **New group** (`NewGroupSheet`): from the write menu. It asks for a name, a
   colour and an icon. The colour is a row of swatches (`GROUP_PALETTE`, no violet, so a group pill
   never looks like the reimbursement purple), starting on one picked automatically. The icon is an
   emoji: a button opens the phone's keyboard, and the first emoji typed becomes the icon
@@ -224,10 +224,10 @@ account details open, with the picker pushed inside it as a second view.
 
 
 - **Header:** back, name, status pill (amber "Active" / green "Resolved"), transaction count. No date range.
-- **List:** every member in day cards, expenses and incomes together, rows as on the Calendar tab
+- **List:** every member in day cards, expenses and incomes together, rows as on the Calendar
   (built with `DayGroupedTransactions` on the group's items). Tapping a row opens the transaction
   editor.
-- **Totals card** under the header, styled like the summary row under the Calendar tab's month
+- **Totals card** under the header, styled like the summary row under the Calendar's month
   grid (`MonthCalendar`): Income (left, `text-income`), Expenses (centre, `text-expense`),
   Balance (right, `text-textPrimary`), labels in `font-sansMed text-xs`, amounts in
   `font-display text-md` through `formatAmount`, on a `rounded-xl bg-surface` card with
@@ -265,7 +265,7 @@ account details open, with the picker pushed inside it as a second view.
 3. `groupSummary.ts` + tests (totals, raw-amount rule, dates, cross-month).
 4. `useTransactionGroups`, `groupId` on `FeedItem`.
 5. Group page, reachable from the transaction editor's Group field.
-6. "+" menu with the new-feature dot, "New group", and the Add transactions picker.
+6. Write menu with the new-feature dot, "New group", and the Add transactions picker.
 7. Calendar: Groups card, `calendarFeed.ts` (hide active members), group pill on resolved
    members' rows, grid underline.
 

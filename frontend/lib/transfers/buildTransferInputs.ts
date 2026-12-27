@@ -39,7 +39,7 @@ function isPlaidLeg(item: FeedItem | null): item is FeedItem {
 }
 
 // Every screen that lists transactions has to turn "this item, marked as <kind>, linked to these
-// counterparts" into transfer rows. Shared so the Transactions tab, the dashboard and the account
+// counterparts" into transfer rows. Shared so the Calendar, the dashboard and the account
 // detail sheet can't drift apart on which leg is the expense or what amount gets recorded.
 export function buildTransferInputs(item: FeedItem, pending: PendingTransfer, feed: FeedItem[]): TransferCreateInput[] {
   const isReimbursement = pending.kind === 'reimbursement'

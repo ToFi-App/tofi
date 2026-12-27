@@ -44,7 +44,7 @@ export interface YearWrap extends YearWrapData {
 
 /**
  * Everything the year-end recap shows, from data the app already holds: the cached feed, the
- * groups, and the accounts and investment prices the Net Worth tab uses. Worked out once, when the
+ * groups, and the accounts and investment prices the Accounts tab uses. Worked out once, when the
  * story opens; nothing is fetched for it and nothing leaves the phone.
  */
 export function useYearWrap(today: Date = new Date()): YearWrap | null {

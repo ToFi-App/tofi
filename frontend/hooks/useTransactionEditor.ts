@@ -107,7 +107,7 @@ function manualFrom(item: FeedItem): ManualTransaction {
 }
 
 // Owns every piece of state and every mutation behind the three transaction edit sheets, so any
-// screen that lists transactions — the Transactions tab, the account detail sheet — gets the same
+// screen that lists transactions — the Calendar, the account detail sheet — gets the same
 // editing behaviour by pairing this with <TransactionEditSheets />.
 export function useTransactionEditor(feed: FeedItem[]): TransactionEditor {
   const [activeSheetItem, setActiveSheetItem] = useState<FeedItem | null>(null)

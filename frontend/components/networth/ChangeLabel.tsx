@@ -6,7 +6,7 @@ import { changeColor } from '@/lib/accounts/holdings'
 const TABULAR = { fontVariant: ['tabular-nums' as const] }
 
 /**
- * A change in value as the Net Worth tab writes it: a caret pointing the way it moved and the figure
+ * A change in value as the Accounts tab writes it: a caret pointing the way it moved and the figure
  * beside it, both in gain green or loss red. The caret carries the direction too, so the colour is
  * never the only cue. No change draws no caret, in the secondary text colour. What's owed passes
  * `isGood`, since there a fall is the good direction.

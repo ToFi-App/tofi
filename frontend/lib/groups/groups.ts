@@ -1,6 +1,6 @@
 // Transaction groups (docs/transaction-groups.md), the parts that are pure functions of the feed:
 // which rows may join a group, how a member row maps back to a feed item, a group's totals, and
-// what the Calendar tab shows once groups are taken into account.
+// what the Calendar shows once groups are taken into account.
 //
 // Kept free of React so it runs under vitest; the screens only render what these return.
 
@@ -108,7 +108,7 @@ export function effectiveGroupIdByItemId(members: TransactionGroupMember[], feed
 }
 
 /**
- * The Calendar tab's view of the feed: an ACTIVE group's transactions leave the day cards (and so
+ * The Calendar's view of the feed: an ACTIVE group's transactions leave the day cards (and so
  * the day totals and shading built from them) until the group is resolved — they live in the
  * Groups card and the group's own sheet meanwhile. A resolved group's transactions are ordinary
  * rows again. Returns the input array itself when nothing is hidden, so memos downstream hold.

@@ -16,7 +16,7 @@ function setCalendarFilter(filter: CalendarFilter) {
 }
 
 /**
- * The Calendar tab's filter. Kept outside the screen, like useSelectedMonth, so leaving the tab
+ * The Calendar's filter. Kept outside the screen, like useSelectedMonth, so leaving the tab
  * and coming back — or stepping to another month — finds it as it was left. Calendar's own: Home
  * and the account filter it shares with Home don't read it. It lasts until the app is closed.
  */

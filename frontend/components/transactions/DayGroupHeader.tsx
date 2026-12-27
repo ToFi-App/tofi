@@ -27,7 +27,7 @@ const FIGURES_MIN_SCALE = 0.75
 
 /**
  * One day's header, on one line: the date on the left, its IN/OUT split on the right. The single
- * place this markup lives, so the Transactions tab, the account sheet and the category sheet can't
+ * place this markup lives, so the Calendar, the account sheet and the category sheet can't
  * drift apart on what a day is worth.
  *
  * Kept to one line by spending less width rather than adding height: the date takes the short

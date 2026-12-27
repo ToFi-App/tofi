@@ -15,7 +15,7 @@ export const RANGE_LABELS: Record<TrendRange, string> = {
 }
 
 /**
- * The Net Worth tab's chart ranges, as a row of words with the chosen one in a filled pill, all in
+ * The Accounts tab's chart ranges, as a row of words with the chosen one in a filled pill, all in
  * the chart line's colour: gain green when the window ended up, loss red when it ended down. The row
  * reads as part of the chart it steers, and says which way the window went at a glance. No rules
  * above or below. Null selects none (a window moved by hand).

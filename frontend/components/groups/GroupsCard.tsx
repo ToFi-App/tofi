@@ -10,7 +10,7 @@ import { GroupIcon } from './GroupIcon'
 /**
  * The Calendar's Groups card: every ACTIVE group, whatever month is on screen, since an open trip
  * is a to-do until the user resolves it. Not rendered at all when there are none — creating a
- * group lives in the "+" menu, so an empty card would only take up a row.
+ * group lives in the write menu, so an empty card would only take up a row.
  *
  * Totals are the whole group's, never the visible month's slice.
  */

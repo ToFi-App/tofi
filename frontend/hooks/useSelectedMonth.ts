@@ -17,7 +17,7 @@ function setSelectedMonth(month: YearMonth) {
 }
 
 /**
- * The month Home and the Calendar tab are viewing, starting on the current month. One month for
+ * The month Home and the Calendar are viewing, starting on the current month. One month for
  * both, so stepping to October on one finds October on the other. It stays where it was put:
  * leaving for another tab, or for a screen pushed over this one, and coming back finds the same
  * month — the month is what the user chose to look at, and snapping it back undid that every time.

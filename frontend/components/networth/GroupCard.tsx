@@ -10,7 +10,7 @@ import { DETAIL_LINE_HEIGHT, LIST_MARK_SIZE, ListCardInset } from '@/components/
 const HEADER_TINT = 0.08
 
 /**
- * A list on the Net Worth tab as one white card: a header band washed in the list's colour — its mark
+ * A list on the Accounts tab as one white card: a header band washed in the list's colour — its mark
  * on a white disc, its name, and room on the right for a total or a caption — over its rows, which
  * go flat and hairline-split in here (ListCardInset). The Overview's account groups and the
  * Investments view's lists share it, so the two views read as one.

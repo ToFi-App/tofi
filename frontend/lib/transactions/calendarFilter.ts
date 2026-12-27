@@ -9,7 +9,7 @@ export type FilterKind = 'income' | 'expense' | 'transfer'
 export type FilterFlag = 'reimbursed' | 'pending' | 'notCounted'
 
 /**
- * The Calendar tab's filter. Within a section the choices are alternatives (any of them matches);
+ * The Calendar's filter. Within a section the choices are alternatives (any of them matches);
  * across sections they all have to hold. An empty section, or a null bound, places no limit.
  *
  * It decides which rows the calendar shows — and so what its day shading and month totals add up —

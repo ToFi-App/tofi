@@ -15,7 +15,7 @@ function setSelectedAccountFilter(accountId: string | null) {
 }
 
 /**
- * The account Home and the Calendar tab are filtered to, or null for all of them. Shared like
+ * The account Home and the Calendar are filtered to, or null for all of them. Shared like
  * useSelectedMonth, so the two tabs always show the same slice of the feed.
  */
 export function useSelectedAccountFilter() {

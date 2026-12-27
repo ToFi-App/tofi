@@ -69,7 +69,7 @@ interface CalendarFilterSheetProps {
 }
 
 /**
- * The Calendar tab's filter. It isn't tied to the month on screen: set it once, then step through
+ * The Calendar's filter. It isn't tied to the month on screen: set it once, then step through
  * the months with it on. So every category is offered, and the "Show" button counts matches across
  * all months. Choices are a draft until "Show" applies them.
  */

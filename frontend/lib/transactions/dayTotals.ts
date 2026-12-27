@@ -10,7 +10,7 @@ export interface DayTotals {
 }
 
 /**
- * One day's IN/OUT split, as every day header renders it — the Transactions tab, the account
+ * One day's IN/OUT split, as every day header renders it — the Calendar, the account
  * sheet and the category sheet all call this rather than reducing the rows themselves, so a day
  * can't read as $15.15 on one screen and $301.15 on another.
  *

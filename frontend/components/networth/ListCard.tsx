@@ -41,7 +41,7 @@ export function useListCardGap() {
 }
 
 /**
- * One row of the Net Worth tab's lists — an account, a position, a trade: a rounded tile with a thin
+ * One row of the Accounts tab's lists — an account, a position, a trade: a rounded tile with a thin
  * rim, the mark on the left, a name over a line of detail, and the figures on the right. Each row
  * stands on its own rather than sharing a card, so where one ends and the next begins is never in
  * doubt. Inside a card that frames its rows (ListCardInset), it's a flat row under a teal hairline —
