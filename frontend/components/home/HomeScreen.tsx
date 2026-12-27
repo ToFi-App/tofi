@@ -3,6 +3,7 @@ import { View, type ScrollViewInstance } from 'react-native'
 import { Stack } from 'expo-router'
 import { pageBackdrop } from '@/constants/theme'
 import { useAccounts } from '@/hooks/useAccounts'
+import { useDuoLayout } from '@/hooks/useDuoLayout'
 import { useHomeTabReselect } from '@/hooks/useHomeTabReselect'
 import { useMonthCategories } from '@/hooks/useMonthCategories'
 import { usePullToRefresh } from '@/hooks/usePullToRefresh'
@@ -25,6 +26,7 @@ export function HomeScreen({ id }: { id?: string }) {
   const [accountId, setAccountId] = useSelectedAccountFilter()
   const accountFilter = useAccountFilterButton(accounts.data ?? [], accountId, setAccountId)
   const write = useWriteMenu()
+  const { twoPane } = useDuoLayout()
   const data = useMonthCategories()
 
   const listRef = useRef<ScrollViewInstance>(null)
@@ -52,7 +54,8 @@ export function HomeScreen({ id }: { id?: string }) {
   return (
     <>
       <Stack.Toolbar placement="right">
-        {accountFilter.button}
+        {/* Not over one item's own page, where another account's filter could only empty it. */}
+        {id && !twoPane ? null : accountFilter.button}
         {write.menu}
       </Stack.Toolbar>
       <MasterDetail

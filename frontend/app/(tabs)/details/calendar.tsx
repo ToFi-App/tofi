@@ -45,7 +45,7 @@ export default function CalendarTab() {
   )
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: pageBackdrop.stops[0] }} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: pageBackdrop.stops[0] }} edges={['left', 'right']}>
       <Stack.Toolbar placement="right">
         {accountFilter.button}
         {write.menu}

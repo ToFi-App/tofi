@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Alert } from 'react-native'
 import { useBudgets } from '@/hooks/useBudgets'
 import { monthKey, stepBudget, type ResolvedBudget } from '@/lib/budgets/budgetMath'
 import type { YearMonth } from '@/lib/transactions/filterByMonth'
@@ -16,6 +17,7 @@ export function useBudgetLimit(budget: ResolvedBudget, month: YearMonth) {
   const { set } = useBudgets()
   const [draft, setDraft] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const isMounted = useRef(true)
   const unsaved = useRef<number | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   // Saves go one after another, so an earlier amount can never land over a later one.
@@ -37,7 +39,10 @@ export function useBudgetLimit(budget: ResolvedBudget, month: YearMonth) {
           alertThreshold: budget.alertThreshold,
         })
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Could not save this budget. Try again.')
+        const message = err instanceof Error ? err.message : 'Could not save this budget. Try again.'
+        // Saved on the way out, there's no page left to say it on.
+        if (isMounted.current) setError(message)
+        else Alert.alert('Budget not saved', message)
       }
       // Kept while there's a newer amount on its way.
       if (unsaved.current === null) setDraft(null)
@@ -51,7 +56,13 @@ export function useBudgetLimit(budget: ResolvedBudget, month: YearMonth) {
   useEffect(() => {
     latestFlush.current = flush
   }, [flush])
-  useEffect(() => () => void latestFlush.current(), [])
+  useEffect(() => {
+    isMounted.current = true
+    return () => {
+      isMounted.current = false
+      void latestFlush.current()
+    }
+  }, [])
 
   const amount = draft ?? budget.amount
   const step = (direction: 1 | -1) => {

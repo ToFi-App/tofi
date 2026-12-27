@@ -92,7 +92,7 @@ export function AccountsScreen({ id }: { id?: string }) {
       <MasterDetail
         tab="accounts"
         routeId={id}
-        defaultId={cashAccounts[0]?.account_id ?? CASH_ROW_ID}
+        defaultId={portfolio.accounts.isLoading ? null : (cashAccounts[0]?.account_id ?? CASH_ROW_ID)}
         exists={(accountId) => accountId === CASH_ROW_ID || accounts.some((a) => a.account_id === accountId)}
         emptyDetail={portfolio.accounts.isLoading ? 'Loading…' : "This account isn't linked anymore."}
         refreshControl={refreshControl}

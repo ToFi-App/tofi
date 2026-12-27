@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
@@ -42,6 +43,11 @@ export function AccountDetail({ data, accountId }: { data: AccountsData; account
     isDebt,
   })
   const { openNewManual } = useTransactionEditorActions()
+  // Kept between renders: reading along the chart re-renders this for every point.
+  const items = useMemo(
+    () => feed.filter((item) => (isCash ? item.source === 'manual' : item.accountId === accountId)),
+    [feed, isCash, accountId],
+  )
 
   if (!isCash && !account) return null
   const balance = account ? (account.balances?.current ?? 0) : totals.cashOnHand
@@ -97,7 +103,7 @@ export function AccountDetail({ data, accountId }: { data: AccountsData; account
         />
       ) : (
         <RecentTransactions
-          items={isCash ? feed.filter((item) => item.source === 'manual') : feed.filter((item) => item.accountId === accountId)}
+          items={items}
           categoryById={categoryById}
           emptyLabel={isCash ? 'No cash transactions yet' : 'No transactions for this account'}
         />

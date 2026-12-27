@@ -8,7 +8,7 @@ import { RecentTransactions } from '@/components/transactions/RecentTransactions
 import { Button } from '@/components/ui/Button'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { dailyAllowance } from '@/lib/budgets/budgetMath'
-import { formatMaskableAmount } from '@/lib/format/money'
+import { MASKED_AMOUNT, formatMaskableAmount } from '@/lib/format/money'
 import { categoryTransactions } from '@/lib/transactions/categoryTransactions'
 import { monthLabel } from '@/lib/transactions/filterByMonth'
 import { BudgetProgress } from './BudgetProgress'
@@ -79,7 +79,7 @@ export function BudgetDetail({
         <View className="flex-row items-center gap-3">
           <StepButton outlined icon="remove" label="Lower the limit" onPress={() => limit.step(-1)} disabled={!limit.canLower} />
           <Text className="font-display text-lg text-textPrimary" style={TABULAR}>
-            {budgetDollars(limit.amount)}
+            {isMasked ? MASKED_AMOUNT : budgetDollars(limit.amount)}
           </Text>
           <StepButton outlined icon="add" label="Raise the limit" onPress={() => limit.step(1)} />
         </View>

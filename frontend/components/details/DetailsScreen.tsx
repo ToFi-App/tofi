@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Stack, useRouter } from 'expo-router'
 import { useAccounts } from '@/hooks/useAccounts'
+import { useDuoLayout } from '@/hooks/useDuoLayout'
 import { usePullToRefresh } from '@/hooks/usePullToRefresh'
 import { useSelectedAccountFilter } from '@/hooks/useSelectedAccountFilter'
 import { useSelectedMonth } from '@/hooks/useSelectedMonth'
@@ -24,6 +25,7 @@ export function DetailsScreen({ id }: { id?: string }) {
   const [accountId, setAccountId] = useSelectedAccountFilter()
   const accountFilter = useAccountFilterButton(accounts.data ?? [], accountId, setAccountId)
   const write = useWriteMenu()
+  const { twoPane } = useDuoLayout()
 
   const items = useMemo(() => {
     const inMonth = filterByMonth(feed, month)
@@ -38,7 +40,8 @@ export function DetailsScreen({ id }: { id?: string }) {
   return (
     <>
       <Stack.Toolbar placement="right">
-        {accountFilter.button}
+        {/* Not over one item's own page, where another account's filter could only empty it. */}
+        {id && !twoPane ? null : accountFilter.button}
         <Stack.Toolbar.Button
           icon="calendar"
           accessibilityLabel="Calendar"

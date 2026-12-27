@@ -113,9 +113,15 @@ export function MasterDetail({
   const { twoPane, left, right } = useDuoLayout()
   const [picked, setPicked] = useState<string | null>(null)
 
+  // The tab's first item, held from when it was first shown: lists are sorted by figures that change,
+  // and what's being read must not give way to another because it moved down the list.
+  const [heldDefault, setHeldDefault] = useState<string | null>(null)
+  const fallback = heldDefault !== null && exists(heldDefault) ? heldDefault : defaultId
+  if (fallback !== heldDefault) setHeldDefault(fallback)
+
   const asked = routeId ?? picked
   // On its own page a missing item says so, rather than quietly showing another in its place.
-  const detailId = shownDetail(asked, twoPane ? defaultId : null, exists)
+  const detailId = shownDetail(asked, twoPane ? fallback : null, exists)
 
   const push = (id: string) => router.push({ pathname: `/(tabs)/${tab}/[id]`, params: { id } })
 
@@ -128,6 +134,14 @@ export function MasterDetail({
     if (exists(picked)) push(picked)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [twoPane, routeId, picked, isFocused])
+
+  // The item in the address has gone, as when the month changes, and another shows in its place: the
+  // address follows, so folding opens the one on screen.
+  useEffect(() => {
+    if (!twoPane || !routeId || !isFocused || detailId === null || detailId === routeId) return
+    router.setParams({ id: detailId })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [twoPane, routeId, isFocused, detailId])
 
   const select = (next: string) => {
     if (!twoPane) push(next)
@@ -168,16 +182,20 @@ export function MasterDetail({
   return (
     <>
       {routeId ? <Stack.Screen options={{ headerBackVisible: !twoPane, gestureEnabled: !twoPane }} /> : null}
-      {twoPane ? (
-        <View style={styles.row}>
-          <View style={styles.pane}>{list(0)}</View>
-          <View style={[styles.pane, styles.divider]}>{detail(0)}</View>
-        </View>
-      ) : routeId ? (
-        detail(left)
-      ) : (
-        list(right)
-      )}
+      {/* One tree however many panes it has, so the pane that stays keeps its scroll position and
+          anything half typed when the phone folds. */}
+      <View style={styles.row}>
+        {twoPane || !routeId ? (
+          <View key="list" style={styles.pane}>
+            {list(twoPane ? 0 : right)}
+          </View>
+        ) : null}
+        {twoPane || routeId ? (
+          <View key="detail" style={[styles.pane, twoPane ? styles.divider : null]}>
+            {detail(twoPane ? 0 : left)}
+          </View>
+        ) : null}
+      </View>
     </>
   )
 }

@@ -127,6 +127,9 @@ export function useTransactionEditor(feed: FeedItem[]): TransactionEditor {
    */
   const [transferReturn, setTransferReturn] = useState<TransferReturn | null>(null)
 
+  /** The transfer sheet was opened from a transaction's page, so backing out returns there, not to a sheet. */
+  const [openedFromPage, setOpenedFromPage] = useState(false)
+
   const accounts = useAccounts()
   const categories = useCategories()
   const subcategories = useSubcategories()
@@ -176,6 +179,7 @@ export function useTransactionEditor(feed: FeedItem[]): TransactionEditor {
     setPendingTransfer(null)
     setEditingManual(isManual ? manualFrom(item) : null)
     setTransferForcedKind('reimbursement')
+    setOpenedFromPage(true)
     const { selection, transferReturn: destination } = isManual ? openTransferFromManual(item) : openTransferFrom(item, null)
     setTransferReturn(destination)
     setActiveSheetItem(selection.detailItem)
@@ -303,6 +307,7 @@ export function useTransactionEditor(feed: FeedItem[]): TransactionEditor {
       if (!activeSheetItem) return
       const item = activeSheetItem
       setTransferForcedKind(forcedKind)
+      setOpenedFromPage(false)
       // One transition rather than two setters, so no render can observe both sheets set or
       // neither. Batched anyway, but this is the version the sequence test drives.
       const { selection, transferReturn: destination } = openTransferFrom(item, editingManual?.id ?? null)
@@ -346,8 +351,13 @@ export function useTransactionEditor(feed: FeedItem[]): TransactionEditor {
 
   const declineTransfer = useCallback(() => {
     setTransferItem(null)
+    if (openedFromPage) {
+      setTransferReturn(null)
+      setEditingManual(null)
+      return
+    }
     resumeAfterTransfer()
-  }, [resumeAfterTransfer])
+  }, [openedFromPage, resumeAfterTransfer])
 
   // Removes one link. unmark rather than delete, so the dismissal it writes stops the next
   // detection pass re-creating the pair the user just took apart.
@@ -393,6 +403,7 @@ export function useTransactionEditor(feed: FeedItem[]): TransactionEditor {
       // Set (or cleared) explicitly: a forced kind left over from an earlier reimbursement
       // flow would otherwise lock a plain transfer marking to the wrong kind.
       setTransferForcedKind(forcedKind)
+      setOpenedFromPage(false)
       const { selection, transferReturn: destination } = openTransferFromManual(item)
       setTransferReturn(destination)
       setActiveSheetItem(selection.detailItem)
