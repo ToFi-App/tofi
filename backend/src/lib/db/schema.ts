@@ -28,15 +28,6 @@ const authUsers = authSchema.table('users', {
   id: uuid('id').primaryKey(),
 })
 
-// No longer read: the sandbox-plaid-keys feature flag decides who may use Plaid's sandbox. Kept only
-// until a migration drops the table.
-export const devEmails = pgTable('dev_emails', {
-  email: text('email').primaryKey(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-}, (table) => ({
-  lowercase: check('dev_emails_lowercase', sql`${table.email} = lower(${table.email})`),
-}))
-
 export const plaidCredentials = pgTable('plaid_credentials', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id').notNull().references(() => authUsers.id).unique(),
