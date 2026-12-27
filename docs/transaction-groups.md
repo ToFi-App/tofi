@@ -188,13 +188,11 @@ menu (§4), not from this card.
 
 ### 4. Creating a group and adding to it (screens 2, 3, 5, 6, 7)
 
-- **"+" menu (screens 5, 6):** the Calendar tab's header button is a "+" (`useCreateFlow`)
-  and is the app's only write button: Home no longer has one. It opens a small anchored menu (`components/groups/CreateMenu.tsx`, built
-  like the month picker's popover): "New transaction" and "New group" (with a NEW tag and the
-  line "Keep a trip's spending and paybacks together").
-  - **New-feature dot:** a small teal dot on the "+" button until the user opens the menu once.
-    Opening the menu clears it for good (`useGroupsMenuSeen`, an MMKV preference). The NEW tag
-    shows on that first opening only.
+- **Write menu (screens 5, 6):** the write button in the native header of Home, Details and Calendar
+  (`useWriteMenu`). It opens the system menu: "New transaction" and "New group" (with the line
+  "Keep a trip's spending and paybacks together").
+  - **New-feature badge:** "New" on the button until something has been picked from the menu once
+    (`useGroupsMenuSeen`, an MMKV preference). The system menu doesn't report being opened.
   - "New transaction" does what the old pen button did.
 - **New group** (`NewGroupSheet`): from the "+" menu. It asks for a name, a
   colour and an icon. The colour is a row of swatches (`GROUP_PALETTE`, no violet, so a group pill

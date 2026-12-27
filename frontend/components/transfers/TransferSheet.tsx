@@ -268,7 +268,7 @@ export function TransferSheet({ sheetScroll, item, candidateItems, accounts, for
 
   const accountFilterButton =
     filterAccounts.length > 1 ? (
-      <AccountsFilterDropdown variant="circle" accounts={filterAccounts} selectedAccountId={accountFilter} onSelect={setAccountFilter} />
+      <AccountsFilterDropdown accounts={filterAccounts} selectedAccountId={accountFilter} onSelect={setAccountFilter} />
     ) : null
 
   return (

@@ -99,14 +99,14 @@ function ModeToggle({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => 
 }
 
 /**
- * Home's Charts view, two pages side by side:
+ * The Charts page's two views, side by side:
  *
  * 1. The month by category — a donut with the total in its hole, switched between expenses and
  *    income from the card's header — with the category rows under it.
  * 2. Cash Flow — where the month's money came from and went, between accounts too.
  *
  * Swiped between, or picked from the switch at the top, which also names the page showing. The spending pace against last
- * month lives on the Summary view.
+ * month lives on Home itself.
  */
 export function MonthCharts({
   monthFeed,
@@ -154,8 +154,6 @@ export function MonthCharts({
   return (
     <View style={{ flex: 1, gap: 12 }}>
       <PageSwitch index={pageIndex} onChange={setPageIndex} />
-      {/* Swiped between on the same pager as Home's Summary and Charts, so a swipe right here on the
-          first page carries on back to Summary. */}
       <SwipeViews index={pageIndex} onIndexChange={setPageIndex}>
         {/* Page 1: by category. */}
         <ScrollView contentContainerStyle={pageContent} nestedScrollEnabled>

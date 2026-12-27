@@ -142,3 +142,27 @@ export function suggestBudgetAmount(
   // A budget of $83.47 reads as noise — round to a number a person would have picked.
   return { amount: Math.max(5, Math.round(average / 5) * 5), months: monthsWithHistory }
 }
+
+/** A month's budgets added up, against what was spent in the categories they cover. */
+export interface MonthBudget {
+  budget: number
+  spent: number
+  status: BudgetStatus
+  elapsed: number
+}
+
+/** Null with nothing budgeted. */
+export function sumMonthBudget(
+  resolved: Map<string, ResolvedBudget>,
+  spendByCategory: Map<string, number>,
+  elapsed: number,
+): MonthBudget | null {
+  if (resolved.size === 0) return null
+  let budget = 0
+  let spent = 0
+  for (const one of resolved.values()) {
+    budget += one.amount
+    spent += spendByCategory.get(one.categoryId) ?? 0
+  }
+  return { budget, spent, status: budgetStatus(spent, budget, elapsed), elapsed }
+}

@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router'
-import { TabStack } from '@/components/layout/TabStack'
+import { PAGE_HEADER, TabStack } from '@/components/layout/TabStack'
 
 /**
  * Home, and its category and chart pages. Pushed screens in this stack still sit under the tab
@@ -8,8 +8,7 @@ import { TabStack } from '@/components/layout/TabStack'
 export default function HomeLayout() {
   return (
     <TabStack>
-      <Stack.Screen name="index" options={{ headerShown: false }} />
-      <Stack.Screen name="categories" options={{ headerShown: false }} />
+      <Stack.Screen name="charts" options={{ ...PAGE_HEADER, title: 'Charts' }} />
     </TabStack>
   )
 }

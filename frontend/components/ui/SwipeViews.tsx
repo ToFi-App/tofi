@@ -30,8 +30,7 @@ interface SwipeViewsProps {
 }
 
 /**
- * A screen whose views sit side by side in a switch at the top (Home's Summary and Charts, Net Worth's
- * Overview and Investments): swiped between as well as tapped, the pages gliding with the finger. Only
+ * A screen whose views sit side by side in a switch at the top (Charts' by category and Cash Flow): swiped between as well as tapped, the pages gliding with the finger. Only
  * a clearly sideways drag counts: a vertical one is the page's scroll, and a short sideways one on a
  * chart is the chart's own.
  */
@@ -63,7 +62,7 @@ export function SwipeViews({ index, onIndexChange, enabled = true, children }: S
   }
 
   // Only claims a drag toward a page there is, and lets go of one the other way: on its first page a
-  // drag right is left for a pager around it (Charts' first page swipes on back to Home's Summary).
+  // drag right is left for a pager around it.
   const canBack = index > 0
   const canForward = index < count - 1
   const pan = Gesture.Pan()
