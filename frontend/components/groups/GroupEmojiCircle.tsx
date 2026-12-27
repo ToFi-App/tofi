@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { Pressable, Text, TextInput, View } from 'react-native'
+import { Pressable, Text, TextInput, View, type TextInputInstance } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { colors } from '@/constants/theme'
 import { lastEmoji } from '@/lib/groups/emoji'
@@ -18,7 +18,7 @@ const BADGE = 30
  * wherever the person left it.
  */
 export function GroupEmojiCircle({ value, color, onChange, disabled = false }: { value: string | null; color: string; onChange: (icon: string | null) => void; disabled?: boolean }) {
-  const input = useRef<TextInput>(null)
+  const input = useRef<TextInputInstance>(null)
 
   return (
     <View className="items-center gap-2">

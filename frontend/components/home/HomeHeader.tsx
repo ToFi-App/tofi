@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react'
-import { View } from 'react-native'
+import { View, type ViewInstance } from 'react-native'
 import { Plus } from 'lucide-react-native'
 import { colors } from '@/constants/theme'
 import { MonthNavigator } from '@/components/transactions/MonthNavigator'
@@ -65,7 +65,7 @@ export function HomeHeader({
   const ink = useHeroInk()
   // Measured on press rather than on layout: the header scrolls with the page, so only the
   // position at the moment of the tap says where a menu should open.
-  const writeRef = useRef<View>(null)
+  const writeRef = useRef<ViewInstance>(null)
   const handleWrite = () => {
     const node = writeRef.current
     if (!onWrite) return

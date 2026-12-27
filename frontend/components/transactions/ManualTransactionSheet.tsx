@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { GroupField } from '@/components/groups/GroupField'
-import { Keyboard, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native'
+import { Keyboard, Platform, Pressable, ScrollView, Switch, Text, TextInput, View, type ScrollViewInstance } from 'react-native'
 import DateTimePicker from '@react-native-community/datetimepicker'
 import { Ionicons } from '@expo/vector-icons'
 import type { SheetScroll } from '@/components/ui/BottomSheet'
@@ -80,7 +80,7 @@ export function ManualTransactionSheet({
   const [markTransfer, setMarkTransfer] = useState(isTransfer)
   const [markReimbursed, setMarkReimbursed] = useState(isReimbursed)
   const [isNoteFocused, setIsNoteFocused] = useState(false)
-  const scrollRef = useRef<ScrollView>(null)
+  const scrollRef = useRef<ScrollViewInstance>(null)
   // Set when this sheet closes to hand off to the transfer sheet: the reopen that follows
   // confirm/decline must keep the user's mid-edit values instead of re-seeding the form.
   const returningFromTransfer = useRef(false)

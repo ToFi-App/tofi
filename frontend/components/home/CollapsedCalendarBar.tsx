@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Pressable, ScrollView, Text, View, type ViewStyle } from 'react-native'
+import { Pressable, ScrollView, Text, View, type ViewStyle, type ScrollViewInstance } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { runOnJS, useAnimatedReaction, type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { colors, pageBackdrop } from '@/constants/theme'
@@ -80,7 +80,7 @@ export function CollapsedCalendarBar({
   style,
 }: CollapsedCalendarBarProps) {
   const [activeDay, setActiveDay] = useState<string | null>(null)
-  const stripRef = useRef<ScrollView>(null)
+  const stripRef = useRef<ScrollViewInstance>(null)
   const [stripWidth, setStripWidth] = useState(0)
 
   useAnimatedReaction(
