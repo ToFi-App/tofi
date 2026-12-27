@@ -40,6 +40,14 @@ export const manualTransactionRepository = {
     return data ? fromRow(data) : null
   },
 
+  /** Which of these ids exist in the caller's own scope, in one query. */
+  async findExistingIds(jwt: string, ids: string[]): Promise<Set<string>> {
+    const client = getScopedClient(jwt)
+    const { data, error } = await client.from('manual_transactions').select('id').in('id', ids)
+    if (error) throw error
+    return new Set(data.map((row) => row.id))
+  },
+
   async list(jwt: string): Promise<ManualTransaction[]> {
     const client = getScopedClient(jwt)
     const { data, error } = await client.from('manual_transactions').select(COLUMNS).order('date', { ascending: false })

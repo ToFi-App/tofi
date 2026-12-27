@@ -41,11 +41,13 @@ export async function assertOwnedRefs(
     )
   }
 
-  for (const id of refs.manualTransactionIds ?? []) {
-    if (id == null) continue
+  const manualIds = [...new Set((refs.manualTransactionIds ?? []).filter((id): id is string => id != null))]
+  if (manualIds.length > 0) {
     checks.push(
-      manualTransactionRepository.findById(jwt, id).then((row) => {
-        if (!row) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Transaction not found.' })
+      manualTransactionRepository.findExistingIds(jwt, manualIds).then((existing) => {
+        if (manualIds.some((id) => !existing.has(id.toLowerCase()))) {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: 'Transaction not found.' })
+        }
       }),
     )
   }

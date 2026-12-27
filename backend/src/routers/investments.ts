@@ -22,13 +22,32 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD')
  */
 const alpacaSymbol = z.string().regex(/^[A-Z][A-Z0-9.]{0,9}$/, 'Not an Alpaca equity symbol')
 
-/** The user's Plaid client and one of their items' tokens; rejects an item that isn't theirs. */
-async function resolveItem(userId: string, itemId: string) {
+async function loadPlaidAccess(userId: string) {
   const creds = await plaidCredentialRepository.getDecrypted(userId)
   if (!creds) throw preconditionError('No Plaid credentials saved for this user.')
   const client = createPlaidClient(creds.clientId, creds.secret, creds.environment)
+  return { client, items: await plaidItemRepository.listDecryptedTokens(userId) }
+}
 
-  const items = await plaidItemRepository.listDecryptedTokens(userId)
+/**
+ * Lookups in progress, by user. The app asks for holdings and activity once per account, batched into
+ * one request, and each call used to read the same credentials and items again. Calls that overlap
+ * share one read; it is dropped the moment it settles, so no decrypted token is kept and a bank linked
+ * or disconnected since is always seen.
+ */
+const plaidAccessInFlight = new Map<string, ReturnType<typeof loadPlaidAccess>>()
+
+function plaidAccess(userId: string) {
+  const existing = plaidAccessInFlight.get(userId)
+  if (existing) return existing
+  const loading = loadPlaidAccess(userId).finally(() => plaidAccessInFlight.delete(userId))
+  plaidAccessInFlight.set(userId, loading)
+  return loading
+}
+
+/** The user's Plaid client and one of their items' tokens; rejects an item that isn't theirs. */
+async function resolveItem(userId: string, itemId: string) {
+  const { client, items } = await plaidAccess(userId)
   const item = items.find((i) => i.itemId === itemId)
   if (!item) throw notFoundError('This account is not linked to your profile.')
 

@@ -21,29 +21,35 @@ export const onboardingService = {
       return { categoryIdsByTofiName }
     }
 
-    const categoryIdsByTofiName: Record<string, string> = {}
+    // One statement per table, not one per row: the defaults come to well over a hundred rows, and a
+    // round trip each made this the slowest step of onboarding.
+    const created = await categoryRepository.createMany(
+      jwt,
+      userId,
+      DEFAULT_PFC_MAPPING.map((entry) => ({ name: entry.tofiCategory, color: entry.color, icon: entry.icon, isDefault: true })),
+    )
+    const categoryIdsByTofiName = Object.fromEntries(created.map((category) => [category.name, category.id]))
 
-    for (const entry of DEFAULT_PFC_MAPPING) {
-      const category = await categoryRepository.create(jwt, userId, {
-        name: entry.tofiCategory,
-        color: entry.color,
-        icon: entry.icon,
-        isDefault: true,
-      })
-      categoryIdsByTofiName[entry.tofiCategory] = category.id
-
-      for (const subcategoryName of entry.subcategories) {
-        await subcategoryRepository.create(jwt, userId, { categoryId: category.id, name: subcategoryName })
-      }
-
-      for (const detailedCode of entry.detailedCodes) {
-        await plaidCategoryMappingRepository.create(jwt, userId, {
-          plaidPfcPrimary: entry.primary,
-          plaidPfcDetailed: detailedCode,
-          categoryId: category.id,
-        })
-      }
-    }
+    await Promise.all([
+      subcategoryRepository.createMany(
+        jwt,
+        userId,
+        DEFAULT_PFC_MAPPING.flatMap((entry) =>
+          entry.subcategories.map((name) => ({ categoryId: categoryIdsByTofiName[entry.tofiCategory], name })),
+        ),
+      ),
+      plaidCategoryMappingRepository.createMany(
+        jwt,
+        userId,
+        DEFAULT_PFC_MAPPING.flatMap((entry) =>
+          entry.detailedCodes.map((plaidPfcDetailed) => ({
+            plaidPfcPrimary: entry.primary,
+            plaidPfcDetailed,
+            categoryId: categoryIdsByTofiName[entry.tofiCategory],
+          })),
+        ),
+      ),
+    ])
 
     return { categoryIdsByTofiName }
   },
@@ -54,26 +60,27 @@ export const onboardingService = {
     transactions: PlaidTransactionLike[],
   ): Promise<{ createdCount: number }> {
     const mappings = await plaidCategoryMappingRepository.list(jwt)
-    const seenVendors = new Set<string>()
-    let createdCount = 0
+    const categoryIdByVendor = new Map<string, string>()
 
     for (const transaction of transactions) {
       const vendorName = transaction.merchant_name
-      if (!vendorName || seenVendors.has(vendorName)) continue
+      if (!vendorName || categoryIdByVendor.has(vendorName)) continue
 
       const resolved = categorizationService.resolveCategory(mappings, transaction.personal_finance_category)
-      if (!resolved) continue
-
-      await vendorMappingRepository.upsert(jwt, userId, {
-        vendorName,
-        categoryId: resolved.categoryId,
-        subcategoryId: null,
-        source: 'plaid_auto',
-      })
-      seenVendors.add(vendorName)
-      createdCount += 1
+      if (resolved) categoryIdByVendor.set(vendorName, resolved.categoryId)
     }
 
-    return { createdCount }
+    await vendorMappingRepository.upsertMany(
+      jwt,
+      userId,
+      [...categoryIdByVendor].map(([vendorName, categoryId]) => ({
+        vendorName,
+        categoryId,
+        subcategoryId: null,
+        source: 'plaid_auto' as const,
+      })),
+    )
+
+    return { createdCount: categoryIdByVendor.size }
   },
 }

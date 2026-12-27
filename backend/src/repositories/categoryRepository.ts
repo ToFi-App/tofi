@@ -44,6 +44,22 @@ export const categoryRepository = {
     return data
   },
 
+  /** Inserts every row in one statement. Rows come back in no promised order: match them by name. */
+  async createMany(
+    jwt: string,
+    userId: string,
+    inputs: Array<{ name: string; color: string; icon: string; isDefault: boolean }>,
+  ): Promise<Category[]> {
+    if (inputs.length === 0) return []
+    const client = getScopedClient(jwt)
+    const { data, error } = await client
+      .from('categories')
+      .insert(inputs.map(({ isDefault, ...rest }) => ({ user_id: userId, ...rest, is_default: isDefault })))
+      .select(COLUMNS)
+    if (error) throw error
+    return data
+  },
+
   async update(jwt: string, id: string, input: Partial<{ name: string; color: string; icon: string }>): Promise<Category> {
     const client = getScopedClient(jwt)
     const { data, error } = await client.from('categories').update(input).eq('id', id).select(COLUMNS).single()

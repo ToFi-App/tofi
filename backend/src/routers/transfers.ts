@@ -59,7 +59,7 @@ export const transfersRouter = router({
   // server-side, never errors; see transferRepository.createMany.
   createMany: protectedProcedure
     .input(z.object({ transfers: z.array(autoTransferInputSchema).min(1).max(100) }))
-    .mutation(({ ctx, input }) => transferRepository.createMany(ctx.jwt, ctx.userId, input.transfers)),
+    .mutation(({ ctx, input }) => transferRepository.createMany(ctx.jwt, input.transfers)),
 
   delete: protectedProcedure
     .input(z.object({ id: z.string().uuid() }))
