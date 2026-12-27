@@ -4,6 +4,7 @@ import { Redirect, usePathname } from 'expo-router'
 import { NativeTabs } from 'expo-router/unstable-native-tabs'
 import { isLiquidGlassAvailable } from 'expo-glass-effect'
 import { demo } from '@/lib/demo'
+import { useOutboxSync } from '@/hooks/useOutboxSync'
 import { useSession } from '@/lib/supabase/auth'
 import { useBudgetAlerts } from '@/hooks/useBudgetAlerts'
 import { usePushTokenRegistration } from '@/hooks/usePushTokenRegistration'
@@ -28,6 +29,12 @@ const DemoScene =
 // Rendered (not called) inside the authed layout so its data hooks never run logged-out.
 function BudgetAlertWatcher() {
   useBudgetAlerts()
+  return null
+}
+
+// Sends changes made offline once there is a connection.
+function OutboxWatcher({ userId }: { userId: string }) {
+  useOutboxSync(userId)
   return null
 }
 
@@ -119,6 +126,7 @@ export default function TabsLayout() {
   return (
     <AccountMarksProvider>
     <TransactionFeedProvider>
+      <OutboxWatcher userId={session.user.id} />
       {demo ? null : <BudgetAlertWatcher />}
       {demo ? null : <TrialReminderWatcher />}
       {demo ? null : <PushTokenWatcher userId={session.user.id} />}

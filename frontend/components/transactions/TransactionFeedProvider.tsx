@@ -16,6 +16,7 @@ import {
   setCachedTransactions,
   setPendingRemovedTransactionIds,
 } from '@/lib/storage/mmkv'
+import { isAwaitingFirstSync } from '@/lib/transactions/feedLoading'
 import { applyTransfers, mergeFeed, type FeedItem } from '@/lib/transactions/resolveFeed'
 import { planCachePrune } from '@/lib/transactions/pruneOrphaned'
 import { plaidItemIdsFrom } from '@/lib/financekit/mergeAccounts'
@@ -48,6 +49,8 @@ export interface TransactionFeedValue {
   error: unknown
   /** Hides the current load error. It shows again if loading fails again. */
   dismissError: () => void
+  /** When balances last came from the server, in ms, or 0. They are asked for on every open, so it is how old the screens are. */
+  savedAt: number
   itemErrors: { itemId: string; message: string }[]
   refresh: () => Promise<void>
 }
@@ -173,6 +176,10 @@ export function TransactionFeedProvider({ children }: { children: ReactNode }) {
   // them categorized once the query lands. Better to hold the feed empty for one tick.
   const feed = useMemo(() => {
     if (!manualTransactions.data || !overrides.data || !vendorMappings.data || !plaidCategoryMappings.data) return []
+    // Without the transfers, card payments and moves between accounts would count as spending and
+    // income: a wrong total on Home, and maybe a budget alert for money that wasn't spent. If they
+    // can't be loaded, the feed goes ahead without them.
+    if (transfers.isLoading) return []
     const merged = mergeFeed(
       rawTransactions,
       manualTransactions.data,
@@ -204,6 +211,7 @@ export function TransactionFeedProvider({ children }: { children: ReactNode }) {
     accounts.data,
     investmentTransactions.transactions,
     transfers.data,
+    transfers.isLoading,
   ])
 
   const categoryById = useMemo(() => new Map((categories.data ?? []).map((c) => [c.id, c])), [categories.data])
@@ -372,13 +380,15 @@ export function TransactionFeedProvider({ children }: { children: ReactNode }) {
         vendorMappings.isLoading ||
         plaidCategoryMappings.isLoading ||
         categories.isLoading ||
-        // The sync blocks first paint only when there is nothing cached to paint — a first run
-        // (or fresh install) has no transactions until the initial sync lands. Every later open
-        // renders the MMKV cache immediately and lets the sync land in the background; the feed
-        // re-derives off the driver's completedAt when it does.
-        (syncState.isSyncing && rawTransactions.length === 0),
+        transfers.isLoading ||
+        // The sync blocks first paint only when there is nothing cached to paint — a first run, a
+        // fresh install or a new sign-in. Every later open renders the MMKV cache immediately and
+        // lets the sync land in the background; the feed re-derives off the driver's completedAt
+        // when it does.
+        isAwaitingFirstSync({ bankCount: itemIds.length, bankTransactionCount: plaidTransactions.length, sync: syncState }),
       error,
       dismissError,
+      savedAt: accounts.savedAt,
       // MUST NOT be rendered as-is. The investments endpoint is called for every linked item
       // regardless of whether its institution supports the product, so every user with a plain
       // bank carries a permanent PRODUCTS_NOT_SUPPORTED entry here that means nothing to them.
@@ -394,15 +404,18 @@ export function TransactionFeedProvider({ children }: { children: ReactNode }) {
       pendingTransferPreviews,
       aggregate,
       accounts.isLoading,
+      accounts.savedAt,
       manualTransactions.isLoading,
       overrides.isLoading,
       vendorMappings.isLoading,
       plaidCategoryMappings.isLoading,
       categories.isLoading,
+      transfers.isLoading,
+      itemIds.length,
       error,
       dismissError,
       syncState,
-      rawTransactions.length,
+      plaidTransactions.length,
       investmentTransactions.itemErrors,
       refresh,
     ],

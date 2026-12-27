@@ -5,9 +5,9 @@ import { useCategories } from '@/hooks/useCategories'
 import { usePlaidCategoryMappings } from '@/hooks/usePlaidCategoryMappings'
 import { CategoryDetails } from '@/components/categories/CategoryDetails'
 import { CategoryForm } from '@/components/categories/CategoryForm'
-import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { LoadingScreen } from '@/components/ui/LoadingScreen'
 import { PFC_TAXONOMY } from '@/constants/plaid'
+import { newId } from '@/lib/api/newId'
 import type { Category } from '@/types/domain'
 import { haptics } from '@/lib/ui/haptics'
 import { saveInBackground } from '@/lib/ui/saveInBackground'
@@ -20,7 +20,6 @@ function primaryForCode(detailedCode: string): string {
 
 export default function CategoryFormScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>()
-  const [error, setError] = useState<string | null>(null)
   const categories = useCategories()
   const mappings = usePlaidCategoryMappings()
 
@@ -30,29 +29,21 @@ export default function CategoryFormScreen() {
 
   const category = deleted ?? (id ? categories.data?.find((c) => c.id === id) : undefined)
 
-  async function handleSave(input: { name: string; color: string; icon: string; selectedCodes: Set<string> }) {
+  // Set by the first press of Save: a second one while the page slides away would make a second category.
+  const [isSaved, setIsSaved] = useState(false)
+
+  function handleSave(input: { name: string; color: string; icon: string; selectedCodes: Set<string> }) {
     const { selectedCodes, ...fields } = input
-    if (category) {
-      haptics.success()
-      router.back()
-      void saveInBackground("Couldn't save this category", [
-        async () => {
-          await categories.update({ id: category.id, ...fields })
-          await saveMappings(category.id, selectedCodes)
-        },
-      ])
-      return
-    }
-    // A new one waits for the server, whose id everything else about it needs.
-    setError(null)
-    try {
-      const created = await categories.create(fields)
-      await saveMappings(created.id, selectedCodes)
-      haptics.success()
-      router.back()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save this category.')
-    }
+    const saved = { id: category?.id ?? newId(), ...fields }
+    setIsSaved(true)
+    haptics.success()
+    router.back()
+    void saveInBackground("Couldn't save this category", [
+      async () => {
+        await (category ? categories.update(saved) : categories.create(saved))
+        await saveMappings(saved.id, selectedCodes)
+      },
+    ])
   }
 
   async function saveMappings(categoryId: string, selectedCodes: Set<string>) {
@@ -92,7 +83,7 @@ export default function CategoryFormScreen() {
           onPress: () => {
             setDeleted(category)
             router.back()
-            void saveInBackground(`Couldn't delete "${category.name}"`, [() => categories.delete({ id: category.id })])
+            void saveInBackground(`Couldn't delete "${category.name}"`, [() => categories.delete(category)])
           },
         },
       ],
@@ -116,11 +107,10 @@ export default function CategoryFormScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <View className="px-5 pt-2">{error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}</View>
       <CategoryForm
         category={category}
         mappings={mappings.data ?? []}
-        isSaving={categories.isCreating}
+        isSaving={isSaved}
         onSave={handleSave}
         onDelete={category ? handleDelete : undefined}
       />

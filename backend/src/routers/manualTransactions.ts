@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { protectedProcedure, router } from '../trpc/trpc.js'
 import { manualTransactionRepository } from '../repositories/manualTransactionRepository.js'
+import { notFoundError } from '../trpc/errors.js'
 import { assertOwnedRefs } from '../lib/ownership/assertOwnedRefs.js'
 
 const amountSchema = z.string().regex(/^\d+(\.\d{1,2})?$/, 'Amount must be a positive decimal')
@@ -11,6 +12,9 @@ export const manualTransactionsRouter = router({
   create: protectedProcedure
     .input(
       z.object({
+        // The app picks the id, so sending a transaction again after a lost answer can't add it twice.
+        // Older versions leave it out.
+        id: z.string().uuid().optional(),
         amount: amountSchema,
         type: z.enum(['expense', 'income']),
         categoryId: z.string().uuid().nullable(),
@@ -39,7 +43,10 @@ export const manualTransactionsRouter = router({
     .mutation(async ({ ctx, input }) => {
       const { id, ...patch } = input
       await assertOwnedRefs(ctx.jwt, { categoryId: patch.categoryId, subcategoryId: patch.subcategoryId })
-      return manualTransactionRepository.update(ctx.jwt, id, patch)
+      const saved = await manualTransactionRepository.update(ctx.jwt, id, patch)
+      // Told apart from a passing failure, or the app would keep retrying an edit it made offline.
+      if (!saved) throw notFoundError('This transaction was deleted.')
+      return saved
     }),
 
   delete: protectedProcedure

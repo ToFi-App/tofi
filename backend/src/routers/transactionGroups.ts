@@ -57,14 +57,27 @@ export const transactionGroupsRouter = router({
   list: protectedProcedure.query(({ ctx }) => withSetupCheck(() => transactionGroupRepository.list(ctx.jwt))),
 
   create: protectedProcedure
-    .input(z.object({ name: nameSchema, color: colorSchema, icon: iconSchema }))
+    // The app picks the id, so it can show the group before this answers. Older versions leave it out.
+    .input(z.object({ id: z.string().uuid().optional(), name: nameSchema, color: colorSchema, icon: iconSchema }))
     .mutation(({ ctx, input }) => withSetupCheck(() => transactionGroupRepository.create(ctx.jwt, ctx.userId, input))),
 
   update: protectedProcedure
-    .input(z.object({ id: z.string().uuid(), name: nameSchema.optional(), color: colorSchema.optional(), icon: iconSchema.optional() }))
-    .mutation(({ ctx, input }) => {
+    .input(
+      z.object({
+        id: z.string().uuid(),
+        name: nameSchema.optional(),
+        color: colorSchema.optional(),
+        icon: iconSchema.optional(),
+        // Lets the app send a group's whole state at once. Older versions use resolve and reopen.
+        resolvedAt: z.string().datetime({ offset: true }).nullable().optional(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
       const { id, ...patch } = input
-      return transactionGroupRepository.update(ctx.jwt, id, patch)
+      const saved = await transactionGroupRepository.update(ctx.jwt, id, patch)
+      // Told apart from a passing failure, or the app would keep retrying an edit it made offline.
+      if (!saved) throw new TRPCError({ code: 'NOT_FOUND', message: 'This group was deleted.' })
+      return saved
     }),
 
   delete: protectedProcedure
@@ -78,6 +91,21 @@ export const transactionGroupsRouter = router({
   reopen: protectedProcedure
     .input(z.object({ id: z.string().uuid() }))
     .mutation(({ ctx, input }) => transactionGroupRepository.setResolved(ctx.jwt, input.id, false)),
+
+  // How the app now changes membership, whether adding, moving or removing: one transaction at a time and
+  // safe to repeat. addMembers and removeMembers are for older versions.
+  setGroup: protectedProcedure
+    .input(z.object({ groupId: z.string().uuid().nullable(), member: memberRefSchema }))
+    .mutation(async ({ ctx, input }) => {
+      // Leaving a group needs neither: the row is found through the caller's own scope.
+      if (input.groupId) {
+        await Promise.all([
+          assertOwnedGroup(ctx.jwt, input.groupId),
+          assertOwnedRefs(ctx.jwt, { manualTransactionIds: [input.member.manualTransactionId] }),
+        ])
+      }
+      return transactionGroupRepository.setGroup(ctx.jwt, ctx.userId, input.member, input.groupId)
+    }),
 
   addMembers: protectedProcedure
     .input(z.object({ groupId: z.string().uuid(), members: z.array(memberRefSchema).min(1).max(200) }))

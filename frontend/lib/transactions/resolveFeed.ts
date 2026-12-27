@@ -1,5 +1,6 @@
 import { isBrokerageCashAccount } from '@/lib/accounts/accountType'
-import type { InvestmentTransaction, ManualTransaction, PlaidCategoryMapping, PlaidTransaction, TransactionOverride, Transfer, TransferKind, VendorMapping } from '@/types/domain'
+import type { ShownManualTransaction, ShownOverride } from '@/lib/outbox/outboxStore'
+import type { InvestmentTransaction, PlaidCategoryMapping, PlaidTransaction, TransactionOverride, Transfer, TransferKind, VendorMapping } from '@/types/domain'
 
 export type CategorySource = 'override' | 'user_defined' | 'plaid_auto' | 'plaid_pfc' | 'mcc_pfc' | 'uncategorized'
 
@@ -150,6 +151,8 @@ export interface FeedItem {
   pfcDetailed: string | null
   accountId: string | null
   pending: boolean
+  /** Set when the server doesn't have this transaction or its latest edit: no connection yet, or it said no. */
+  unsaved?: 'waiting' | 'refused'
   note: string | null
   reimbursedAmount: number | null
   netAmount: number | null
@@ -187,8 +190,8 @@ export function mergeFeed(
   // an ISO 18245 MCC (lib/financekit/toFeedTransactions.ts). Optional, so Plaid callers are
   // unaffected and default to 'plaid'.
   plaidTransactions: (PlaidTransaction & { pfcSource?: 'plaid' | 'mcc' })[],
-  manualTransactions: ManualTransaction[],
-  overrides: TransactionOverride[],
+  manualTransactions: ShownManualTransaction[],
+  overrides: ShownOverride[],
   vendorMappings: VendorMapping[],
   plaidCategoryMappings: PlaidCategoryMapping[] = [],
   accounts: Array<{ account_id: string; type: string; subtype?: string | null }> = [],
@@ -199,6 +202,8 @@ export function mergeFeed(
   )
 
   const overrideNoteById = new Map(overrides.filter((o) => o.note != null).map((o) => [o.plaidTransactionId, o.note]))
+
+  const unsavedById = new Map(overrides.map((o) => [o.plaidTransactionId, o.unsaved]))
 
   const plaidItems: FeedItem[] = plaidTransactions.map((txn) => {
     const resolved = resolveCategory(
@@ -228,6 +233,7 @@ export function mergeFeed(
       pfcDetailed: txn.personal_finance_category?.detailed ?? null,
       accountId: txn.account_id,
       pending: txn.pending,
+      unsaved: unsavedById.get(txn.transaction_id),
       // A Plaid transaction's note lives in its override row — the same per-transaction edit
       // that carries a category change carries the user's description.
       note: overrideNoteById.get(txn.transaction_id) ?? null,
@@ -262,6 +268,7 @@ export function mergeFeed(
     pfcDetailed: null,
     accountId: null,
     pending: false,
+    unsaved: txn.unsaved,
     note: txn.note,
     reimbursedAmount: null,
     netAmount: null,

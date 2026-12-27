@@ -1,5 +1,6 @@
 import { openStore } from '@/lib/storage/openStore'
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'
+import { keepAnswers } from '@/lib/storage/keepAnswers'
 
 /**
  * Persists the React Query cache across launches, so a relaunch paints every tab from the
@@ -18,6 +19,7 @@ export const queryPersister = createSyncStoragePersister({
   // Snapshots run to a few hundred KB; throttling keeps MMKV writes out of query-update
   // bursts (a sync landing invalidates several queries at once).
   throttleTime: 2000,
+  serialize: (snapshot) => JSON.stringify(keepAnswers(snapshot)),
 })
 
 /**

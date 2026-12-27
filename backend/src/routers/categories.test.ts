@@ -26,6 +26,16 @@ describe('categories router', () => {
     expect(repoMock.create).toHaveBeenCalledWith('jwt-1', 'user-1', { name: 'Shopping', color: '#EAB308', icon: '🛍' })
   })
 
+  it('create keeps the id the app picked, and refuses one that is not a UUID', async () => {
+    const { categoriesRouter } = await import('./categories.js')
+    const caller = categoriesRouter.createCaller({ userId: 'user-1', email: null, jwt: 'jwt-1' })
+    const input = { id: 'a5f2b3c0-1234-4a1b-8a1b-000000000001', name: 'Shopping', color: '#EAB308', icon: 'home' }
+
+    await caller.create(input)
+    expect(repoMock.create).toHaveBeenCalledWith('jwt-1', 'user-1', input)
+    await expect(caller.create({ ...input, id: 'mine' })).rejects.toThrow()
+  })
+
   it('update strips id from the patch forwarded to the repository', async () => {
     repoMock.findById.mockResolvedValue({ id: 'cat-1', name: 'Old', color: '#EAB308', icon: 'shopping', isDefault: false })
     repoMock.update.mockResolvedValue({ id: 'cat-1', name: 'Renamed', color: '#EAB308', icon: '🛍' })

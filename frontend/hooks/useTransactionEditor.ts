@@ -29,6 +29,9 @@ import { saveInBackground } from '@/lib/ui/saveInBackground'
 // there is no dismiss to wait out. Deleting the wait also deleted the bug it created: a timer that
 // fired after the user had dismissed the sheet reopened it.
 
+const LINK_FAILED = "Couldn't link these transactions"
+const UNLINK_FAILED = "Couldn't remove this link"
+
 export interface ManualInput {
   amount: string
   type: 'expense' | 'income'
@@ -84,8 +87,9 @@ export interface TransactionEditor {
 // screen that lists transactions — the Transactions tab, the account detail sheet — gets the same
 // editing behaviour by pairing this with <TransactionEditSheets />.
 //
-// Saving closes the sheet at once: the hooks behind each write show it in the feed before the server
-// answers (lib/api/optimistic.ts), and a failure puts it back and says so (saveInBackground).
+// Saving closes the sheet at once. The edit itself goes into a queue on the phone, so it needs no
+// connection (useOutboxSync). Links between transactions do: they show in the feed before the server
+// answers (lib/api/optimistic.ts), and a failure puts them back and says so (saveInBackground).
 export function useTransactionEditor(feed: FeedItem[]): TransactionEditor {
   const [activeSheetItem, setActiveSheetItem] = useState<FeedItem | null>(null)
   const [manualSheetOpen, setManualSheetOpen] = useState(false)
@@ -117,8 +121,6 @@ export function useTransactionEditor(feed: FeedItem[]): TransactionEditor {
   )
 
   const openTransaction = useCallback((item: FeedItem) => {
-    // Just added and not yet confirmed: its real id, which any edit needs, is a moment away.
-    if (isOptimisticId(item.id)) return
     if (item.source === 'manual') {
       setEditingManual({
         id: item.id,
@@ -174,6 +176,7 @@ export function useTransactionEditor(feed: FeedItem[]): TransactionEditor {
       // input the user already typed, and every transfer leg references activeSheetItem/the
       // chosen counterparts — so they all go at once.
       const writes: (() => Promise<unknown>)[] = []
+      const links: (() => Promise<unknown>)[] = []
       if (input.categoryId || noteChanged) {
         writes.push(() =>
           overrides.upsert({
@@ -189,13 +192,14 @@ export function useTransactionEditor(feed: FeedItem[]): TransactionEditor {
         }
       }
       if (pendingTransfer) {
-        for (const transfer of buildTransferInputs(activeSheetItem, pendingTransfer, feed)) writes.push(() => transfers.create(transfer))
+        for (const transfer of buildTransferInputs(activeSheetItem, pendingTransfer, feed)) links.push(() => transfers.create(transfer))
       }
 
       haptics.success()
       setPendingTransfer(null)
       setActiveSheetItem(null)
       void saveInBackground("Couldn't save your changes", writes)
+      void saveInBackground(LINK_FAILED, links)
     },
     [activeSheetItem, feed, overrides, pendingTransfer, transfers, vendorMappings],
   )
@@ -217,24 +221,25 @@ export function useTransactionEditor(feed: FeedItem[]): TransactionEditor {
     [editingManual, feed],
   )
 
-  /** Closes the manual sheet and saves it, along with anything else the save should carry. */
+  /** Closes the manual sheet and saves it, along with any links to remove. */
   const commitManual = useCallback(
-    (input: ManualInput, alsoWrite: (() => Promise<unknown>)[] = []) => {
+    (input: ManualInput, unlinks: (() => Promise<unknown>)[] = []) => {
       // Same contract as saveCategory: the counterpart picked in the transfer sheet is only
       // written when the edit itself is saved, so abandoning the edit abandons the link. The
       // transfer legs reference editingManual.id (already known) rather than anything the
       // update call returns, so the two writes have no data dependency and can run together.
-      const writes: (() => Promise<unknown>)[] = [
-        () => (editingManual ? manualTransactions.update({ id: editingManual.id, ...input }) : manualTransactions.create(input)),
-      ]
+      const save = () => (editingManual ? manualTransactions.update({ id: editingManual.id, ...input }) : manualTransactions.create(input))
+      const links: (() => Promise<unknown>)[] = []
       const standIn = pendingTransfer ? editedManualAsFeedItem(input) : null
       if (pendingTransfer && standIn) {
-        for (const transfer of buildTransferInputs(standIn, pendingTransfer, feed)) writes.push(() => transfers.create(transfer))
+        for (const transfer of buildTransferInputs(standIn, pendingTransfer, feed)) links.push(() => transfers.create(transfer))
       }
 
       haptics.success()
       closeManualSheet()
-      void saveInBackground("Couldn't save this transaction", [...writes, ...alsoWrite])
+      void saveInBackground("Couldn't save this transaction", [save])
+      void saveInBackground(LINK_FAILED, links)
+      void saveInBackground(UNLINK_FAILED, unlinks)
     },
     [editingManual, manualTransactions, pendingTransfer, editedManualAsFeedItem, feed, transfers, closeManualSheet],
   )
@@ -311,7 +316,7 @@ export function useTransactionEditor(feed: FeedItem[]): TransactionEditor {
   const unlink = useCallback(
     (link: FeedLink) => {
       const writes = unlinkWrites([link])
-      if (writes) void saveInBackground("Couldn't remove this link", writes)
+      if (writes) void saveInBackground(UNLINK_FAILED, writes)
     },
     [unlinkWrites],
   )
@@ -370,8 +375,7 @@ export function useTransactionEditor(feed: FeedItem[]): TransactionEditor {
 
   const deleteManual = useCallback(() => {
     if (!editingManual) return
-    const id = editingManual.id
-    const feedItem = feed.find((item) => item.id === id)
+    const feedItem = feed.find((item) => item.id === editingManual.id)
     const isReimbursed = feedItem?.reimbursedAmount != null || feedItem?.isReimbursementIncome === true
     const isTransferLeg = feedItem?.transferKind != null
 
@@ -390,7 +394,7 @@ export function useTransactionEditor(feed: FeedItem[]): TransactionEditor {
           style: 'destructive',
           onPress: () => {
             closeManualSheet()
-            void saveInBackground("Couldn't delete this transaction", [() => manualTransactions.delete({ id })])
+            void saveInBackground("Couldn't delete this transaction", [() => manualTransactions.delete(editingManual)])
           },
         },
       ],

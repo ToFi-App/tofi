@@ -1,6 +1,7 @@
 import { createTRPCProxyClient } from '@trpc/client'
 import { describe, expect, it } from 'vitest'
 import type { AppRouter } from '@/types/backend'
+import { ACCOUNTS_INPUT, withInstitutionLogos } from '@/lib/accounts/logos'
 import { createDemoAuth } from './auth'
 import { shiftedDate } from './clock'
 import { createSampleData } from './data'
@@ -52,6 +53,14 @@ describe('demo server', () => {
     expect(await has()).toBe(false)
     await api.accounts.reconnectInstitution.mutate({ itemId })
     expect(await has()).toBe(true)
+  })
+
+  it('sends each bank’s logo once when asked, and on every account when not', async () => {
+    const api = client()
+    const before = await api.accounts.list.query()
+    const after = await api.accounts.list.query(ACCOUNTS_INPUT)
+    expect(after.accounts.every((a) => a.institutionLogo === null)).toBe(true)
+    expect(withInstitutionLogos(after).accounts).toEqual(before.accounts)
   })
 
   it('uncategorizes the transactions of a deleted category, keeping their notes', async () => {

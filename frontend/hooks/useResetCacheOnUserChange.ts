@@ -4,16 +4,17 @@ import { resetOptimisticWrites } from '@/lib/api/optimistic'
 import { shouldResetCache } from '@/lib/auth/shouldResetCache'
 import { clearTransactionCache } from '@/lib/storage/mmkv'
 import { clearPersistedQueryCache } from '@/lib/storage/queryPersister'
+import { outboxes } from '@/lib/outbox/outbox'
 import { cancelTrialReminder } from '@/lib/subscription/trialReminder'
 import { syncDriver } from '@/lib/transactions/syncDriver'
-import { supabaseAuth } from '@/lib/supabase/auth'
+import { onSessionChange } from '@/lib/supabase/auth'
 
 /**
  * Empties both on-device caches whenever the signed-in user changes.
  *
  * Listens at the auth layer rather than in the sign-out handler so it covers every way a
- * session can end — the Sign Out row, a refresh-token failure, an expired session — not
- * just the one the user taps.
+ * session can end — the Sign Out row, or the server rejecting the refresh token — not just
+ * the one the user taps. Being offline isn't one of them (watchSession).
  *
  * Clearing the query cache alone was not enough: the transaction feed reads its rows from
  * MMKV, not from React Query, so signing out and back in kept serving the old cache.
@@ -27,7 +28,7 @@ export function useResetCacheOnUserChange(queryClient: QueryClient): void {
   const cachedUserId = useRef<string | null | undefined>(undefined)
 
   useEffect(() => {
-    const { data: listener } = supabaseAuth.auth.onAuthStateChange((_event, session) => {
+    return onSessionChange((session) => {
       const nextUserId = session?.user.id ?? null
       if (shouldResetCache(cachedUserId.current, nextUserId)) {
         // First, so a write still in flight can't put the previous user's list back.
@@ -42,12 +43,16 @@ export function useResetCacheOnUserChange(queryClient: QueryClient): void {
         // any session. Left alone, the returning user's first sync would be suppressed as a
         // duplicate of one run for the user who just signed out.
         syncDriver.reset()
+        // Let go of, not erased: see close(). Signing out by choice erases it (lib/supabase/auth.ts).
+        outboxes.close()
         // About the plan of whoever just left; the next person's is scheduled once theirs loads.
         void cancelTrialReminder()
       }
       cachedUserId.current = nextUserId
-    })
 
-    return () => listener.subscription.unsubscribe()
+      // Opened offline, the screens show saved data over requests that failed. A new token means the
+      // connection is back, so ask again. Mostly there is nothing to do: tokens refresh every hour.
+      void queryClient.refetchQueries({ type: 'active', predicate: (query) => query.state.status === 'error' })
+    })
   }, [queryClient])
 }

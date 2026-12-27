@@ -1,5 +1,7 @@
 export type OnboardingGateStatus =
   | 'loading'
+  /** Couldn't find out, usually for want of a connection. Never a reason to start setup over. */
+  | 'unreachable'
   | 'needs-credentials'
   | 'needs-link'
   | 'needs-seeding'
@@ -7,11 +9,15 @@ export type OnboardingGateStatus =
 
 export interface OnboardingGateInput {
   credentialsLoading: boolean
+  /** Each `Failed`: the request failed and there is no earlier answer to go by. */
+  credentialsFailed: boolean
   hasCredentials: boolean
   accountsLoading: boolean
+  accountsFailed: boolean
   accountCount: number
   itemErrorCount: number
   categoriesLoading: boolean
+  categoriesFailed: boolean
   categoryCount: number
 }
 
@@ -23,9 +29,11 @@ export interface OnboardingGateInput {
  */
 export function onboardingGateStatus(input: OnboardingGateInput): OnboardingGateStatus {
   if (input.credentialsLoading) return 'loading'
+  if (input.credentialsFailed) return 'unreachable'
   if (!input.hasCredentials) return 'needs-credentials'
 
   if (input.accountsLoading) return 'loading'
+  if (input.accountsFailed) return 'unreachable'
 
   // `accounts.list` isolates per-item Plaid failures instead of throwing, so an item in
   // ITEM_LOGIN_REQUIRED (or with revoked access) yields zero accounts *and* an itemError.
@@ -37,6 +45,7 @@ export function onboardingGateStatus(input: OnboardingGateInput): OnboardingGate
   if (!hasLinkedAccount) return 'needs-link'
 
   if (input.categoriesLoading) return 'loading'
+  if (input.categoriesFailed) return 'unreachable'
   if (input.categoryCount === 0) return 'needs-seeding'
 
   return 'ready'

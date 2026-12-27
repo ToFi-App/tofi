@@ -16,7 +16,7 @@ import { HeroSurfaceContext } from '@/components/ui/HeroGlass'
 import { BottomSheet, useSheetScroll } from '@/components/ui/BottomSheet'
 import { TextField } from '@/components/ui/TextField'
 import { Button } from '@/components/ui/Button'
-import { ErrorBanner } from '@/components/ui/ErrorBanner'
+import { LoadErrorBanner } from '@/components/ui/LoadErrorBanner'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { LoadingScreen } from '@/components/ui/LoadingScreen'
 import { ensureNotificationPermission } from '@/lib/notifications/permission'
@@ -72,7 +72,7 @@ export default function BudgetsScreen() {
   const [alertAmountText, setAlertAmountText] = useState('')
   const [showOtherCategories, setShowOtherCategories] = useState(false)
 
-  const { feed, isLoading, error, dismissError } = useTransactionFeed()
+  const { feed, isLoading } = useTransactionFeed()
   const budgets = useBudgets()
   const categories = useCategories()
 
@@ -240,9 +240,7 @@ export default function BudgetsScreen() {
           </View>
         </HeroSurfaceContext.Provider>
 
-        {error ? (
-          <ErrorBanner message="Something went wrong loading your budgets." onDismiss={dismissError} isLoadError />
-        ) : null}
+        <LoadErrorBanner message="Something went wrong loading your budgets." />
 
         {/* How the month is going against the plan, above the plan itself. */}
         {budgetedRows.length > 0 ? (

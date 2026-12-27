@@ -1,5 +1,6 @@
 import { Redirect } from 'expo-router'
 import { useOnboardingGate } from '@/hooks/useOnboardingGate'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { LoadingScreen } from '@/components/ui/LoadingScreen'
 
 const STEP_ROUTES = {
@@ -11,9 +12,13 @@ const STEP_ROUTES = {
 } as const
 
 export default function OnboardingIndex() {
-  const status = useOnboardingGate()
+  const { status, retry } = useOnboardingGate()
 
   if (status === 'loading') return <LoadingScreen />
+
+  if (status === 'unreachable') {
+    return <EmptyState message="Couldn't load your accounts. Check your connection and try again." actionLabel="Try Again" onAction={retry} />
+  }
 
   return <Redirect href={STEP_ROUTES[status]} />
 }

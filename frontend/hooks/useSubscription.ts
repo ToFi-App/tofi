@@ -37,6 +37,8 @@ export function useSubscription() {
     /** May use their own Plaid keys instead of a plan. The backend checks the same flag when they're saved. */
     canAddOwnKeys,
     isLoading: isFlagOn && query.isLoading,
+    /** Couldn't be loaded and nothing is saved, which says nothing about a plan. */
+    isFailed: isFlagOn && query.isError && query.data === undefined,
     /** Tries again after a failed load, which leaves `overview` undefined and says nothing about a plan. */
     retry: () => void query.refetch(),
     /** Asks RevenueCat again, for right after buying or restoring. */

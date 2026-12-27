@@ -3,10 +3,13 @@ import { planGateStatus, type PlanGateInput } from './planGateStatus'
 
 const fresh: PlanGateInput = {
   subscriptionLoading: false,
+  subscriptionFailed: false,
   hasPlan: false,
   categoriesLoading: false,
+  categoriesFailed: false,
   categoryCount: 0,
   accountsLoading: false,
+  accountsFailed: false,
   hasLinkedAccount: false,
 }
 
@@ -28,5 +31,11 @@ describe('planGateStatus', () => {
     expect(planGateStatus({ ...fresh, subscriptionLoading: true })).toBe('loading')
     expect(planGateStatus({ ...fresh, hasPlan: true, accountsLoading: true })).toBe('loading')
     expect(planGateStatus({ ...fresh, accountsLoading: true })).toBe('needs-plan')
+  })
+  it('never starts setup over because something could not be loaded', () => {
+    expect(planGateStatus({ ...fresh, categoriesFailed: true })).toBe('unreachable')
+    expect(planGateStatus({ ...fresh, subscriptionFailed: true })).toBe('unreachable')
+    expect(planGateStatus({ ...fresh, hasPlan: true, accountsFailed: true })).toBe('unreachable')
+    expect(planGateStatus({ ...fresh, categoryCount: 12, subscriptionFailed: true, accountsFailed: true })).toBe('ready')
   })
 })

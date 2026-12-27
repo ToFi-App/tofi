@@ -93,27 +93,34 @@ export const transactionGroupRepository = {
     return data ? groupFromRow(data) : null
   },
 
-  async create(jwt: string, userId: string, input: GroupInput): Promise<TransactionGroup> {
+  /** Given an id the caller already has, returns that row: the retry of a create whose answer was lost. */
+  async create(jwt: string, userId: string, input: GroupInput & { id?: string }): Promise<TransactionGroup> {
     const client = getScopedClient(jwt)
     const { data, error } = await client
       .from('transaction_groups')
-      .insert({ user_id: userId, name: input.name, color: input.color, icon: input.icon })
+      .insert({ user_id: userId, ...(input.id ? { id: input.id } : {}), name: input.name, color: input.color, icon: input.icon })
       .select(GROUP_COLUMNS)
       .single()
+    if (error && input.id && isUniqueViolation(error)) {
+      const existing = await transactionGroupRepository.findById(jwt, input.id)
+      if (existing) return existing
+    }
     if (error) throw error
     return groupFromRow(data)
   },
 
-  async update(jwt: string, id: string, patch: Partial<GroupInput>): Promise<TransactionGroup> {
+  /** Null when it is gone, or was never the caller's. */
+  async update(jwt: string, id: string, input: Partial<GroupInput & { resolvedAt: string | null }>): Promise<TransactionGroup | null> {
     const client = getScopedClient(jwt)
+    const { resolvedAt, ...patch } = input
     const { data, error } = await client
       .from('transaction_groups')
-      .update({ ...patch, updated_at: new Date().toISOString() })
+      .update({ ...patch, ...(resolvedAt === undefined ? {} : { resolved_at: resolvedAt }), updated_at: new Date().toISOString() })
       .eq('id', id)
       .select(GROUP_COLUMNS)
-      .single()
+      .maybeSingle()
     if (error) throw error
-    return groupFromRow(data)
+    return data ? groupFromRow(data) : null
   },
 
   /** Sets or clears resolved_at. Resolving twice keeps the first timestamp's meaning: "resolved". */
@@ -158,6 +165,32 @@ export const transactionGroupRepository = {
       .select(MEMBER_COLUMNS)
     if (error) throw error
     return data.map(memberFromRow)
+  },
+
+  /**
+   * Puts one transaction in this group and no other, or in none. Sending it again changes nothing, so the
+   * app can repeat it after a lost answer.
+   */
+  async setGroup(jwt: string, userId: string, ref: MemberRef, groupId: string | null): Promise<TransactionGroupMember | null> {
+    const client = getScopedClient(jwt)
+    const [column, value] =
+      ref.plaidTransactionId !== null
+        ? (['plaid_transaction_id', ref.plaidTransactionId] as const)
+        : (['manual_transaction_id', ref.manualTransactionId] as const)
+    const { data: current, error: readError } = await client
+      .from('transaction_group_members')
+      .select(MEMBER_COLUMNS)
+      .eq(column, value)
+      .maybeSingle()
+    if (readError) throw readError
+    if (current && current.group_id === groupId) return memberFromRow(current)
+    if (current) {
+      const { error } = await client.from('transaction_group_members').delete().eq('id', current.id)
+      if (error) throw error
+    }
+    if (groupId === null) return null
+    const [added] = await transactionGroupRepository.addMembers(jwt, userId, groupId, [ref])
+    return added
   },
 
   /** Scoped to the group so a stale member id from another group can't be removed through it. */

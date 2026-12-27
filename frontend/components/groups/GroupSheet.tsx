@@ -218,7 +218,6 @@ function GroupDetail({ groupId, onClose, onAdd, onChangeColour }: { groupId: str
                 <Button
                   label={summary.resolved ? 'Reopen' : 'Mark resolved'}
                   variant={summary.resolved ? 'secondary' : 'primary'}
-                  disabled={groups.isSaving}
                   onPress={() => {
                     if (summary.resolved) {
                       void run(() => groups.reopen({ id: group.id }), "Couldn't reopen the group.")
@@ -268,7 +267,7 @@ function GroupColour({ groupId, onClose, onBack }: { groupId: string; onClose: (
       <View className="gap-5 px-5 pb-8">
         {error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
         <View className="items-center gap-3">
-          <GroupEmojiCircle value={group.icon} color={group.color} onChange={(icon) => void save({ icon })} disabled={groups.isSaving} />
+          <GroupEmojiCircle value={group.icon} color={group.color} onChange={(icon) => void save({ icon })} />
           <View className="flex-row items-center gap-0.5 rounded-full px-2.5 py-1" style={{ backgroundColor: hexToRgba(group.color, 0.14) }}>
             <Text className="font-sansMed text-sm" numberOfLines={1} style={{ color: group.color }}>
               Group: {group.name}
@@ -278,7 +277,7 @@ function GroupColour({ groupId, onClose, onBack }: { groupId: string; onClose: (
         </View>
         <View className="gap-2">
           <Text className="font-sansMed text-sm text-textSecondary">Colour</Text>
-          <ColorSwatches value={group.color} onChange={(color) => void save({ color })} disabled={groups.isSaving} />
+          <ColorSwatches value={group.color} onChange={(color) => void save({ color })} />
         </View>
       </View>
     </>

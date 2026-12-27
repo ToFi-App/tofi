@@ -13,7 +13,7 @@ import { usePullToRefresh } from '@/hooks/usePullToRefresh'
 import { useAccounts } from '@/hooks/useAccounts'
 import { useCategories } from '@/hooks/useCategories'
 import { LazyImageScope, useLazyScope } from '@/components/ui/LazyImage'
-import { ErrorBanner } from '@/components/ui/ErrorBanner'
+import { LoadErrorBanner } from '@/components/ui/LoadErrorBanner'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { LoadingScreen } from '@/components/ui/LoadingScreen'
 import type { IconSwitchOption } from '@/components/ui/IconSwitch'
@@ -70,7 +70,7 @@ export default function DashboardScreen() {
   // the Cash Flow page.
   const [chartPage, setChartPage] = useState(0)
 
-  const { feed, categoryById, isLoading, error, dismissError, refresh } = useTransactionFeed()
+  const { feed, categoryById, isLoading, refresh } = useTransactionFeed()
   const refreshControl = usePullToRefresh(refresh)
   const accounts = useAccounts()
   const categories = useCategories()
@@ -190,9 +190,7 @@ export default function DashboardScreen() {
 
   // Save errors are reported by the edit sheets themselves (CategoryDetailSheet owns the editor),
   // so this screen only surfaces its own data-loading failure.
-  const errorBanner = error ? (
-    <ErrorBanner message="Something went wrong loading your data." onDismiss={dismissError} isLoadError />
-  ) : null
+  const errorBanner = <LoadErrorBanner message="Something went wrong loading your data." />
 
   // The gradient's first stop, flat: behind the status bar, above the top section when pulled down
   // to refresh, and on the collapsed bar. The gradient runs straight down from it, so the three

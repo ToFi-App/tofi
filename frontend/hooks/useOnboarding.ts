@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 import { api } from '@/lib/api/client'
+import { ACCOUNTS_INPUT } from '@/lib/accounts/logos'
 import { syncDriver } from '@/lib/transactions/syncDriver'
 import type { PlaidTransaction } from '@/types/domain'
 
@@ -27,7 +28,7 @@ export function useOnboarding() {
     // Fetched imperatively rather than read from useAccounts: the driver needs itemIds and the
     // account -> item map, and at this point in onboarding that query may not have run yet. An
     // empty item list would make the driver a no-op and seed no mappings at all.
-    const { accounts } = await utils.accounts.list.fetch()
+    const { accounts } = await utils.accounts.list.fetch(ACCOUNTS_INPUT)
     const itemIds = Array.from(new Set(accounts.map((account) => account.itemId)))
     const accountIdToItemId = new Map(accounts.map((account) => [account.account_id, account.itemId]))
 
