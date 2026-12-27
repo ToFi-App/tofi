@@ -18,6 +18,10 @@ export const colors = {
   primary: '#0F766E',
   primaryDim: '#0B5C56',
   primaryMuted: 'rgba(15,118,110,0.10)',
+  // A secondary button's fill: deep enough to read as a button on white and on the plan card.
+  primarySoft: 'rgba(15,118,110,0.17)',
+  // The plan card at the top of Settings: a flat, quiet teal, just off the white cards below it.
+  planCard: '#F0F5F4',
   // Rules on glass surfaces, where `border` is too close to the glass to show.
   primaryHairline: 'rgba(15,118,110,0.16)',
 
@@ -114,11 +118,6 @@ export const auroraBackdrop = {
   stops: ['#DDF6EC', '#FFFFFF'],
   pools: { mint: '#8FE3CF', sky: '#A9D8FF', lemon: '#FFF0A3', lilac: '#D9CCFF' },
   strength: 1,
-  // On a card (the plan at the top of Settings): fainter, and gone by `cardFade` of the way down, so
-  // the figures and the button below sit on white.
-  cardStops: ['#EEF8F3', '#FFFFFF'],
-  cardStrength: 0.5,
-  cardFade: 0.55,
 } as const
 
 /** The winter snowfall (Snowfall): an icy blue, since white flakes wouldn't show on the app's white pages. */

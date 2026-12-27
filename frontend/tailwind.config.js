@@ -23,6 +23,8 @@ module.exports = {
         primary: '#0F766E',
         primaryDim: '#0B5C56',
         primaryMuted: 'rgba(15,118,110,0.10)',
+        primarySoft: 'rgba(15,118,110,0.17)',
+        planCard: '#F0F5F4',
         primaryHairline: 'rgba(15,118,110,0.16)',
 
         income: '#059669',

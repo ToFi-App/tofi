@@ -320,14 +320,14 @@ One 52px component (`components/ui/Button.tsx`), `borderRadius.lg`, label in `sa
 
 ```
 primary     primary fill, textInverse label        the main action; also the only action on an empty screen
-secondary   primaryMuted fill, primary label       beside a primary, or an action that leaves for iOS Settings
+secondary   primarySoft fill, primaryDim label      beside a primary, or an action that leaves for iOS Settings
 danger      expense fill, textInverse label        destructive
 ghost       no fill, primary label                 the quietest option under another button
 ```
 
 ### PlanCard (top of Settings)
 
-The subscription sits at the top of Settings as a card, not behind a row: plan and status, what happens next, connections as two figures (with a segment bar for a trial's limits), and Manage Subscription. It wears the paywall's mint and sky (`AuroraBackdrop size="card"`), fading to white behind the button. With no running plan, a plain card leads to the paywall. Hidden for anyone on their own Plaid keys.
+The subscription sits at the top of Settings as a card, not behind a row: the plan with a countdown under it ("Ending in 3 days"), connections as two figures (with a segment bar for a trial's limits), and Manage Subscription. A flat, quiet teal (`planCard`), no gradient or shadow. What unlinking costs is said in the unlink alert, not here. With no running plan, a white card leads to the paywall. Hidden for anyone on their own Plaid keys.
 
 ### SecretInput
 

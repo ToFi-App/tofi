@@ -17,14 +17,14 @@ export function Button({ label, onPress, variant = 'primary', disabled, loading 
   // nothing to stand against, and the button read as part of the background.
   const containerClass = {
     primary: 'bg-primary',
-    secondary: 'bg-primaryMuted',
+    secondary: 'bg-primarySoft',
     ghost: 'bg-transparent',
     danger: 'bg-expense',
   }[variant]
 
   const textClass = {
     primary: 'text-textInverse',
-    secondary: 'text-primary',
+    secondary: 'text-primaryDim',
     ghost: 'text-primary',
     danger: 'text-textInverse',
   }[variant]

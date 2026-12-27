@@ -6,7 +6,7 @@ export function UsageBar({ used, limit }: { used: number; limit: number }) {
   return (
     <View className="flex-row gap-1" accessible={false}>
       {Array.from({ length: limit }, (_, i) => (
-        <View key={i} className="h-1.5 flex-1 rounded-full" style={{ backgroundColor: i < used ? colors.primary : colors.border }} />
+        <View key={i} className="h-1.5 flex-1 rounded-full" style={{ backgroundColor: i < used ? colors.primary : colors.borderStrong }} />
       ))}
     </View>
   )
