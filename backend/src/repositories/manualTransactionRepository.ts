@@ -1,3 +1,4 @@
+import { fetchAllRows } from '../lib/supabase/fetchAllRows.js'
 import { getScopedClient } from '../lib/supabase/scopedClient.js'
 
 export interface ManualTransaction {
@@ -50,9 +51,10 @@ export const manualTransactionRepository = {
 
   async list(jwt: string): Promise<ManualTransaction[]> {
     const client = getScopedClient(jwt)
-    const { data, error } = await client.from('manual_transactions').select(COLUMNS).order('date', { ascending: false })
-    if (error) throw error
-    return data.map(fromRow)
+    const rows = await fetchAllRows((from, to) =>
+      client.from('manual_transactions').select(COLUMNS).order('date', { ascending: false }).order('id').range(from, to),
+    )
+    return rows.map(fromRow)
   },
 
   async create(

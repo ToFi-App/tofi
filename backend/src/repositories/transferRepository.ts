@@ -1,3 +1,4 @@
+import { fetchAllRows } from '../lib/supabase/fetchAllRows.js'
 import { getScopedClient } from '../lib/supabase/scopedClient.js'
 import type { TransferKind, TransferSource } from '../lib/transfers/kinds.js'
 
@@ -80,9 +81,8 @@ function fromRow(row: {
 export const transferRepository = {
   async list(jwt: string): Promise<Transfer[]> {
     const client = getScopedClient(jwt)
-    const { data, error } = await client.from('transfers').select(COLUMNS)
-    if (error) throw error
-    return data.map(fromRow)
+    const rows = await fetchAllRows((from, to) => client.from('transfers').select(COLUMNS).order('id').range(from, to))
+    return rows.map(fromRow)
   },
 
   async create(jwt: string, userId: string, input: TransferInput): Promise<Transfer> {

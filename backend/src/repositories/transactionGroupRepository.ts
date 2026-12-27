@@ -1,3 +1,4 @@
+import { fetchAllRows } from '../lib/supabase/fetchAllRows.js'
 import { getScopedClient } from '../lib/supabase/scopedClient.js'
 
 // Transaction groups (docs/transaction-groups.md): a named set of transactions plus the user's
@@ -76,13 +77,12 @@ export function isUniqueViolation(error: unknown): boolean {
 export const transactionGroupRepository = {
   async list(jwt: string): Promise<{ groups: TransactionGroup[]; members: TransactionGroupMember[] }> {
     const client = getScopedClient(jwt)
-    const [groupsRes, membersRes] = await Promise.all([
+    const [groupsRes, members] = await Promise.all([
       client.from('transaction_groups').select(GROUP_COLUMNS).order('created_at', { ascending: false }),
-      client.from('transaction_group_members').select(MEMBER_COLUMNS),
+      fetchAllRows((from, to) => client.from('transaction_group_members').select(MEMBER_COLUMNS).order('id').range(from, to)),
     ])
     if (groupsRes.error) throw groupsRes.error
-    if (membersRes.error) throw membersRes.error
-    return { groups: groupsRes.data.map(groupFromRow), members: membersRes.data.map(memberFromRow) }
+    return { groups: groupsRes.data.map(groupFromRow), members: members.map(memberFromRow) }
   },
 
   /** The group if the caller owns it, else null — RLS makes foreign and nonexistent look the same. */
