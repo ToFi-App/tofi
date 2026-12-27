@@ -17,18 +17,19 @@ vi.mock('react-native-purchases', () => ({
   INTRO_ELIGIBILITY_STATUS: { INTRO_ELIGIBILITY_STATUS_ELIGIBLE: 2 },
 }))
 
-const { arePurchasesAvailable, buyPlan, loadPlanOffer, restorePlan } = await import('./purchases')
+const { arePurchasesAvailable, buyPlan, loadPlanOffers, restorePlan } = await import('./purchases')
 
-const product = { identifier: 'monthly', priceString: '$4.99', introPrice: { price: 0, periodUnit: 'WEEK', periodNumberOfUnits: 2, cycles: 1 } }
-const monthly = { identifier: '$rc_monthly', product }
+const introPrice = { price: 0, periodUnit: 'WEEK', periodNumberOfUnits: 2, cycles: 1 }
+const monthly = { identifier: '$rc_monthly', product: { identifier: 'monthly', price: 4.99, priceString: '$4.99', introPrice } }
+const annual = { identifier: '$rc_annual', product: { identifier: 'annual', price: 49.99, priceString: '$49.99', pricePerMonthString: '$4.16', introPrice } }
 
 beforeEach(() => {
   vi.resetAllMocks()
   nativeModules.RNPurchases = {}
   vi.stubEnv('EXPO_PUBLIC_REVENUECAT_IOS_KEY', 'appl_test')
   sdk.isConfigured.mockResolvedValue(false)
-  sdk.getOfferings.mockResolvedValue({ current: { monthly, availablePackages: [monthly] } })
-  sdk.checkTrialOrIntroductoryPriceEligibility.mockResolvedValue({ monthly: { status: 2 } })
+  sdk.getOfferings.mockResolvedValue({ current: { monthly, annual } })
+  sdk.checkTrialOrIntroductoryPriceEligibility.mockResolvedValue({ monthly: { status: 2 }, annual: { status: 2 } })
 })
 afterEach(() => vi.unstubAllEnvs())
 
@@ -43,32 +44,43 @@ describe('arePurchasesAvailable', () => {
   })
 })
 
-describe('loadPlanOffer', () => {
+describe('loadPlanOffers', () => {
   it('buys as the ToFi user, so the webhook can find them', async () => {
-    await loadPlanOffer('user-1')
+    await loadPlanOffers('user-1')
     expect(sdk.configure).toHaveBeenCalledWith({ apiKey: 'appl_test', appUserID: 'user-1' })
   })
 
   it('switches user when someone else signed in since', async () => {
     sdk.isConfigured.mockResolvedValue(true)
     sdk.getAppUserID.mockResolvedValue('user-1')
-    await loadPlanOffer('user-2')
+    await loadPlanOffers('user-2')
     expect(sdk.logIn).toHaveBeenCalledWith('user-2')
     expect(sdk.configure).not.toHaveBeenCalled()
   })
 
   it("has Apple's own price, and the free days for someone who can have them", async () => {
-    await expect(loadPlanOffer('user-1')).resolves.toEqual({ package: monthly, price: '$4.99', trialDays: 14 })
+    await expect(loadPlanOffers('user-1')).resolves.toEqual([
+      { cycle: 'monthly', package: monthly, price: '$4.99', pricePerMonth: null, savings: null, trialDays: 14 },
+      { cycle: 'annual', package: annual, price: '$49.99', pricePerMonth: '$4.16', savings: 16, trialDays: 14 },
+    ])
+  })
+
+  it('sells whichever plan the store has, and claims no saving where there is none', async () => {
+    sdk.getOfferings.mockResolvedValue({ current: { monthly: null, annual } })
+    await expect(loadPlanOffers('user-1')).resolves.toMatchObject([{ cycle: 'annual', savings: null }])
+    const dear = { ...annual, product: { ...annual.product, price: 59.88 } }
+    sdk.getOfferings.mockResolvedValue({ current: { monthly, annual: dear } })
+    await expect(loadPlanOffers('user-1')).resolves.toMatchObject([{ cycle: 'monthly' }, { cycle: 'annual', savings: null }])
   })
 
   it('offers no trial to someone who already had one', async () => {
-    sdk.checkTrialOrIntroductoryPriceEligibility.mockResolvedValue({ monthly: { status: 1 } })
-    await expect(loadPlanOffer('user-1')).resolves.toMatchObject({ trialDays: null })
+    sdk.checkTrialOrIntroductoryPriceEligibility.mockResolvedValue({ monthly: { status: 1 }, annual: { status: 1 } })
+    await expect(loadPlanOffers('user-1')).resolves.toMatchObject([{ trialDays: null }, { trialDays: null }])
   })
 
   it('fails when the store has nothing to sell', async () => {
     sdk.getOfferings.mockResolvedValue({ current: null })
-    await expect(loadPlanOffer('user-1')).rejects.toThrow()
+    await expect(loadPlanOffers('user-1')).rejects.toThrow()
   })
 })
 

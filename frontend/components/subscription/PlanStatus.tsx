@@ -16,7 +16,7 @@ export function PlanStatus({ overview, plan }: { overview: SubscriptionOverview;
     <View className="gap-6">
       <SettingsCard>
         <View className="flex-row items-center justify-between">
-          <SettingsTitle>{isTrial ? 'Free trial' : 'Monthly plan'}</SettingsTitle>
+          <SettingsTitle>{isTrial ? 'Free trial' : 'Paid plan'}</SettingsTitle>
           <StatusPill isOn={plan.willRenew} label={plan.willRenew ? 'Active' : 'Ending'} />
         </View>
         <SettingsBody>{planNextStep(plan)}</SettingsBody>

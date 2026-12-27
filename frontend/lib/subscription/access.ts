@@ -29,7 +29,7 @@ export function usageLabel(kind: ConnectionKind, { used, limit }: ConnectionUsag
 /** Why no more of this kind can be connected right now, or null when they can. */
 export function lockedReason({ used, limit }: ConnectionUsage, plan: Pick<Plan, 'expiresAt' | 'willRenew'>): string | null {
   if (limit === null || used < limit) return null
-  return plan.willRenew ? `More available when your plan starts ${planDate(plan.expiresAt)}` : 'More available on the monthly plan'
+  return plan.willRenew ? `More available when your plan starts ${planDate(plan.expiresAt)}` : 'More available on a paid plan'
 }
 
 /** What happens to a running plan, and when. */
@@ -37,7 +37,7 @@ export function planNextStep({ period, expiresAt, willRenew }: Pick<Plan, 'perio
   const date = planDate(expiresAt)
   if (period === 'trial') {
     return willRenew
-      ? `Your trial runs until ${date}, then your monthly plan starts.`
+      ? `Your trial runs until ${date}, then your paid plan starts.`
       : `Your trial runs until ${date} and then stops. You won’t be charged.`
   }
   return willRenew ? `Your plan renews on ${date}.` : `Your plan is cancelled and runs until ${date}.`
@@ -55,12 +55,17 @@ export function unlinkWarning(institution: string, plan: Pick<Plan, 'period' | '
     : `${institution}’s accounts leave ToFi. You’ll need to link it again to get them back.`
 }
 
+const HALF_YEAR_MS = 183 * 24 * 60 * 60 * 1000
+
 /** "2 weeks" or "10 days". */
 export function trialLength(days: number): string {
   const [count, unit] = days % 7 === 0 ? [days / 7, 'week'] : [days, 'day']
   return `${count} ${unit}${count === 1 ? '' : 's'}`
 }
 
+/** "January 10", with the year once it's far enough off to be mistaken for another one. */
 export function planDate(iso: string | Date): string {
-  return new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })
+  const date = new Date(iso)
+  const isFarOff = Math.abs(date.getTime() - Date.now()) > HALF_YEAR_MS
+  return date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', ...(isFarOff ? { year: 'numeric' } : {}) })
 }

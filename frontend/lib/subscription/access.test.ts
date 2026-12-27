@@ -1,13 +1,15 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { connectionAccess, keepsCharging, lockedReason, planDate, planNextStep, unlinkWarning, trialLength, usageLabel } from './access'
 
 const plan = { period: 'trial' as const, active: true, expiresAt: '2027-01-10T12:00:00Z', willRenew: true, connectionsRemovedAt: null }
 const overview = {
   ownKeys: false,
-  canAddOwnKeys: false,
   plan,
   connections: { bank: { used: 2, limit: 3 }, brokerage: { used: 1, limit: 1 } },
 }
+
+beforeEach(() => void vi.useFakeTimers({ now: new Date('2026-12-26T12:00:00Z') }))
+afterEach(() => void vi.useRealTimers())
 
 describe('connectionAccess', () => {
   it('works as before with the flag off, whatever the plan', () => {
@@ -36,7 +38,7 @@ describe('limits', () => {
     expect(lockedReason({ used: 7, limit: null }, plan)).toBeNull()
   })
   it("doesn't promise a plan that is set to stop", () => {
-    expect(lockedReason(overview.connections.brokerage, { ...plan, willRenew: false })).toBe('More available on the monthly plan')
+    expect(lockedReason(overview.connections.brokerage, { ...plan, willRenew: false })).toBe('More available on a paid plan')
   })
 })
 
@@ -55,11 +57,13 @@ it('says how long a trial is', () => {
 
 it('writes dates without the year', () => {
   expect(planDate('2027-01-10T12:00:00Z')).toBe('January 10')
+  // An annual plan can renew on today's date next year.
+  expect(planDate('2027-12-26T12:00:00Z')).toBe('December 26, 2027')
 })
 
 describe('planNextStep', () => {
   it('says what a trial turns into, or that it just stops', () => {
-    expect(planNextStep(plan)).toBe('Your trial runs until January 10, then your monthly plan starts.')
+    expect(planNextStep(plan)).toBe('Your trial runs until January 10, then your paid plan starts.')
     expect(planNextStep({ ...plan, willRenew: false })).toBe('Your trial runs until January 10 and then stops. You won’t be charged.')
   })
   it('says when a paid plan renews, or how long a cancelled one lasts', () => {

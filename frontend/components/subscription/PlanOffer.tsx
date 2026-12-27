@@ -1,11 +1,14 @@
+import { useState } from 'react'
 import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { colors } from '@/constants/theme'
 import { PRIVACY_POLICY_URL, TERMS_URL } from '@/constants/links'
+import { PlanChoice } from '@/components/subscription/PlanChoice'
 import { Button } from '@/components/ui/Button'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { usePlanPurchase } from '@/hooks/usePlanPurchase'
 import { planDate, trialLength } from '@/lib/subscription/access'
+import { perCycle, type PlanCycle } from '@/lib/subscription/purchases'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -38,7 +41,10 @@ function LegalLink({ label, onPress, disabled }: { label: string; onPress: () =>
  * comes from Apple, and the renewal terms sit under the button because App Review requires it there.
  */
 export function PlanOffer({ onActive }: { onActive?: () => void }) {
-  const { isAvailable, offer, loadFailed, retry, busy, error, dismissError, buy, restore } = usePlanPurchase(onActive)
+  // Monthly until they pick otherwise, so nobody is charged for a year by tapping through.
+  const [cycle, setCycle] = useState<PlanCycle>('monthly')
+  const { isAvailable, offers, loadFailed, retry, busy, error, dismissError, buy, restore } = usePlanPurchase(onActive)
+  const offer = offers?.find((o) => o.cycle === cycle) ?? offers?.[0]
   const trial = offer?.trialDays ? { length: trialLength(offer.trialDays), ends: planDate(new Date(Date.now() + offer.trialDays * DAY_MS)) } : null
 
   const title = trial ? `Try it free for ${trial.length}` : 'Connect your banks'
@@ -60,7 +66,7 @@ export function PlanOffer({ onActive }: { onActive?: () => void }) {
     )
   }
 
-  if (!offer) {
+  if (!offers || !offer) {
     return (
       <View className="gap-6">
         {heading}
@@ -84,7 +90,7 @@ export function PlanOffer({ onActive }: { onActive?: () => void }) {
         <View>
           <TimelineStep when="Today" what="Connect up to 3 banks and 1 investment account. You pay nothing." />
           <TimelineStep when={`Before ${trial.ends}`} what="Cancel any time and you won’t be charged." />
-          <TimelineStep when={trial.ends} what={`Your plan starts at ${offer.price} a month, and you can connect more.`} isLast />
+          <TimelineStep when={trial.ends} what={`Your plan starts at ${perCycle(offer)}, and you can connect more.`} isLast />
         </View>
       ) : (
         <View className="gap-3">
@@ -97,17 +103,22 @@ export function PlanOffer({ onActive }: { onActive?: () => void }) {
         </View>
       )}
 
+      {offers.length > 1 ? (
+        <PlanChoice offers={offers} selected={offer.cycle} onSelect={setCycle} disabled={busy !== null} />
+      ) : null}
+
       {error ? <ErrorBanner message={error} onDismiss={dismissError} /> : null}
 
       <View className="gap-3">
         <Button
-          label={trial ? 'Start Free Trial' : `Subscribe for ${offer.price} a Month`}
-          onPress={buy}
+          label={trial ? 'Start Free Trial' : `Subscribe for ${offer.price} a ${offer.cycle === 'annual' ? 'Year' : 'Month'}`}
+          onPress={() => void buy(offer)}
           loading={busy === 'buying'}
           disabled={busy !== null}
         />
         <Text className="text-center font-sans text-sm leading-5 text-textPrimary">
-          {trial ? `Free until ${trial.ends}, then ${offer.price} a month.` : `${offer.price} a month.`} Renews every month until you
+          {trial ? `Free until ${trial.ends}, then ${perCycle(offer)}.` : `${perCycle(offer)}.`} Renews every{' '}
+          {offer.cycle === 'annual' ? 'year' : 'month'} until you
           cancel in your Apple account settings, at least a day before it renews.
         </Text>
       </View>

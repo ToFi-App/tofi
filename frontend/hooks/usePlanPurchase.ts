@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSubscription } from '@/hooks/useSubscription'
 import { reportError } from '@/lib/observability/log'
-import { arePurchasesAvailable, buyPlan, loadPlanOffer, restorePlan, type PlanOffer } from '@/lib/subscription/purchases'
+import { arePurchasesAvailable, buyPlan, loadPlanOffers, restorePlan, type PlanOffer } from '@/lib/subscription/purchases'
 import { useSession } from '@/lib/supabase/auth'
 import { haptics } from '@/lib/ui/haptics'
 
@@ -12,7 +12,7 @@ export function usePlanPurchase(onActive?: () => void) {
   const isAvailable = arePurchasesAvailable()
   const userId = useSession().session?.user.id
   const { refresh } = useSubscription()
-  const [offer, setOffer] = useState<PlanOffer | null>(null)
+  const [offers, setOffers] = useState<PlanOffer[] | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [loadFailed, setLoadFailed] = useState(false)
   const [busy, setBusy] = useState<'buying' | 'restoring' | null>(null)
@@ -22,8 +22,8 @@ export function usePlanPurchase(onActive?: () => void) {
     if (!isAvailable || !userId) return
     let isCurrent = true
     setLoadFailed(false)
-    loadPlanOffer(userId).then(
-      (loaded) => isCurrent && setOffer(loaded),
+    loadPlanOffers(userId).then(
+      (loaded) => isCurrent && setOffers(loaded),
       (err) => {
         reportError('plan-offer', err)
         if (isCurrent) setLoadFailed(true)
@@ -60,15 +60,15 @@ export function usePlanPurchase(onActive?: () => void) {
 
   return {
     isAvailable,
-    offer,
+    offers,
     loadFailed,
     retry: () => setAttempt((n) => n + 1),
     busy,
     error,
     dismissError: () => setError(null),
-    buy: () =>
+    buy: (offer: PlanOffer) =>
       run('buying', async () => {
-        if (!userId || !offer) return null
+        if (!userId) return null
         const result = await buyPlan(userId, offer)
         if (result === 'cancelled') return null
         if (result === 'pending') return 'Waiting for approval. Your plan starts as soon as the purchase is approved.'
