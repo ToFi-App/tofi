@@ -66,6 +66,13 @@ Only matters where `subscription-model` is on. It lets someone new use their own
 plan, so target it by email. The app shows the option and the backend checks again when keys are saved.
 Turning it off takes nothing away: keys already saved keep working and can still be updated.
 
+## `sandbox-plaid-keys`
+
+Checked in the backend only. It lets someone choose Plaid's sandbox when they first save their own keys;
+everyone else gets production only. Target it by email. Where `subscription-model` is on, they need
+`own-plaid-keys` too. Turning it off takes nothing away: sandbox keys already saved keep working and can
+still be updated. A local backend ignores it and always uses the sandbox.
+
 ## How it's wired
 
 - `lib/featureFlags/client.ts` creates the one PostHog client, configured for flags only: no

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useState } from 'react'
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native'
-import { usePlaidCredentials, type PlaidEnvironment } from '@/hooks/usePlaidCredentials'
+import { useAllowedPlaidEnvironments, usePlaidCredentials, type PlaidEnvironment } from '@/hooks/usePlaidCredentials'
 import { Button } from '@/components/ui/Button'
 import { TextField } from '@/components/ui/TextField'
 import { SecretInput } from '@/components/ui/SecretInput'
@@ -17,7 +17,10 @@ interface PlaidCredentialsFormProps {
 type TestResult = { status: 'idle' } | { status: 'success' } | { status: 'error'; message: string }
 
 export function PlaidCredentialsForm({ onSaved }: PlaidCredentialsFormProps) {
-  const { data: existing, allowedEnvironments, isLoading, test, isTesting, save, isSaving } = usePlaidCredentials()
+  const { data: existing, isLoading, test, isTesting, save, isSaving } = usePlaidCredentials()
+  const { allowedEnvironments, isLoading: isLoadingEnvironments } = useAllowedPlaidEnvironments({
+    enabled: !isLoading && !existing,
+  })
 
   const sheetScroll = useSheetScroll()
   const [isHowToOpen, setIsHowToOpen] = useState(false)
@@ -75,7 +78,7 @@ export function PlaidCredentialsForm({ onSaved }: PlaidCredentialsFormProps) {
     setTestResult({ status: 'idle' })
   }
 
-  if (isLoading) return null
+  if (isLoading || isLoadingEnvironments) return null
 
   const canTest =
     submission.secret.trim().length > 0 &&

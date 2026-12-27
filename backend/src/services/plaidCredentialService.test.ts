@@ -7,15 +7,14 @@ const repoMock = {
 }
 vi.mock('../repositories/plaidCredentialRepository.js', () => ({ plaidCredentialRepository: repoMock }))
 
-const devEmailMock = { isAllowed: vi.fn() }
-vi.mock('../repositories/devEmailRepository.js', () => ({ devEmailRepository: devEmailMock }))
-
 const isFeatureEnabled = vi.fn()
 vi.mock('../lib/featureFlags.js', async (original) => ({ ...(await original<object>()), isFeatureEnabled }))
 
 const itemGet = vi.fn()
 const createPlaidClient = vi.fn(() => ({ itemGet }))
 vi.mock('../lib/plaid/client.js', () => ({ createPlaidClient }))
+
+const turnOn = (...flags: string[]) => isFeatureEnabled.mockImplementation(async (key: string) => flags.includes(key))
 
 const NON_DEV = { userId: 'user-1', email: 'user@example.com' }
 const DEV = { userId: 'dev-1', email: 'dev@example.com' }
@@ -24,7 +23,6 @@ describe('plaidCredentialService', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.stubEnv('VERCEL', '1')
-    devEmailMock.isAllowed.mockResolvedValue(false)
     isFeatureEnabled.mockResolvedValue(false)
     repoMock.getDecrypted.mockResolvedValue(null)
     itemGet.mockResolvedValue({ data: {} })
@@ -35,12 +33,12 @@ describe('plaidCredentialService', () => {
   describe('on a local backend', () => {
     beforeEach(() => vi.stubEnv('VERCEL', ''))
 
-    it('offers sandbox only, whether or not the user is an allowlisted dev', async () => {
+    it('offers sandbox only, whether or not the user is a dev with the sandbox flag', async () => {
       const { plaidCredentialService } = await import('./plaidCredentialService.js')
 
-      await expect(plaidCredentialService.allowedEnvironments(NON_DEV.email)).resolves.toEqual(['sandbox'])
-      devEmailMock.isAllowed.mockResolvedValue(true)
-      await expect(plaidCredentialService.allowedEnvironments(DEV.email)).resolves.toEqual(['sandbox'])
+      await expect(plaidCredentialService.allowedEnvironments(NON_DEV.userId, NON_DEV.email)).resolves.toEqual(['sandbox'])
+      turnOn('sandbox-plaid-keys')
+      await expect(plaidCredentialService.allowedEnvironments(DEV.userId, DEV.email)).resolves.toEqual(['sandbox'])
     })
 
     it('refuses production keys without sending them to Plaid or saving them', async () => {
@@ -73,7 +71,6 @@ describe('plaidCredentialService', () => {
 
   describe('with the subscription-model flag on', () => {
     const input = { clientId: 'client-abc', secret: 'secret-abc', environment: 'production' } as const
-    const turnOn = (...flags: string[]) => isFeatureEnabled.mockImplementation(async (key: string) => flags.includes(key))
     beforeEach(() => turnOn('subscription-model'))
 
     it('refuses new keys from anyone without the own-plaid-keys flag', async () => {
@@ -104,26 +101,27 @@ describe('plaidCredentialService', () => {
   })
 
   describe('allowedEnvironments', () => {
-    it('offers production only to a non-allowlisted user', async () => {
+    it('offers production only to a user without the sandbox flag', async () => {
       const { plaidCredentialService } = await import('./plaidCredentialService.js')
 
-      await expect(plaidCredentialService.allowedEnvironments(NON_DEV.email)).resolves.toEqual(['production'])
+      await expect(plaidCredentialService.allowedEnvironments(NON_DEV.userId, NON_DEV.email)).resolves.toEqual(['production'])
     })
 
-    it('offers both environments to an allowlisted dev', async () => {
-      devEmailMock.isAllowed.mockResolvedValue(true)
+    it('offers both environments to a dev with the sandbox flag', async () => {
+      turnOn('sandbox-plaid-keys')
       const { plaidCredentialService } = await import('./plaidCredentialService.js')
 
-      await expect(plaidCredentialService.allowedEnvironments(DEV.email)).resolves.toEqual([
+      await expect(plaidCredentialService.allowedEnvironments(DEV.userId, DEV.email)).resolves.toEqual([
         'production',
         'sandbox',
       ])
+      expect(isFeatureEnabled).toHaveBeenCalledWith('sandbox-plaid-keys', DEV)
     })
 
     it('offers production only when the token carries no email', async () => {
       const { plaidCredentialService } = await import('./plaidCredentialService.js')
 
-      await expect(plaidCredentialService.allowedEnvironments(null)).resolves.toEqual(['production'])
+      await expect(plaidCredentialService.allowedEnvironments(DEV.userId, null)).resolves.toEqual(['production'])
     })
   })
 
@@ -140,7 +138,7 @@ describe('plaidCredentialService', () => {
       expect(result).toEqual({ ok: true })
     })
 
-    it('refuses to probe sandbox for a non-allowlisted user with no saved keys', async () => {
+    it('refuses to probe sandbox for a user without the sandbox flag with no saved keys', async () => {
       const { plaidCredentialService } = await import('./plaidCredentialService.js')
 
       const result = await plaidCredentialService.test(NON_DEV.userId, NON_DEV.email, {
@@ -157,8 +155,8 @@ describe('plaidCredentialService', () => {
       expect(itemGet).not.toHaveBeenCalled()
     })
 
-    it('probes sandbox for an allowlisted dev', async () => {
-      devEmailMock.isAllowed.mockResolvedValue(true)
+    it('probes sandbox for a dev with the sandbox flag', async () => {
+      turnOn('sandbox-plaid-keys')
       const { plaidCredentialService } = await import('./plaidCredentialService.js')
 
       const result = await plaidCredentialService.test(DEV.userId, DEV.email, {
@@ -204,7 +202,7 @@ describe('plaidCredentialService', () => {
   })
 
   describe('save() — first time', () => {
-    it('persists production for a non-allowlisted user', async () => {
+    it('persists production for a user without the sandbox flag', async () => {
       const { plaidCredentialService } = await import('./plaidCredentialService.js')
 
       const result = await plaidCredentialService.save(NON_DEV.userId, NON_DEV.email, {
@@ -222,7 +220,7 @@ describe('plaidCredentialService', () => {
       })
     })
 
-    it('refuses sandbox for a non-allowlisted user', async () => {
+    it('refuses sandbox for a user without the sandbox flag', async () => {
       const { plaidCredentialService } = await import('./plaidCredentialService.js')
 
       const result = await plaidCredentialService.save(NON_DEV.userId, NON_DEV.email, {
@@ -251,8 +249,8 @@ describe('plaidCredentialService', () => {
       expect(itemGet).not.toHaveBeenCalled()
     })
 
-    it('persists sandbox for an allowlisted dev', async () => {
-      devEmailMock.isAllowed.mockResolvedValue(true)
+    it('persists sandbox for a dev with the sandbox flag', async () => {
+      turnOn('sandbox-plaid-keys')
       const { plaidCredentialService } = await import('./plaidCredentialService.js')
 
       const result = await plaidCredentialService.save(DEV.userId, DEV.email, {
@@ -308,7 +306,7 @@ describe('plaidCredentialService', () => {
     })
 
     it('refuses a change of environment', async () => {
-      devEmailMock.isAllowed.mockResolvedValue(true)
+      turnOn('sandbox-plaid-keys')
       const { plaidCredentialService } = await import('./plaidCredentialService.js')
 
       const result = await plaidCredentialService.save(DEV.userId, DEV.email, {
@@ -354,13 +352,13 @@ describe('plaidCredentialService', () => {
       expect(createPlaidClient).toHaveBeenCalledWith('stored-client', 'new-secret', 'production')
     })
 
-    it('leaves an allowlisted dev locked into the environment they first chose', async () => {
+    it('leaves a dev with the sandbox flag locked into the environment they first chose', async () => {
       repoMock.getDecrypted.mockResolvedValue({
         clientId: 'stored-client',
         secret: 'old-secret',
         environment: 'sandbox',
       })
-      devEmailMock.isAllowed.mockResolvedValue(true)
+      turnOn('sandbox-plaid-keys')
       const { plaidCredentialService } = await import('./plaidCredentialService.js')
 
       const result = await plaidCredentialService.save(DEV.userId, DEV.email, {

@@ -1,6 +1,10 @@
-import { devEmailRepository } from '../repositories/devEmailRepository.js'
 import { plaidCredentialRepository } from '../repositories/plaidCredentialRepository.js'
-import { isFeatureEnabled, OWN_PLAID_KEYS_FLAG, SUBSCRIPTION_MODEL_FLAG } from '../lib/featureFlags.js'
+import {
+  isFeatureEnabled,
+  OWN_PLAID_KEYS_FLAG,
+  SANDBOX_PLAID_KEYS_FLAG,
+  SUBSCRIPTION_MODEL_FLAG,
+} from '../lib/featureFlags.js'
 import { createPlaidClient } from '../lib/plaid/client.js'
 
 type Environment = 'sandbox' | 'production'
@@ -11,11 +15,11 @@ type TestResult = { ok: true } | { ok: false; errorCode: string; message: string
 // be migrated between either. So both are fixed at the first save: changing one would orphan
 // every linked bank with no way back except re-linking. Only the secret rotates, which is safe
 // because rotation happens within the same client and environment.
-async function resolveAllowedEnvironments(email: string | null): Promise<Environment[]> {
+async function resolveAllowedEnvironments(userId: string, email: string | null): Promise<Environment[]> {
   // Off Vercel this is someone's own machine, where linking and unlinking are being tested. Real
   // banks stay out of it: each one linked spends a connection Plaid never gives back.
   if (!process.env.VERCEL) return ['sandbox']
-  return (await devEmailRepository.isAllowed(email)) ? ['production', 'sandbox'] : ['production']
+  return (await isFeatureEnabled(SANDBOX_PLAID_KEYS_FLAG, { userId, email })) ? ['production', 'sandbox'] : ['production']
 }
 
 async function probeCredentials(input: CredentialInput): Promise<TestResult> {
@@ -82,7 +86,7 @@ export const plaidCredentialService = {
     // save() gates it. Probing writes nothing, but refusing here keeps the two endpoints
     // telling the same story rather than one accepting what the other rejects.
     if (!(await mayAddOwnKeys(userId, email))) return OWN_KEYS_NOT_ALLOWED
-    const allowed = await resolveAllowedEnvironments(email)
+    const allowed = await resolveAllowedEnvironments(userId, email)
     if (!allowed.includes(input.environment)) return environmentNotAllowed(allowed)
 
     return probeCredentials(input)
@@ -110,7 +114,7 @@ export const plaidCredentialService = {
       }
     } else {
       if (!(await mayAddOwnKeys(userId, email))) return OWN_KEYS_NOT_ALLOWED
-      const allowed = await resolveAllowedEnvironments(email)
+      const allowed = await resolveAllowedEnvironments(userId, email)
       if (!allowed.includes(input.environment)) return environmentNotAllowed(allowed)
     }
 

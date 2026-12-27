@@ -20,7 +20,7 @@ export const plaidCredentialsRouter = router({
   // Drives whether the client renders an environment choice at all. The server re-checks on
   // save, so this is a UI hint rather than the enforcement point.
   capabilities: protectedProcedure.query(async ({ ctx }) => {
-    return { allowedEnvironments: await plaidCredentialService.allowedEnvironments(ctx.email) }
+    return { allowedEnvironments: await plaidCredentialService.allowedEnvironments(ctx.userId, ctx.email) }
   }),
 
   get: protectedProcedure.query(({ ctx }) => {
