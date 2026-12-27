@@ -42,23 +42,31 @@ export function PlanCard({ overview, plan }: { overview: SubscriptionOverview; p
             <Ionicons name="star" size={19} color={colors.primary} />
           </View>
           <View className="flex-1">
-            <Text className="font-display text-lg text-textPrimary">{plan.period === 'trial' ? 'Free trial' : 'Paid plan'}</Text>
+            {/* The gear shares the name's line, so it centres on the name rather than on both lines. */}
+            <View className="flex-row items-center justify-between gap-3">
+              <Text className="font-display text-lg text-textPrimary">{plan.period === 'trial' ? 'Free trial' : 'Paid plan'}</Text>
+              <Pressable
+                onPress={() => {
+                  haptics.tap()
+                  void manage()
+                }}
+                disabled={isOpening}
+                // Small to look at, but still a 44pt target.
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Manage Subscription"
+                accessibilityState={{ disabled: isOpening }}
+                className="h-7 w-7 items-center justify-center rounded-full bg-primary active:opacity-80"
+              >
+                {isOpening ? (
+                  <ActivityIndicator size="small" color={colors.textInverse} />
+                ) : (
+                  <Ionicons name="settings-sharp" size={14} color={colors.textInverse} />
+                )}
+              </Pressable>
+            </View>
             <Text className="font-sansMed text-sm text-textPrimary">{planNextStep(plan)}</Text>
           </View>
-          <Pressable
-            onPress={() => {
-              haptics.tap()
-              void manage()
-            }}
-            disabled={isOpening}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel="Manage Subscription"
-            accessibilityState={{ disabled: isOpening }}
-            className="h-10 w-10 items-center justify-center rounded-full bg-primary active:opacity-80"
-          >
-            {isOpening ? <ActivityIndicator size="small" color={colors.textInverse} /> : <Ionicons name="settings-sharp" size={19} color={colors.textInverse} />}
-          </Pressable>
         </View>
 
         <View className="flex-row gap-5">
