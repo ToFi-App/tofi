@@ -8,6 +8,7 @@ import { useCategories } from '@/hooks/useCategories'
 import { useTransfers } from '@/hooks/useTransfers'
 import { useTransferDismissals } from '@/hooks/useTransferDismissals'
 import { useInvestmentTransactions } from '@/hooks/useInvestmentTransactions'
+import { useFeedLoadErrors } from '@/hooks/useFeedLoadErrors'
 import {
   getCachedTransactions,
   getPendingRemovedTransactionIds,
@@ -44,6 +45,8 @@ export interface TransactionFeedValue {
   spendByDay: ReturnType<typeof aggregateMonth>['spendByDay']
   isLoading: boolean
   error: unknown
+  /** Hides the current load error. It shows again if loading fails again. */
+  dismissError: () => void
   itemErrors: { itemId: string; message: string }[]
   refresh: () => Promise<void>
 }
@@ -316,6 +319,21 @@ export function TransactionFeedProvider({ children }: { children: ReactNode }) {
     })()
   }, [feed, transfers.data, deleteTransfer])
 
+  // Accounts and the sync have no retry of their own: every pull reloads both already.
+  const {
+    error,
+    retryFailed,
+    dismiss: dismissError,
+  } = useFeedLoadErrors([
+    { error: accounts.error },
+    { error: manualTransactions.error, retry: () => utils.manualTransactions.list.invalidate() },
+    { error: overrides.error, retry: () => utils.transactionOverrides.list.invalidate() },
+    { error: vendorMappings.error, retry: () => utils.vendorMappings.list.invalidate() },
+    { error: plaidCategoryMappings.error, retry: () => utils.plaidCategoryMappings.list.invalidate() },
+    { error: categories.error, retry: () => utils.categories.list.invalidate() },
+    { error: syncState.error },
+  ])
+
   // Memoized so pull-to-refresh consumers (usePullToRefresh) don't rebuild their
   // RefreshControl on every feed render. force: the user asked, so the cooldown does not apply.
   // Both sources, in parallel: the user pulling to refresh means "make everything current", and a
@@ -327,9 +345,10 @@ export function TransactionFeedProvider({ children }: { children: ReactNode }) {
       await Promise.all([
         syncDriver.syncNow({ itemIds, accountIdToItemId, force: true }),
         accounts.syncFinanceKit(),
+        retryFailed(),
       ])
     },
-    [itemIds, accountIdToItemId, accounts.syncFinanceKit],
+    [itemIds, accountIdToItemId, accounts.syncFinanceKit, retryFailed],
   )
 
   const value = useMemo<TransactionFeedValue>(
@@ -352,14 +371,8 @@ export function TransactionFeedProvider({ children }: { children: ReactNode }) {
         // renders the MMKV cache immediately and lets the sync land in the background; the feed
         // re-derives off the driver's completedAt when it does.
         (syncState.isSyncing && rawTransactions.length === 0),
-      error:
-        accounts.error ??
-        manualTransactions.error ??
-        overrides.error ??
-        vendorMappings.error ??
-        plaidCategoryMappings.error ??
-        categories.error ??
-        syncState.error,
+      error,
+      dismissError,
       // MUST NOT be rendered as-is. The investments endpoint is called for every linked item
       // regardless of whether its institution supports the product, so every user with a plain
       // bank carries a permanent PRODUCTS_NOT_SUPPORTED entry here that means nothing to them.
@@ -375,17 +388,13 @@ export function TransactionFeedProvider({ children }: { children: ReactNode }) {
       pendingTransferPreviews,
       aggregate,
       accounts.isLoading,
-      accounts.error,
       manualTransactions.isLoading,
-      manualTransactions.error,
       overrides.isLoading,
-      overrides.error,
       vendorMappings.isLoading,
-      vendorMappings.error,
       plaidCategoryMappings.isLoading,
-      plaidCategoryMappings.error,
       categories.isLoading,
-      categories.error,
+      error,
+      dismissError,
       syncState,
       rawTransactions.length,
       investmentTransactions.itemErrors,

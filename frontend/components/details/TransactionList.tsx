@@ -18,12 +18,14 @@ export function TransactionList({
   items,
   categoryById,
   hasError,
+  onDismissError,
   selectedId,
   onSelect,
 }: {
   items: FeedItem[]
   categoryById: Map<string, Category>
   hasError: boolean
+  onDismissError: () => void
   selectedId: string | null
   onSelect: (id: string) => void
 }) {
@@ -47,7 +49,9 @@ export function TransactionList({
     <DetailBody gap={16}>
       <PageTitle title="Details" accessory={<MonthPill month={month} onMonthChange={setMonth} />} />
       <SearchField value={query} onChangeText={setQuery} placeholder="Search this month" />
-      {hasError ? <ErrorBanner message="Something went wrong loading your data." /> : null}
+      {hasError ? (
+        <ErrorBanner message="Something went wrong loading your data." onDismiss={onDismissError} isLoadError />
+      ) : null}
       <TransactionEditorErrorBanner />
       {shown.length > 0 ? (
         <View>

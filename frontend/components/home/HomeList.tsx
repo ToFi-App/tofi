@@ -31,11 +31,13 @@ export type HomeData = ReturnType<typeof useMonthCategories>
 export function HomeList({
   data,
   hasError,
+  onDismissError,
   selectedId,
   onSelect,
 }: {
   data: HomeData
   hasError: boolean
+  onDismissError: () => void
   selectedId: string | null
   onSelect: (id: string) => void
 }) {
@@ -85,7 +87,9 @@ export function HomeList({
             <HeroPill label="Cash flow" onPress={() => openCharts(1)} />
           </View>
         </View>
-        {hasError ? <ErrorBanner message="Something went wrong loading your data." /> : null}
+        {hasError ? (
+          <ErrorBanner message="Something went wrong loading your data." onDismiss={onDismissError} isLoadError />
+        ) : null}
         <MonthHeadline totalExpense={totalExpense} totalIncome={totalIncome} />
       </Hero>
       <Sheet>

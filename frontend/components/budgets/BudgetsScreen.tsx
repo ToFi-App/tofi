@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { View } from 'react-native'
 import { Stack } from 'expo-router'
 import { pageBackdrop } from '@/constants/theme'
 import { useBudgets } from '@/hooks/useBudgets'
 import { useCategories } from '@/hooks/useCategories'
+import { useFeedLoadErrors } from '@/hooks/useFeedLoadErrors'
 import { usePullToRefresh } from '@/hooks/usePullToRefresh'
 import { useSelectedMonth } from '@/hooks/useSelectedMonth'
 import { useTransactionFeed } from '@/hooks/useTransactionFeed'
@@ -22,8 +23,21 @@ import { useBudgetEditor } from './useBudgetEditor'
 function useBudgetsData() {
   const [month] = useSelectedMonth()
   // Every account, whatever Home is filtered to: a budget covers the category, not one card's share.
-  const { feed, isLoading, error, refresh } = useTransactionFeed()
+  const { feed, isLoading, error, dismissError: dismissFeedError, refresh: refreshFeed } = useTransactionFeed()
   const budgets = useBudgets()
+  // The budgets request isn't part of the feed, so it's dismissed and retried alongside it.
+  const {
+    error: budgetsError,
+    dismiss: dismissBudgetsError,
+    retryFailed: retryBudgets,
+  } = useFeedLoadErrors([{ error: budgets.error, retry: budgets.refetch }])
+  const dismissError = useCallback(() => {
+    dismissFeedError()
+    dismissBudgetsError()
+  }, [dismissFeedError, dismissBudgetsError])
+  const refresh = useCallback(async () => {
+    await Promise.all([refreshFeed(), retryBudgets()])
+  }, [refreshFeed, retryBudgets])
   const categoryList = useCategories()
   const categories = useMemo(() => categoryList.data ?? [], [categoryList.data])
   const categoryById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories])
@@ -61,7 +75,8 @@ function useBudgetsData() {
     rows,
     elapsed,
     daysLeft,
-    error: error ?? budgets.error,
+    error: error ?? budgetsError,
+    dismissError,
     isLoading: isLoading || budgets.isLoading,
     hasNoCategories: !categoryList.isLoading && categories.length === 0,
     refresh,

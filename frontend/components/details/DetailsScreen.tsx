@@ -18,7 +18,7 @@ import { TransactionList } from './TransactionList'
 /** Details: the month's transactions, day by day, and each one's own page. */
 export function DetailsScreen({ id }: { id?: string }) {
   const router = useRouter()
-  const { feed, categoryById, isLoading, error, refresh } = useTransactionFeed()
+  const { feed, categoryById, isLoading, error, dismissError, refresh } = useTransactionFeed()
   const refreshControl = usePullToRefresh(refresh)
   const accounts = useAccounts()
   const [month] = useSelectedMonth()
@@ -61,6 +61,7 @@ export function DetailsScreen({ id }: { id?: string }) {
             items={items}
             categoryById={categoryById}
             hasError={error != null}
+            onDismissError={dismissError}
             selectedId={selectedId}
             onSelect={select}
           />

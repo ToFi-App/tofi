@@ -12,6 +12,7 @@ export function useBudgets() {
     data: budgets.data,
     isLoading: budgets.isLoading,
     error: budgets.error,
+    refetch: budgets.refetch,
     set: setMutation.mutateAsync,
     create: createMutation.mutateAsync,
     update: updateMutation.mutateAsync,

@@ -36,7 +36,9 @@ export function BudgetsList({
   return (
     <DetailBody gap={20}>
       <PageTitle title="Budgets" accessory={<MonthPill month={month} onMonthChange={setMonth} />} />
-      {data.error ? <ErrorBanner message="Something went wrong loading your budgets." /> : null}
+      {data.error ? (
+        <ErrorBanner message="Something went wrong loading your budgets." onDismiss={data.dismissError} isLoadError />
+      ) : null}
       {rows.length > 0 ? (
         <>
           <BudgetPaceRing

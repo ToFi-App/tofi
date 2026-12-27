@@ -20,7 +20,7 @@ import { HomeList } from './HomeList'
 
 /** Home: the month's figures and its categories, and what each category was spent on. */
 export function HomeScreen({ id }: { id?: string }) {
-  const { isLoading, error, refresh } = useTransactionFeed()
+  const { isLoading, error, dismissError, refresh } = useTransactionFeed()
   const refreshControl = usePullToRefresh(refresh)
   const accounts = useAccounts()
   const [accountId, setAccountId] = useSelectedAccountFilter()
@@ -67,7 +67,13 @@ export function HomeScreen({ id }: { id?: string }) {
         listRef={listRef}
         refreshControl={refreshControl}
         renderList={(selectedId, select) => (
-          <HomeList data={data} hasError={error != null} selectedId={selectedId} onSelect={select} />
+          <HomeList
+            data={data}
+            hasError={error != null}
+            onDismissError={dismissError}
+            selectedId={selectedId}
+            onSelect={select}
+          />
         )}
         renderDetail={(selection) => <CategoryDetail data={data} selection={selection} />}
       />
