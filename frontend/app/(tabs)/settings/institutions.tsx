@@ -1,19 +1,22 @@
 import { useMemo, useState } from 'react'
-import { Stack } from 'expo-router'
+import { router, Stack } from 'expo-router'
 import { Alert, Image, Pressable, ScrollView, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { borderRadius, colors, shadow } from '@/constants/theme'
 import { api } from '@/lib/api/client'
 import { useAccounts } from '@/hooks/useAccounts'
 import { useAddAccountFlow } from '@/hooks/useAddAccountFlow'
+import { useSubscription } from '@/hooks/useSubscription'
+import { unlinkWarning } from '@/lib/subscription/access'
 import { formatAmount } from '@/lib/format/money'
 import { clearItemCache } from '@/lib/storage/mmkv'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { LoadingScreen } from '@/components/ui/LoadingScreen'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { StatusPill } from '@/components/settings/SettingsBlocks'
+import { PlanEndedCard } from '@/components/subscription/PlanEndedCard'
 import { AddAccountFlowSheet } from '@/components/accounts/AddAccountFlowSheet'
-import type { Account } from '@/types/domain'
+import type { Account, Institution } from '@/types/domain'
 import { TabBarSpacer } from '@/components/navigation/FloatingTabs'
 import { haptics } from '@/lib/ui/haptics'
 
@@ -32,6 +35,7 @@ export default function InstitutionsScreen() {
   // The same picker as Net Worth's "+": a bank already listed opens update mode, which is free,
   // and only "a new bank" spends a Plaid connection.
   const addAccount = useAddAccountFlow()
+  const { access, overview } = useSubscription()
   const { isConnecting, error: linkError, setError: setLinkError } = addAccount
 
   const refresh = () => {
@@ -85,7 +89,27 @@ export default function InstitutionsScreen() {
     )
   }
 
-  function handleRemovePress(itemId: string, name: string) {
+  /** On ToFi's key there is no turning it off for later: unlinking ends the connection. */
+  function confirmUnlink(itemId: string, name: string) {
+    const isBroken = accounts.itemErrors.some((itemError) => itemError.itemId === itemId)
+    haptics.warn()
+    Alert.alert(
+      `Unlink ${name}?`,
+      `${unlinkWarning(name, overview?.plan ?? null)}${isBroken ? ` If ${name} stopped updating, fix the connection instead.` : ''}`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        ...(isBroken ? [{ text: 'Fix Connection', onPress: () => addAccount.repairConnection(itemId) }] : []),
+        {
+          text: 'Unlink',
+          style: 'destructive' as const,
+          onPress: () => removeMutation.mutate({ itemId }, { onSuccess: () => clearItemCache(itemId) }),
+        },
+      ],
+    )
+  }
+
+  function handleRemovePress({ itemId, institutionName: name, usesTofiKey }: Institution) {
+    if (usesTofiKey) return confirmUnlink(itemId, name)
     Alert.alert(
       name,
       'Disconnecting stops syncing but keeps the connection, so you can turn it back on any time at no cost.',
@@ -121,6 +145,10 @@ export default function InstitutionsScreen() {
 
   const linkErrorBanner = linkError ? <ErrorBanner message={linkError} onDismiss={() => setLinkError(null)} /> : null
 
+  const planCard = overview?.plan && !overview.plan.active && access === 'none'
+    ? <PlanEndedCard plan={overview.plan} onSubscribe={() => router.push('/(tabs)/settings/plan')} />
+    : null
+
   if (!institutions?.length) {
     return (
       <View className="flex-1">
@@ -128,8 +156,8 @@ export default function InstitutionsScreen() {
         {linkErrorBanner ? <View className="px-5 pt-4">{linkErrorBanner}</View> : null}
         {/* No banks to choose between, so straight to Link, as Net Worth's empty state does. */}
         <EmptyState
-          message="No linked institutions"
-          actionLabel="Link Account"
+          message={access === 'none' ? 'A plan connects your banks and investments, so everything updates on its own.' : 'No linked institutions'}
+          actionLabel={access === 'none' ? 'See the Plan' : 'Link Account'}
           onAction={() => {
             if (!busy) addAccount.connectFirstAccount()
           }}
@@ -146,6 +174,7 @@ export default function InstitutionsScreen() {
       {header}
       {error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
       {linkErrorBanner}
+      {planCard}
 
       {institutions.map((item) => {
         const itemAccounts = accountsByItem.get(item.itemId) ?? []
@@ -170,7 +199,7 @@ export default function InstitutionsScreen() {
                 </View>
               </View>
               <Pressable
-                onPress={() => handleRemovePress(item.itemId, item.institutionName)}
+                onPress={() => handleRemovePress(item)}
                 hitSlop={8}
                 disabled={busy}
                 accessibilityRole="button"

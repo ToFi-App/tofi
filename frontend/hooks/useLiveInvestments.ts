@@ -25,6 +25,7 @@ function statusOf(
     errorCode: plaidErrorCode(query?.error),
     balance: account.balances?.current ?? 0,
     isNew: isNewConnection(account.connectedAt, now),
+    isBankConnection: account.connectionKind === 'bank',
   })
 }
 
@@ -50,12 +51,13 @@ export function useLiveInvestments(accounts: Account[] | undefined): {
   holdingsStatuses: Map<string, HoldingsStatus>
 } {
   const isFlagOn = useSubscriptionModel()
-  // Without a connection date nothing counts as new, so nothing is asked about again.
+  // Without a connection date nothing counts as new, so nothing is asked about again. A bank
+  // connection on a ToFi plan has nothing more to load.
   const investmentAccounts = useMemo(
     () =>
       (accounts ?? [])
         .filter(isInvestmentAccount)
-        .map((account) => (isFlagOn ? account : { ...account, connectedAt: null })),
+        .map((account) => (isFlagOn && account.connectionKind !== 'bank' ? account : { ...account, connectedAt: null })),
     [accounts, isFlagOn],
   )
 

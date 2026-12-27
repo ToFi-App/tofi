@@ -39,7 +39,7 @@ import { investmentHeadlineGain, netPrincipal } from '@/lib/accounts/principal'
 import { bucketOf, type Granularity, type TrendRange } from '@/lib/accounts/netWorthHistory'
 import { dayOf, viewportBuckets, visiblePoints } from '@/lib/accounts/trendViewport'
 import { cashFlowMarkers, fillCalendarDays, rangeGain, windowReading } from '@/lib/investments/accountHistory'
-import { useSubscriptionModel } from '@/lib/featureFlags/subscriptionModel'
+import { useSubscription } from '@/hooks/useSubscription'
 import { holdingRangeChange, poolRangeChanges, type RangeChange } from '@/lib/investments/portfolio'
 import { chartOmissionNote, holdingsMessage, tradesNote } from '@/lib/investments/availability'
 import { securityLogoUrl } from '@/lib/investments/securityLogo'
@@ -50,6 +50,7 @@ import { dayTransferTotals } from '@/lib/transactions/dayTotals'
 import type { FeedItem } from '@/lib/transactions/resolveFeed'
 import type { Category, Holding } from '@/types/domain'
 import { TabBarSpacer } from '@/components/navigation/FloatingTabs'
+import { ConnectInvestmentsButton } from '@/components/subscription/ConnectInvestmentsButton'
 import { PageBackdrop } from '@/components/ui/PageBackdrop'
 
 // Capped by day, not by row: a partially-shown day would print an IN/OUT total covering rows the
@@ -74,7 +75,7 @@ type Mover = { holding: Holding; change: HoldingChange & { pct: number } }
  */
 export function InvestmentsScreen() {
   const [filterId, setFilterId] = useInvestmentAccountFilter()
-  const isFlagOn = useSubscriptionModel()
+  const { isFlagOn, access } = useSubscription()
   const {
     portfolio,
     selectedAccount,
@@ -292,6 +293,12 @@ export function InvestmentsScreen() {
         {/* The tabs stay reachable with nothing to show, or the view would strand you here. */}
         <View className="pt-3">{header}</View>
         <EmptyState message="Link a brokerage or retirement account to see your investments here." />
+        {access !== 'own-keys' ? (
+          <View className="px-5 pb-6">
+            <ConnectInvestmentsButton />
+            <TabBarSpacer />
+          </View>
+        ) : null}
       </SafeAreaView>
     )
   }
@@ -344,6 +351,7 @@ export function InvestmentsScreen() {
           <View className="items-center gap-3 px-8 py-8">
             {holdingsStatus === 'loading' ? <ActivityIndicator color={colors.primary} /> : null}
             <Text className="text-center font-sans text-sm leading-5 text-textPrimary">{holdingsMessage(holdingsStatus)}</Text>
+            {holdingsStatus === 'bank-only' ? <ConnectInvestmentsButton /> : null}
           </View>
         ) : (
           <>

@@ -40,6 +40,11 @@ describe('holdingsStatus', () => {
     expect(holdingsStatus({ ...base, balance: 0 })).toBe('ready')
     expect(holdingsStatus({ ...base, count: 3 })).toBe('ready')
   })
+  it('knows a bank connection on a ToFi plan never brings holdings', () => {
+    expect(holdingsStatus({ ...base, isBankConnection: true, isNew: true })).toBe('bank-only')
+    expect(holdingsStatus({ ...base, isBankConnection: true, balance: 0 })).toBe('ready')
+    expect(holdingsMessage('bank-only')).toContain('Connect investments')
+  })
   it('tells a failure that will pass from one that needs the user', () => {
     const failed = { ...base, count: undefined, failed: true }
     expect(holdingsStatus(failed)).toBe('failed')

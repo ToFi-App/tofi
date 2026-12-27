@@ -71,5 +71,6 @@ export function adaptAccount(raw: RawAccount, balance: RawBalance | undefined): 
     institutionName: raw.institutionName,
     institutionLogo: null,
     connectedAt: null,
+    connectionKind: null,
   }
 }

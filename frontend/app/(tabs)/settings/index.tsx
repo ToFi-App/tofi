@@ -9,11 +9,13 @@ import { DeleteAccountSheet } from '@/components/settings/DeleteAccountSheet'
 import { LOGO_DEV_URL, PRIVACY_POLICY_URL, SUPPORT_URL, TERMS_URL } from '@/constants/links'
 import { TabBarSpacer } from '@/components/navigation/FloatingTabs'
 import { useLockAvailability } from '@/hooks/useLockAvailability'
+import { useSubscription } from '@/hooks/useSubscription'
 
 export default function SettingsIndexScreen() {
   const [error, setError] = useState<string | null>(null)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const lock = useLockAvailability()
+  const { isFlagOn, access, overview } = useSubscription()
 
   async function handleSignOut() {
     try {
@@ -29,7 +31,10 @@ export default function SettingsIndexScreen() {
 
       <SettingsGroup title="Accounts">
         <SettingsRow icon="link" label="Linked Institutions" onPress={() => router.push('/(tabs)/settings/institutions')} />
-        <SettingsRow icon="key" label="Plaid Developer Account" onPress={() => router.push('/(tabs)/settings/plaid-account')} />
+        {overview && access !== 'own-keys' ? <SettingsRow icon="star" label="Plan" onPress={() => router.push('/(tabs)/settings/plan')} /> : null}
+        {access === 'own-keys' || overview?.canAddOwnKeys ? (
+          <SettingsRow icon="key" label="Plaid Developer Account" onPress={() => router.push('/(tabs)/settings/plaid-account')} />
+        ) : null}
         <SettingsRow icon="pricetags" label="Categories" onPress={() => router.push('/(tabs)/settings/categories')} />
       </SettingsGroup>
 
@@ -46,6 +51,12 @@ export default function SettingsIndexScreen() {
         <SettingsRow icon="help-circle" label="Support" onPress={() => Linking.openURL(SUPPORT_URL)} />
         <SettingsRow icon="image" label="Stock logos provided by Logo.dev" onPress={() => Linking.openURL(LOGO_DEV_URL)} />
       </SettingsGroup>
+
+      {isFlagOn ? (
+        <SettingsGroup title="About">
+          <SettingsRow icon="sparkles" label="Take the Tour" onPress={() => router.push('/(tabs)/settings/tour')} />
+        </SettingsGroup>
+      ) : null}
 
       <SettingsGroup title="Session">
         <SettingsRow icon="log-out" label="Sign Out" tone="danger" onPress={handleSignOut} />

@@ -17,7 +17,7 @@ import { transactionGroupsRouter } from '../routers/transactionGroups.js'
 import { investmentsRouter } from '../routers/investments.js'
 import { onboardingRouter } from '../routers/onboarding.js'
 import { accountRouter } from '../routers/account.js'
-import { subscriptionRouter } from '../routers/subscription.js'
+import { planRouter } from '../routers/plan.js'
 import { notificationsRouter } from '../routers/notifications.js'
 
 export const appRouter = router({
@@ -40,7 +40,7 @@ export const appRouter = router({
   onboarding: onboardingRouter,
   account: accountRouter,
   notifications: notificationsRouter,
-  subscription: subscriptionRouter,
+  plan: planRouter,
 })
 
 export type AppRouter = typeof appRouter

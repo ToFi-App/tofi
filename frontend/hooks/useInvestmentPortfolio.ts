@@ -32,7 +32,7 @@ export function useInvestmentPortfolio(): {
       investmentAccounts.map((a) => ({
         itemId: a.itemId,
         accountId: a.account_id,
-        connectedAt: a.connectedAt,
+        connectedAt: a.connectionKind === 'bank' ? null : a.connectedAt,
         anchorValue: a.balances?.current ?? 0,
         holdings: live.holdingsByAccount.get(a.account_id),
         holdingsFailed: live.failedHoldings.has(a.account_id),

@@ -1,7 +1,7 @@
 import { protectedProcedure, router } from '../trpc/trpc.js'
 import { subscriptionService } from '../services/subscriptionService.js'
 
-export const subscriptionRouter = router({
+export const planRouter = router({
   get: protectedProcedure.query(({ ctx }) => subscriptionService.overview(ctx.userId, ctx.email)),
 
   /** For right after a purchase or restore, which the webhook may not have reported yet. */

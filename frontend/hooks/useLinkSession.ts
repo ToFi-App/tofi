@@ -1,7 +1,13 @@
 import { useCallback, useState } from 'react'
 import { createPlaidLinkSession } from '@/lib/plaid/createLinkSession'
 import { api } from '@/lib/api/client'
+import type { ConnectionKind } from '@/lib/subscription/access'
 import { haptics } from '@/lib/ui/haptics'
+
+interface CreateOptions extends OpenOptions {
+  /** What the connection is for. Only matters on ToFi's Plaid key, where each is its own connection. */
+  kind?: ConnectionKind
+}
 
 interface OpenOptions {
   /** Runs after the session succeeds and queries are invalidated. */
@@ -36,7 +42,12 @@ export function useLinkSession() {
   const exchangeToken = api.plaidLink.exchangeToken.useMutation()
 
   const refreshConnections = useCallback(async () => {
-    await Promise.all([utils.accounts.list.invalidate(), utils.accounts.listInstitutions.invalidate()])
+    await Promise.all([
+      utils.accounts.list.invalidate(),
+      utils.accounts.listInstitutions.invalidate(),
+      // How many of the trial's connections are used. Never fetched while subscriptions are off.
+      utils.plan.get.invalidate(),
+    ])
   }, [utils])
 
   /** Shared plumbing: fetch a link token, open Link, route the outcome. */
@@ -78,9 +89,9 @@ export function useLinkSession() {
 
   /** Connect an institution that has never been linked. This is the only path that spends an Item. */
   const openCreateLink = useCallback(
-    (options: OpenOptions = {}) =>
+    (options: CreateOptions = {}) =>
       run(
-        () => createLinkToken.mutateAsync(),
+        () => createLinkToken.mutateAsync(options.kind ? { kind: options.kind } : undefined),
         async (publicToken) => {
           await exchangeToken.mutateAsync({ publicToken })
           await refreshConnections()

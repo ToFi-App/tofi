@@ -32,7 +32,7 @@ export function isPassingFailure(errorCode: string | undefined, isNew: boolean):
 }
 
 /** `fetching` is this request in flight; `loading` is Plaid still collecting from the brokerage. */
-export type HoldingsStatus = 'fetching' | 'loading' | 'ready' | 'missing' | 'relink' | 'failed'
+export type HoldingsStatus = 'fetching' | 'loading' | 'ready' | 'missing' | 'relink' | 'failed' | 'bank-only'
 
 export function holdingsStatus(input: {
   /** How many holdings came back; undefined until some answer has. */
@@ -41,8 +41,11 @@ export function holdingsStatus(input: {
   errorCode: string | undefined
   balance: number
   isNew: boolean
+  /** Shared through a bank connection on a ToFi plan, which only ever brings the balance. */
+  isBankConnection?: boolean
 }): HoldingsStatus {
   const { count, failed, errorCode, balance, isNew } = input
+  if (input.isBankConnection) return Math.abs(balance) < 0.01 ? 'ready' : 'bank-only'
   if (count === undefined) {
     if (!failed) return 'fetching'
     if (isPassingFailure(errorCode, isNew)) return 'loading'
@@ -89,7 +92,7 @@ export function shouldReloadInvestments(lastReloadAt: number | null, now: number
 }
 
 /** Most worth knowing first: what will pass, then what the user can fix, then what they can't. */
-const HOLDINGS_ORDER: HoldingsStatus[] = ['fetching', 'loading', 'relink', 'failed', 'missing', 'ready']
+const HOLDINGS_ORDER: HoldingsStatus[] = ['fetching', 'loading', 'relink', 'bank-only', 'failed', 'missing', 'ready']
 const TRADES_ORDER: TradesStatus[] = ['fetching', 'loading', 'unavailable', 'incomplete', 'none', 'ready']
 
 export function worstHoldingsStatus(statuses: HoldingsStatus[]): HoldingsStatus {
@@ -109,6 +112,8 @@ export function holdingsMessage(status: HoldingsStatus): string {
       return 'This institution needs to be reconnected to share holdings. Remove and relink it from Settings → Institutions.'
     case 'failed':
       return 'Couldn’t load holdings. Pull down to try again.'
+    case 'bank-only':
+      return 'This account came with a bank connection, which only shares its balance. Connect investments to see its holdings.'
     case 'missing':
       return 'Your brokerage hasn’t shared the holdings for this account, only its balance. Pull down to check again.'
     default:
