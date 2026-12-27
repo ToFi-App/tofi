@@ -36,7 +36,7 @@ export function PlanCard({ overview, plan }: { overview: SubscriptionOverview; p
   return (
     <View style={[shadow.sm, { borderRadius: borderRadius.xl, backgroundColor: colors.surface }]}>
       <View className="gap-5 overflow-hidden rounded-xl p-5">
-        <AuroraBackdrop />
+        <AuroraBackdrop tone="card" />
         <View className="flex-row items-center gap-3">
           <View className="h-10 w-10 items-center justify-center rounded-full bg-surface">
             <Ionicons name="star" size={19} color={colors.primary} />

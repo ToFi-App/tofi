@@ -6,7 +6,7 @@ import { outboxes } from '@/lib/outbox/outbox'
 import { SettingsRow } from '@/components/ui/SettingsRow'
 import { SettingsGroup } from '@/components/settings/SettingsBlocks'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
-import { DeleteAccountSheet } from '@/components/settings/DeleteAccountSheet'
+import { DeleteAccountDialog } from '@/components/settings/DeleteAccountDialog'
 import { LOGO_DEV_URL, PRIVACY_POLICY_URL, SUPPORT_URL, TERMS_URL } from '@/constants/links'
 import { SettingsPlan } from '@/components/subscription/SettingsPlan'
 import { TabBarSpacer } from '@/components/navigation/FloatingTabs'
@@ -81,7 +81,7 @@ export default function SettingsIndexScreen() {
         <SettingsRow icon="trash" label="Delete Account" tone="danger" onPress={() => setIsDeleteOpen(true)} />
       </SettingsGroup>
 
-      <DeleteAccountSheet visible={isDeleteOpen} onClose={() => setIsDeleteOpen(false)} />
+      <DeleteAccountDialog visible={isDeleteOpen} onClose={() => setIsDeleteOpen(false)} />
       <TabBarSpacer />
     </ScrollView>
   )

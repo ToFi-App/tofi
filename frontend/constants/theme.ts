@@ -49,6 +49,8 @@ export const colors = {
   // A control's fill on a plain white page: iOS's own neutral fill (the light grey of its segmented
   // controls and search fields) — cool and quiet, where a warm grey or a brand tint read as off.
   controlFill: 'rgba(118,118,128,0.12)',
+  // Dims the page behind a popup.
+  scrim: 'rgba(0,0,0,0.4)',
 
   // Controls on Home's mint top section where Liquid Glass isn't available (before iOS 26): a light
   // white veil with a soft rim — enough to read as buttons, quiet enough that the net figure stays
@@ -114,6 +116,12 @@ export const auroraBackdrop = {
   stops: ['#DDF6EC', '#FFFFFF'],
   pools: { mint: '#8FE3CF', sky: '#A9D8FF', lemon: '#FFF0A3', lilac: '#D9CCFF' },
   strength: 1,
+  // The same colours a few shades deeper, for the plan card: at the paywall's lightness a small card
+  // glows against the white page around it. Dark text still clears 7:1 on every one.
+  card: {
+    stops: ['#BADFD2', '#E6EFEC'],
+    pools: { mint: '#78C9B4', sky: '#8DBCE4', lemon: '#EBD88C', lilac: '#BDAFE6' },
+  },
 } as const
 
 /** The winter snowfall (Snowfall): an icy blue, since white flakes wouldn't show on the app's white pages. */

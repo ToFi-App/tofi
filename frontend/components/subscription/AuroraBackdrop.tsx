@@ -6,12 +6,13 @@ import { auroraBackdrop } from '@/constants/theme'
 
 /**
  * The paywall's backdrop: ToFi's mint, sky, lemon and lilac at full strength, fading to white behind the
- * prices. Settings' plan card wears it too; there the pools shrink with the card's height, or each would
+ * prices. Settings' plan card wears it a few shades deeper; there the pools shrink with the card's height, or each would
  * cover the whole card and the colours would run together.
  */
-export function AuroraBackdrop() {
+export function AuroraBackdrop({ tone = 'page' }: { tone?: 'page' | 'card' }) {
   const [{ width, height }, setSize] = useState({ width: 0, height: 0 })
-  const { stops, pools, strength } = auroraBackdrop
+  const { strength } = auroraBackdrop
+  const { stops, pools } = tone === 'card' ? auroraBackdrop.card : auroraBackdrop
   const reach = Math.min(width, height * 0.8)
 
   return (
