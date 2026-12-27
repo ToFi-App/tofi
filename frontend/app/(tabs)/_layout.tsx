@@ -42,7 +42,7 @@ function PushTokenWatcher({ userId }: { userId: string }) {
  * content can read it. TransactionEditorProvider mounts the host itself, so the ordering the
  * layers depend on lives in one file rather than being spelled out again here.
  *
- * The editor used to be mounted inside AccountDetailSheet and CategoryDetailSheet, which put the
+ * The editor used to be mounted inside the account and category sheets, which put the
  * edit sheet's Modal inside the subtree of the sheet that opened it. On iOS that nesting made touch
  * delivery unrecoverable; presenting the two as siblings instead makes them fight for the screen.
  * One host with stacked layers is the only arrangement that avoids both, and it requires the editor

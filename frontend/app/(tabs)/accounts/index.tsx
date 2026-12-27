@@ -1,1 +1,5 @@
-export { NetWorthScreen as default } from '@/components/networth/NetWorthScreen'
+import { AccountsScreen } from '@/components/accounts/AccountsScreen'
+
+export default function AccountsPage() {
+  return <AccountsScreen />
+}

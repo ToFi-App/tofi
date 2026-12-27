@@ -13,6 +13,8 @@ interface AccountRowProps {
   /** The first row in its card draws no rule above it: the card's header band sits there. */
   isFirst?: boolean
   isMasked: boolean
+  /** Its detail is showing beside the list. */
+  selected?: boolean
   /** Base64 PNG institution logo; replaces the generic variant icon when present. */
   logo?: string | null
   /** The account's item. Only read to spot Apple accounts, which get the Apple mark. */
@@ -118,7 +120,7 @@ function UtilizationLine({ balance, limit, isMasked }: { balance: number; limit:
 }
 
 /**
- * One account on the Net Worth tab's Overview: its mark — the institution's logo, square as the bank
+ * One account on the Accounts tab: its mark — the institution's logo, square as the bank
  * draws it, or the fallback glyph on a pale teal tile (AccountIcon) — its name, and its balance on
  * the right, red for what's owed, with a credit card's share of its limit used under it. No tint
  * under a finger: the row opens or lifts to reorder, and either says it was touched.
@@ -130,6 +132,7 @@ export function AccountRow({
   limit,
   isFirst,
   isMasked,
+  selected,
   logo,
   itemId,
   onPress,
@@ -146,6 +149,7 @@ export function AccountRow({
       title={name}
       isFirst={isFirst}
       showsPressed={false}
+      selected={selected}
       accessibilityLabel={`${name}, ${formatMaskableAmount(balance, isMasked)}`}
       onPress={onPress}
       onLongPress={onLongPress}

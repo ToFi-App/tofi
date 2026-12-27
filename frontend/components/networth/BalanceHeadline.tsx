@@ -3,8 +3,8 @@ import { Text, View } from 'react-native'
 import { colors } from '@/constants/theme'
 import { MaskToggle } from '@/components/ui/MaskToggle'
 import { ChangeLabel } from '@/components/networth/ChangeLabel'
-import { formatGainPct } from '@/lib/accounts/holdings'
-import { formatAmount, formatMaskableAmount } from '@/lib/format/money'
+import { changeText } from '@/lib/accounts/changeText'
+import { formatMaskableAmount } from '@/lib/format/money'
 
 interface BalanceHeadlineProps {
   /** Names what the figure covers when it isn't the whole view, e.g. the one account filtered to. */
@@ -57,11 +57,7 @@ export function BalanceHeadline({ label, value, isLoading, change, caption, isMa
           {change ? (
             <ChangeLabel
               change={change.amount}
-              text={
-                isMasked
-                  ? formatGainPct(change.pct)
-                  : `${formatAmount(Math.abs(change.amount))}${change.pct != null ? ` (${formatGainPct(change.pct)})` : ''}`
-              }
+              text={changeText(change, isMasked)}
             />
           ) : null}
           {caption ? <Text className="font-sans text-sm text-textSecondary">{caption}</Text> : null}
