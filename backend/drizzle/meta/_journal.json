@@ -120,6 +120,13 @@
       "when": 1796265318516,
       "tag": "0016_add_push_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798331083962,
+      "tag": "0017_repair_dev_emails",
+      "breakpoints": true
     }
   ]
 }
