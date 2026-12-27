@@ -1,8 +1,9 @@
 import { Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { AuroraBackdrop } from '@/components/subscription/AuroraBackdrop'
 import { UsageBar } from '@/components/subscription/UsageBar'
 import { Button } from '@/components/ui/Button'
-import { colors } from '@/constants/theme'
+import { borderRadius, colors, shadow } from '@/constants/theme'
 import { useManageApplePlan } from '@/hooks/useManageApplePlan'
 import { planNextStep, usageLabel, type ConnectionKind, type ConnectionUsage, type Plan, type SubscriptionOverview } from '@/lib/subscription/access'
 
@@ -20,7 +21,7 @@ function ConnectionStat({ kind, label, usage }: { kind: ConnectionKind; label: s
         <Text className="font-display text-lg text-textPrimary">{limit === null ? used : `${used} of ${limit}`}</Text>
         <Text className="font-sansMed text-sm text-textPrimary">{limit === null ? label : `${label} used`}</Text>
       </View>
-      {limit === null ? null : <UsageBar used={used} limit={limit} />}
+      {limit === null ? null : <UsageBar used={used} limit={limit} onGradient />}
     </View>
   )
 }
@@ -33,24 +34,27 @@ export function PlanCard({ overview, plan }: { overview: SubscriptionOverview; p
   const { manage, isOpening } = useManageApplePlan()
 
   return (
-    <View className="gap-5 rounded-xl bg-planCard p-5">
-      <View className="flex-row items-center gap-3">
-        <View className="h-10 w-10 items-center justify-center rounded-full bg-primary">
-          <Ionicons name="star" size={19} color={colors.textInverse} />
+    <View style={[shadow.sm, { borderRadius: borderRadius.xl, backgroundColor: colors.surface }]}>
+      <View className="gap-5 overflow-hidden rounded-xl p-5">
+        <AuroraBackdrop />
+        <View className="flex-row items-center gap-3">
+          <View className="h-10 w-10 items-center justify-center rounded-full bg-surface">
+            <Ionicons name="star" size={19} color={colors.primary} />
+          </View>
+          <View className="flex-1">
+            <Text className="font-display text-lg text-textPrimary">{plan.period === 'trial' ? 'Free trial' : 'Paid plan'}</Text>
+            <Text className="font-sansMed text-sm text-textPrimary">{planNextStep(plan)}</Text>
+          </View>
         </View>
-        <View className="flex-1">
-          <Text className="font-display text-lg text-textPrimary">{plan.period === 'trial' ? 'Free trial' : 'Paid plan'}</Text>
-          <Text className="font-sansMed text-sm text-textPrimary">{planNextStep(plan)}</Text>
+
+        <View className="flex-row gap-5">
+          {STATS.map(({ kind, label }) => (
+            <ConnectionStat key={kind} kind={kind} label={label} usage={overview.connections[kind]} />
+          ))}
         </View>
-      </View>
 
-      <View className="flex-row gap-5">
-        {STATS.map(({ kind, label }) => (
-          <ConnectionStat key={kind} kind={kind} label={label} usage={overview.connections[kind]} />
-        ))}
+        <Button label="Manage Subscription" variant="onGradient" onPress={() => void manage()} loading={isOpening} />
       </View>
-
-      <Button label="Manage Subscription" variant="secondary" onPress={() => void manage()} loading={isOpening} />
     </View>
   )
 }

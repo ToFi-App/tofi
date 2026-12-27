@@ -18,10 +18,6 @@ export const colors = {
   primary: '#0F766E',
   primaryDim: '#0B5C56',
   primaryMuted: 'rgba(15,118,110,0.10)',
-  // A secondary button's fill: deep enough to read as a button on white and on the plan card.
-  primarySoft: 'rgba(15,118,110,0.17)',
-  // The plan card at the top of Settings: a flat, quiet teal, just off the white cards below it.
-  planCard: '#F0F5F4',
   // Rules on glass surfaces, where `border` is too close to the glass to show.
   primaryHairline: 'rgba(15,118,110,0.16)',
 
@@ -111,7 +107,7 @@ export const heroGradient = {
 } as const
 
 /**
- * The paywall's backdrop (AuroraBackdrop): the brand's mint with the same sky, lemon and lilac the app's
+ * The backdrop of the paywall and of Settings' plan card (AuroraBackdrop): the brand's mint with the same sky, lemon and lilac the app's
  * other backdrops hint at, here at full strength, and plain white by the foot of the page.
  */
 export const auroraBackdrop = {
