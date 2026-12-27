@@ -73,7 +73,7 @@ export default function BudgetsScreen() {
   const [saveError, setSaveError] = useState<string | null>(null)
   const [showOtherCategories, setShowOtherCategories] = useState(false)
 
-  const { feed, isLoading, error } = useTransactionFeed()
+  const { feed, isLoading, error, dismissError } = useTransactionFeed()
   const budgets = useBudgets()
   const categories = useCategories()
 
@@ -243,7 +243,9 @@ export default function BudgetsScreen() {
           </View>
         </HeroSurfaceContext.Provider>
 
-        {error ? <ErrorBanner message="Something went wrong loading your budgets." /> : null}
+        {error ? (
+          <ErrorBanner message="Something went wrong loading your budgets." onDismiss={dismissError} isLoadError />
+        ) : null}
 
         {/* How the month is going against the plan, above the plan itself. */}
         {budgetedRows.length > 0 ? (
