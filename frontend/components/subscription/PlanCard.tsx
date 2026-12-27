@@ -1,10 +1,10 @@
-import { Text, View } from 'react-native'
+import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { AuroraBackdrop } from '@/components/subscription/AuroraBackdrop'
 import { UsageBar } from '@/components/subscription/UsageBar'
-import { Button } from '@/components/ui/Button'
 import { borderRadius, colors, shadow } from '@/constants/theme'
 import { useManageApplePlan } from '@/hooks/useManageApplePlan'
+import { haptics } from '@/lib/ui/haptics'
 import { planNextStep, usageLabel, type ConnectionKind, type ConnectionUsage, type Plan, type SubscriptionOverview } from '@/lib/subscription/access'
 
 const STATS: Array<{ kind: ConnectionKind; label: string }> = [
@@ -45,6 +45,20 @@ export function PlanCard({ overview, plan }: { overview: SubscriptionOverview; p
             <Text className="font-display text-lg text-textPrimary">{plan.period === 'trial' ? 'Free trial' : 'Paid plan'}</Text>
             <Text className="font-sansMed text-sm text-textPrimary">{planNextStep(plan)}</Text>
           </View>
+          <Pressable
+            onPress={() => {
+              haptics.tap()
+              void manage()
+            }}
+            disabled={isOpening}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel="Manage Subscription"
+            accessibilityState={{ disabled: isOpening }}
+            className="h-10 w-10 items-center justify-center rounded-full bg-primary active:opacity-80"
+          >
+            {isOpening ? <ActivityIndicator size="small" color={colors.textInverse} /> : <Ionicons name="settings-sharp" size={19} color={colors.textInverse} />}
+          </Pressable>
         </View>
 
         <View className="flex-row gap-5">
@@ -52,8 +66,6 @@ export function PlanCard({ overview, plan }: { overview: SubscriptionOverview; p
             <ConnectionStat key={kind} kind={kind} label={label} usage={overview.connections[kind]} />
           ))}
         </View>
-
-        <Button label="Manage Subscription" onPress={() => void manage()} loading={isOpening} />
       </View>
     </View>
   )

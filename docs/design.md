@@ -319,7 +319,7 @@ Used when tapping a transaction to recategorize.
 One 52px component (`components/ui/Button.tsx`), `borderRadius.lg`, label in `sansSemi` base. Every variant but `ghost` is a filled shape; never a grey outline, which disappears on white cards and pages.
 
 ```
-primary     primary fill, textInverse label        the main action; also the only action on an empty screen, and any on the paywall's gradient
+primary     primary fill, textInverse label        the main action; also the only action on an empty screen
 secondary   controlFill fill, textPrimary label      beside a primary, or an action that leaves for iOS Settings
 danger      expense fill, textInverse label        destructive
 ghost       no fill, primary label                 the quietest option under another button
@@ -327,7 +327,7 @@ ghost       no fill, primary label                 the quietest option under ano
 
 ### PlanCard (top of Settings)
 
-The subscription sits at the top of Settings as a card, not behind a row: the plan with a countdown under it ("Ending in 3 days"), connections as two figures (with a segment bar for a trial's limits), and Manage Subscription. It wears the paywall's gradient a few shades deeper (`AuroraBackdrop tone="card"`), with the paywall's pieces on it: white icon well and unused bar segments, and a primary button. What unlinking costs is said in the unlink alert, not here. With no running plan, a white card leads to the paywall. Hidden for anyone on their own Plaid keys.
+The subscription sits at the top of Settings as a card, not behind a row: the plan with a countdown under it ("Ending in 3 days"), connections as two figures (with a segment bar for a trial's limits), and a round gear button in the top-right corner that opens Apple's subscription screen. It wears the paywall's gradient a few shades deeper (`AuroraBackdrop tone="card"`), with the paywall's pieces on it: white icon well and unused bar segments. What unlinking costs is said in the unlink alert, not here. With no running plan, a white card leads to the paywall. Hidden for anyone on their own Plaid keys.
 
 ### SecretInput
 
