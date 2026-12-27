@@ -155,6 +155,13 @@
       "when": 1798345203824,
       "tag": "0021_add_subscriptions",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798407041586,
+      "tag": "0022_drop_dev_emails",
+      "breakpoints": true
     }
   ]
 }
