@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Text, View } from 'react-native'
 import { spacing } from '@/constants/theme'
 import {
@@ -103,9 +103,6 @@ export function NetWorthPanel({
   // percentage has no meaningful base.
   const headlinePct = baseline > 0 ? headlineChange / baseline : null
 
-  // The chart runs the panel's full width, so it waits for the panel to be measured.
-  const [panelWidth, setPanelWidth] = useState(0)
-
   // The point in view: today's figure until a point on the chart is read.
   const headline = reading?.netWorth ?? netWorth
 
@@ -115,7 +112,6 @@ export function NetWorthPanel({
     <View
       className="pb-2"
       style={{ marginHorizontal: -spacing[5] }}
-      onLayout={(e) => setPanelWidth(e.nativeEvent.layout.width)}
     >
       <View>
         <BalanceHeadline
@@ -127,7 +123,7 @@ export function NetWorthPanel({
       </View>
 
       <View className="mt-6" style={{ height: TAB_CHART_HEIGHT }}>
-        {points.length === 0 || panelWidth === 0 ? (
+        {points.length === 0 ? (
           <View className="flex-1 items-center justify-center">
             <Text className="font-sans text-sm text-textMuted">{isHistoryLoading ? 'Loading history…' : 'No history yet'}</Text>
           </View>
@@ -144,7 +140,6 @@ export function NetWorthPanel({
             onZoomStart={handleZoomStart}
             onZoomEnd={handleZoomEnd}
             onZoom={handleZoom}
-            width={panelWidth}
             height={TAB_CHART_HEIGHT}
             gradientId="netWorthArea"
           />

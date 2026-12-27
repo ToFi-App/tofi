@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useRef } from 'react'
-import { View, useWindowDimensions } from 'react-native'
+import { useCallback, useMemo, useRef, useState } from 'react'
+import { View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import { runOnJS, useSharedValue } from 'react-native-reanimated'
 import Svg, { Circle, G, Line, Text as SvgText } from 'react-native-svg'
@@ -41,8 +41,6 @@ interface TrendChartProps {
    * `drift` is how far they've moved together, as a share of the width (positive is rightward).
    */
   onZoom: (scale: number, focus: number, drift: number) => void
-  /** Drawing width. Defaults to the full window, for a chart that runs edge to edge. */
-  width?: number
   /** Drawing height. Defaults to CHART_H; the bar band scales with it so the layout keeps its shape. */
   height?: number
   /**
@@ -93,7 +91,17 @@ export function trendIsUp(points: Array<{ value: number }>, baseline: number): b
  * low and high the way a stock chart is, so its movement fills the space. A day's size is read by tapping it — the headline shows its change — rather than drawn
  * as a bar beside the line that would only repeat its slope.
  */
-export function TrendChart({
+export function TrendChart(props: TrendChartProps) {
+  // Measured, not the window's width: the chart may be in one of two panes, or beside a side bar.
+  const [width, setWidth] = useState(0)
+  return (
+    <View style={{ height: props.height ?? CHART_H }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      {width > 0 ? <MeasuredTrendChart {...props} width={width} /> : null}
+    </View>
+  )
+}
+
+function MeasuredTrendChart({
   points,
   slots,
   granularity,
@@ -110,9 +118,8 @@ export function TrendChart({
   isUp: isUpOverride,
   gradientId = 'trendArea',
   markers,
-}: TrendChartProps) {
-  const { width: windowW } = useWindowDimensions()
-  const chartW = width ?? windowW
+}: TrendChartProps & { width: number }) {
+  const chartW = width
   const chartH = height ?? CHART_H
   // A chart with trade markers keeps a second line of headroom for a selected trade's tooltip.
   const padTop = markers && markers.length > 0 ? PAD_T + TOOLTIP_LINE_H : PAD_T

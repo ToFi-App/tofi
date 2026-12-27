@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Text, View, useWindowDimensions } from 'react-native'
+import { Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { colors, hexToRgba, spacing } from '@/constants/theme'
 import { TrendChart, trendIsUp } from '@/components/visualizations/TrendChart'
@@ -58,7 +58,6 @@ interface HoldingDetailProps {
  * honours it.
  */
 export function HoldingDetail({ holding, inputs, earliest, today, isMasked, portfolioShare = null, info }: HoldingDetailProps) {
-  const { width: windowW } = useWindowDimensions()
   const symbol = holdingSymbol(holding)
   const activity = useMemo(
     () => (inputs?.activity ?? []).filter((r) => r.securityId === holding.securityId),
@@ -183,7 +182,6 @@ export function HoldingDetail({ holding, inputs, earliest, today, isMasked, port
                 onZoomStart={handleZoomStart}
                 onZoomEnd={handleZoomEnd}
                 onZoom={handleZoom}
-                width={windowW}
                 height={CHART_H}
                 gradientId="holdingPriceArea"
                 markers={markers}

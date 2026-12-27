@@ -1,4 +1,4 @@
-import { Children, useEffect, useRef, type ReactNode } from 'react'
+import { Children, useEffect, useRef, useState, type ReactNode } from 'react'
 import { View, useWindowDimensions } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated'
@@ -36,7 +36,10 @@ interface SwipeViewsProps {
  * chart is the chart's own.
  */
 export function SwipeViews({ index, onIndexChange, enabled = true, children }: SwipeViewsProps) {
-  const { width } = useWindowDimensions()
+  // The room it's given rather than the window's: a side bar or notch takes some of that. The window's
+  // until it's measured.
+  const { width: windowWidth } = useWindowDimensions()
+  const [width, setWidth] = useState(windowWidth)
   const pages = Children.toArray(children)
   const count = pages.length
   const offset = useSharedValue(-index * width)
@@ -92,7 +95,7 @@ export function SwipeViews({ index, onIndexChange, enabled = true, children }: S
 
   return (
     <GestureDetector gesture={pan}>
-      <View style={{ flex: 1, overflow: 'hidden' }}>
+      <View style={{ flex: 1, overflow: 'hidden' }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         <Animated.View style={[{ flex: 1, flexDirection: 'row', width: width * count }, rowStyle]}>
           {pages.map((page, i) => (
             <View key={i} style={{ width, flex: 0 }}>

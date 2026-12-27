@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { Dimensions, KeyboardAvoidingView, Platform, Pressable, View } from 'react-native'
+import { KeyboardAvoidingView, Platform, Pressable, View, useWindowDimensions } from 'react-native'
 import { AppModal } from '@/components/ui/AppModal'
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler'
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
@@ -9,8 +9,6 @@ import { useHasSheetHost } from '@/components/ui/SheetHost'
 import { getHostPresented, removeSheetLayer, setSheetLayer, subscribeHostPresented } from '@/lib/ui/sheetRegistry'
 import { DRAG_START_THRESHOLD_PX, shouldDismissOnRelease } from '@/lib/ui/sheetDrag'
 import { haptics } from '@/lib/ui/haptics'
-
-const SCREEN_HEIGHT = Dimensions.get('window').height
 
 /** Distinguishes one sheet's layer from another's in the registry. */
 let sheetSeq = 0
@@ -82,7 +80,14 @@ export function BottomSheet({
 }: BottomSheetProps) {
   const hasHost = useHasSheetHost()
   const insets = useSafeAreaInsets()
-  const translateY = useSharedValue(SCREEN_HEIGHT)
+  // Followed live: folding, unfolding or rotating changes it while the app runs. A shared value, so
+  // the entrance reads the current height without replaying when it changes under an open sheet.
+  const { height } = useWindowDimensions()
+  const screenHeight = useSharedValue(height)
+  useEffect(() => {
+    screenHeight.value = height
+  }, [height, screenHeight])
+  const translateY = useSharedValue(height)
   const backdropOpacity = useSharedValue(0)
   const [isMounted, setIsMounted] = useState(false)
   /**
@@ -167,12 +172,12 @@ export function BottomSheet({
       isClosing.value = false
       // Explicit, not assumed: an interrupted close (or a drag released mid-flight) can leave
       // translateY anywhere, and animating from there would play a partial entrance.
-      translateY.value = SCREEN_HEIGHT
+      translateY.value = screenHeight.value
       translateY.value = withTiming(0, { duration: 350, easing: Easing.out(Easing.cubic) })
       backdropOpacity.value = withTiming(1, { duration: 300 })
     } else {
       isClosing.value = true
-      translateY.value = withTiming(SCREEN_HEIGHT, { duration: 300, easing: Easing.in(Easing.cubic) }, () => {
+      translateY.value = withTiming(screenHeight.value, { duration: 300, easing: Easing.in(Easing.cubic) }, () => {
         // Deliberately NOT gated on `finished`. Whether the animation ran to completion or was
         // cancelled, the sheet is meant to be gone — the only question is whether it has since
         // reopened, which isClosing answers. Gating on `finished` is what left the Modal mounted.
@@ -180,7 +185,7 @@ export function BottomSheet({
       })
       backdropOpacity.value = withTiming(0, { duration: 250 })
     }
-  }, [visible, isMounted, isPresented, translateY, backdropOpacity, isClosing])
+  }, [visible, isMounted, isPresented, translateY, backdropOpacity, isClosing, screenHeight])
 
   // Gesture-handler rather than PanResponder: under the New Architecture the JS responder system
   // never runs its *move* negotiation for a view that declined the touch on start, so
@@ -197,9 +202,9 @@ export function BottomSheet({
       if (isClosing.value) return
       if (translationY <= 0) return
       translateY.value = translationY
-      backdropOpacity.value = Math.max(0, 1 - translationY / (SCREEN_HEIGHT * 0.5))
+      backdropOpacity.value = Math.max(0, 1 - translationY / (screenHeight.value * 0.5))
     },
-    [translateY, backdropOpacity, isClosing],
+    [translateY, backdropOpacity, isClosing, screenHeight],
   )
 
   /** Dismiss, or spring back to open. */
@@ -300,7 +305,8 @@ export function BottomSheet({
           </GestureDetector>
           {/* No GestureDetector over the content: nothing arbitrates its touches, so taps, scrolls
               and text input reach it untouched. The grabber is the dismiss affordance. */}
-          <View style={{ flex: 1 }}>{children}</View>
+          {/* Clear of the side bar or notch, which sit at the sides when the phone is open or turned. */}
+          <View style={{ flex: 1, paddingLeft: insets.left, paddingRight: insets.right }}>{children}</View>
         </KeyboardAvoidingView>
       </Animated.View>
     </>
