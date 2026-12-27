@@ -189,37 +189,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.byok_emails": {
-      "name": "byok_emails",
-      "schema": "",
-      "columns": {
-        "email": {
-          "name": "email",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "byok_emails_lowercase": {
-          "name": "byok_emails_lowercase",
-          "value": "\"byok_emails\".\"email\" = lower(\"byok_emails\".\"email\")"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.categories": {
       "name": "categories",
       "schema": "",

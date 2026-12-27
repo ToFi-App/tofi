@@ -1,7 +1,6 @@
 import { devEmailRepository } from '../repositories/devEmailRepository.js'
 import { plaidCredentialRepository } from '../repositories/plaidCredentialRepository.js'
-import { byokEmailRepository } from '../repositories/byokEmailRepository.js'
-import { isFeatureEnabled, SUBSCRIPTION_MODEL_FLAG } from '../lib/featureFlags.js'
+import { isFeatureEnabled, OWN_PLAID_KEYS_FLAG, SUBSCRIPTION_MODEL_FLAG } from '../lib/featureFlags.js'
 import { createPlaidClient } from '../lib/plaid/client.js'
 
 type Environment = 'sandbox' | 'production'
@@ -56,9 +55,10 @@ const OWN_KEYS_NOT_ALLOWED: TestResult = {
   message: "This account can't use its own Plaid keys. Banks connect through a ToFi plan instead.",
 }
 
-/** With subscriptions on for someone, they need to be on the own-keys list to start using their own. */
+/** With subscriptions on for someone, they also need the own-plaid-keys flag to start using their own. */
 async function mayAddOwnKeys(userId: string, email: string | null): Promise<boolean> {
-  return !(await isFeatureEnabled(SUBSCRIPTION_MODEL_FLAG, { userId, email })) || (await byokEmailRepository.isAllowed(email))
+  const user = { userId, email }
+  return !(await isFeatureEnabled(SUBSCRIPTION_MODEL_FLAG, user)) || (await isFeatureEnabled(OWN_PLAID_KEYS_FLAG, user))
 }
 
 export const plaidCredentialService = {

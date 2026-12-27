@@ -10,9 +10,6 @@ vi.mock('../repositories/plaidCredentialRepository.js', () => ({ plaidCredential
 const devEmailMock = { isAllowed: vi.fn() }
 vi.mock('../repositories/devEmailRepository.js', () => ({ devEmailRepository: devEmailMock }))
 
-const byokEmailMock = { isAllowed: vi.fn() }
-vi.mock('../repositories/byokEmailRepository.js', () => ({ byokEmailRepository: byokEmailMock }))
-
 const isFeatureEnabled = vi.fn()
 vi.mock('../lib/featureFlags.js', async (original) => ({ ...(await original<object>()), isFeatureEnabled }))
 
@@ -76,10 +73,10 @@ describe('plaidCredentialService', () => {
 
   describe('with the subscription-model flag on', () => {
     const input = { clientId: 'client-abc', secret: 'secret-abc', environment: 'production' } as const
-    beforeEach(() => isFeatureEnabled.mockResolvedValue(true))
+    const turnOn = (...flags: string[]) => isFeatureEnabled.mockImplementation(async (key: string) => flags.includes(key))
+    beforeEach(() => turnOn('subscription-model'))
 
-    it('refuses new keys from anyone not on the own-keys list', async () => {
-      byokEmailMock.isAllowed.mockResolvedValue(false)
+    it('refuses new keys from anyone without the own-plaid-keys flag', async () => {
       const { plaidCredentialService } = await import('./plaidCredentialService.js')
 
       for (const action of ['test', 'save'] as const) {
@@ -88,17 +85,17 @@ describe('plaidCredentialService', () => {
       }
       expect(repoMock.upsert).not.toHaveBeenCalled()
       expect(isFeatureEnabled).toHaveBeenCalledWith('subscription-model', NON_DEV)
+      expect(isFeatureEnabled).toHaveBeenCalledWith('own-plaid-keys', NON_DEV)
     })
 
-    it('accepts them from someone on it', async () => {
-      byokEmailMock.isAllowed.mockResolvedValue(true)
+    it('accepts them from someone with it', async () => {
+      turnOn('subscription-model', 'own-plaid-keys')
       const { plaidCredentialService } = await import('./plaidCredentialService.js')
 
       await expect(plaidCredentialService.save(NON_DEV.userId, NON_DEV.email, input)).resolves.toEqual({ ok: true })
     })
 
     it('still lets someone who already has keys replace their secret', async () => {
-      byokEmailMock.isAllowed.mockResolvedValue(false)
       repoMock.getDecrypted.mockResolvedValue({ ...input, secret: 'old' })
       const { plaidCredentialService } = await import('./plaidCredentialService.js')
 

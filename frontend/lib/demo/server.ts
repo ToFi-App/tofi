@@ -59,7 +59,6 @@ export function createDemoServer(data: SampleData): DemoServer {
   /** On their own keys, so the demo never offers a plan. */
   const demoPlan: Outputs['plan']['get'] = {
     ownKeys: true,
-    canAddOwnKeys: true,
     plan: null,
     connections: { bank: { used: 0, limit: null }, brokerage: { used: 0, limit: null } },
   }

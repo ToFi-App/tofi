@@ -6,8 +6,6 @@ const items = { countOnTofiKeyByKind: vi.fn() }
 vi.mock('../repositories/plaidItemRepository.js', () => ({ plaidItemRepository: items }))
 const creds = { getMasked: vi.fn() }
 vi.mock('../repositories/plaidCredentialRepository.js', () => ({ plaidCredentialRepository: creds }))
-const byok = { isAllowed: vi.fn() }
-vi.mock('../repositories/byokEmailRepository.js', () => ({ byokEmailRepository: byok }))
 const fetchPlan = vi.fn()
 vi.mock('../lib/subscriptions/revenueCat.js', () => ({ fetchPlan }))
 
@@ -24,7 +22,6 @@ beforeEach(() => {
   subs.get.mockResolvedValue(null)
   items.countOnTofiKeyByKind.mockResolvedValue({ bank: 0, brokerage: 0 })
   creds.getMasked.mockResolvedValue(null)
-  byok.isAllowed.mockResolvedValue(false)
 })
 afterEach(() => vi.useRealTimers())
 
@@ -34,6 +31,37 @@ describe('refresh', () => {
     fetchPlan.mockResolvedValue(plan)
     await subscriptionService.refresh(A)
     expect(subs.save).toHaveBeenCalledWith(A, plan)
+  })
+
+  it("keeps what kind of plan it was when RevenueCat can't tell", async () => {
+    const ended = new Date('2027-01-09T00:00:00Z')
+    fetchPlan.mockResolvedValue({ period: null, expiresAt: ended, willRenew: false })
+    subs.get.mockResolvedValue({ ...trial, period: 'paid', expiresAt: ended })
+    await subscriptionService.refresh(A)
+    expect(subs.save).toHaveBeenLastCalledWith(A, { period: 'paid', expiresAt: ended, willRenew: false })
+    // Nothing saved to go by: the trial's limits are the safe ones.
+    subs.get.mockResolvedValue(null)
+    await subscriptionService.refresh(A)
+    expect(subs.save).toHaveBeenLastCalledWith(A, { period: 'trial', expiresAt: ended, willRenew: false })
+  })
+
+  it('ends a plan cut short now, and keeps that date when asked again', async () => {
+    fetchPlan.mockResolvedValue({ period: null, expiresAt: null, willRenew: false })
+    subs.get.mockResolvedValue(trial)
+    await subscriptionService.refresh(A)
+    expect(subs.save).toHaveBeenLastCalledWith(A, { period: 'trial', expiresAt: NOW, willRenew: false })
+    // Moving it each day would put off removing the connections forever.
+    const endedBefore = new Date('2027-01-07T00:00:00Z')
+    subs.get.mockResolvedValue({ ...trial, expiresAt: endedBefore })
+    await subscriptionService.refresh(A)
+    expect(subs.save).toHaveBeenLastCalledWith(A, { period: 'trial', expiresAt: endedBefore, willRenew: false })
+  })
+
+  it('counts access past the end date, so a failed payment still gets its days before removal', async () => {
+    fetchPlan.mockResolvedValue({ period: null, expiresAt: new Date('2026-12-25T00:00:00Z'), willRenew: false })
+    subs.get.mockResolvedValue({ ...trial, period: 'paid', expiresAt: new Date('2027-01-12T00:00:00Z') })
+    await subscriptionService.refresh(A)
+    expect(subs.save).toHaveBeenLastCalledWith(A, { period: 'paid', expiresAt: NOW, willRenew: false })
   })
 
   it('ends a plan RevenueCat no longer has for this account', async () => {
@@ -78,9 +106,8 @@ describe('handleEvent', () => {
 
 describe('overview', () => {
   it('shows a new user the trial they could have', async () => {
-    await expect(subscriptionService.overview(A, 'user@example.com')).resolves.toEqual({
+    await expect(subscriptionService.overview(A)).resolves.toEqual({
       ownKeys: false,
-      canAddOwnKeys: false,
       plan: null,
       connections: { bank: { used: 0, limit: 3 }, brokerage: { used: 0, limit: 1 } },
     })
@@ -88,7 +115,7 @@ describe('overview', () => {
 
   it('counts every trial connection ever made', async () => {
     subs.get.mockResolvedValue(trial)
-    const overview = await subscriptionService.overview(A, null)
+    const overview = await subscriptionService.overview(A)
     expect(overview.plan).toEqual({
       period: 'trial', active: true, expiresAt: '2027-01-20T00:00:00.000Z', willRenew: true, connectionsRemovedAt: null,
     })
@@ -98,22 +125,21 @@ describe('overview', () => {
   it('shows no limit on a paid plan, only what is connected', async () => {
     subs.get.mockResolvedValue({ ...trial, period: 'paid' })
     items.countOnTofiKeyByKind.mockResolvedValue({ bank: 5, brokerage: 2 })
-    const overview = await subscriptionService.overview(A, null)
+    const overview = await subscriptionService.overview(A)
     expect(overview.connections).toEqual({ bank: { used: 5, limit: null }, brokerage: { used: 2, limit: null } })
   })
 
   it('says when the connections of an ended plan go, if there are any', async () => {
     subs.get.mockResolvedValue({ ...trial, expiresAt: new Date('2027-01-09T00:00:00Z') })
-    await expect(subscriptionService.overview(A, null)).resolves.toMatchObject({ plan: { active: false, connectionsRemovedAt: null } })
+    await expect(subscriptionService.overview(A)).resolves.toMatchObject({ plan: { active: false, connectionsRemovedAt: null } })
     items.countOnTofiKeyByKind.mockResolvedValue({ bank: 1, brokerage: 0 })
-    await expect(subscriptionService.overview(A, null)).resolves.toMatchObject({
+    await expect(subscriptionService.overview(A)).resolves.toMatchObject({
       plan: { active: false, connectionsRemovedAt: '2027-01-12T00:00:00.000Z' },
     })
   })
 
-  it('reports own keys, and who may add them', async () => {
+  it('reports own keys', async () => {
     creds.getMasked.mockResolvedValue({ clientId: 'own' })
-    byok.isAllowed.mockResolvedValue(true)
-    await expect(subscriptionService.overview(A, 'user@example.com')).resolves.toMatchObject({ ownKeys: true, canAddOwnKeys: true })
+    await expect(subscriptionService.overview(A)).resolves.toMatchObject({ ownKeys: true })
   })
 })

@@ -15,7 +15,7 @@ export default function SettingsIndexScreen() {
   const [error, setError] = useState<string | null>(null)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const lock = useLockAvailability()
-  const { isFlagOn, access, overview } = useSubscription()
+  const { isFlagOn, access, overview, canAddOwnKeys } = useSubscription()
 
   async function handleSignOut() {
     try {
@@ -32,7 +32,7 @@ export default function SettingsIndexScreen() {
       <SettingsGroup title="Accounts">
         <SettingsRow icon="link" label="Linked Institutions" onPress={() => router.push('/(tabs)/settings/institutions')} />
         {overview && access !== 'own-keys' ? <SettingsRow icon="star" label="Plan" onPress={() => router.push('/(tabs)/settings/plan')} /> : null}
-        {access === 'own-keys' || overview?.canAddOwnKeys ? (
+        {access === 'own-keys' || canAddOwnKeys ? (
           <SettingsRow icon="key" label="Plaid Developer Account" onPress={() => router.push('/(tabs)/settings/plaid-account')} />
         ) : null}
         <SettingsRow icon="pricetags" label="Categories" onPress={() => router.push('/(tabs)/settings/categories')} />

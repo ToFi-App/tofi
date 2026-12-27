@@ -39,15 +39,6 @@ export const devEmails = pgTable('dev_emails', {
   lowercase: check('dev_emails_lowercase', sql`${table.email} = lower(${table.email})`),
 }))
 
-// Who may save their own Plaid keys once subscriptions are on. Seeded with everyone who already had
-// keys, then added to by hand via SQL. Same shape and reasoning as dev_emails.
-export const byokEmails = pgTable('byok_emails', {
-  email: text('email').primaryKey(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-}, (table) => ({
-  lowercase: check('byok_emails_lowercase', sql`${table.email} = lower(${table.email})`),
-}))
-
 export const plaidCredentials = pgTable('plaid_credentials', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id').notNull().references(() => authUsers.id).unique(),

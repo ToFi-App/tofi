@@ -9,7 +9,7 @@ import { useSubscription } from '@/hooks/useSubscription'
 
 /** Connecting banks needs a plan, and ToFi works without one, so this can be turned down. */
 export default function TrialScreen() {
-  const { overview, isLoading, retry } = useSubscription()
+  const { overview, canAddOwnKeys, isLoading, retry } = useSubscription()
   if (isLoading) return <LoadingScreen />
   // Never sell a plan on a guess: someone with their own keys, or already paying, looks the same here.
   if (!overview) return <EmptyState message="Couldn’t load your plan." actionLabel="Try Again" onAction={retry} />
@@ -25,7 +25,7 @@ export default function TrialScreen() {
             You can still add transactions by hand, split costs and use Apple Card. Start a plan any time in Settings.
           </Text>
         </View>
-        {overview.canAddOwnKeys ? (
+        {canAddOwnKeys ? (
           <Pressable onPress={() => router.replace('/onboarding/plaid-setup')} accessibilityRole="button" hitSlop={8}>
             <Text className="text-center font-sansMed text-sm text-primary">Use my own Plaid keys</Text>
           </Pressable>

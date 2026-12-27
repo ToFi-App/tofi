@@ -1,6 +1,9 @@
 /** Hosted Plaid with a trial and a monthly plan. The app checks the same flag (docs/feature-flags.md). */
 export const SUBSCRIPTION_MODEL_FLAG = 'subscription-model'
 
+/** Lets someone new add their own Plaid keys while subscription-model is on. Existing keys never need it. */
+export const OWN_PLAID_KEYS_FLAG = 'own-plaid-keys'
+
 const TIMEOUT_MS = 2000
 
 /**

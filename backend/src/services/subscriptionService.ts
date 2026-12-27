@@ -1,7 +1,6 @@
 import { z } from 'zod'
 import { REMOVAL_GRACE_MS, TRIAL_LIMITS, type ConnectionKind } from '../lib/subscriptions/limits.js'
 import { fetchPlan } from '../lib/subscriptions/revenueCat.js'
-import { byokEmailRepository } from '../repositories/byokEmailRepository.js'
 import { plaidCredentialRepository } from '../repositories/plaidCredentialRepository.js'
 import { plaidItemRepository } from '../repositories/plaidItemRepository.js'
 import { subscriptionRepository } from '../repositories/subscriptionRepository.js'
@@ -25,8 +24,6 @@ const toUserIds = (ids: Array<string | null | undefined>) => [
 export interface SubscriptionOverview {
   /** Has their own Plaid key saved, which needs no plan. */
   ownKeys: boolean
-  /** On the list of people who may add one. */
-  canAddOwnKeys: boolean
   plan: {
     period: 'trial' | 'paid'
     active: boolean
@@ -39,12 +36,31 @@ export interface SubscriptionOverview {
   connections: Record<ConnectionKind, { used: number; limit: number | null }>
 }
 
+/**
+ * When a plan ends or ended. RevenueCat gives no date for one cut short, and only the original end for
+ * one that kept access past it while a payment was retried. Both ended when ToFi first heard so, and
+ * keep that date however often it's asked, since removing the connections counts from it.
+ */
+function endOf(reported: Date | null, saved: Date | undefined): Date {
+  const now = new Date()
+  if (reported && reported > now) return reported
+  const lastKnown = saved && saved < now ? saved : now
+  if (!reported) return lastKnown
+  return saved && lastKnown > reported ? lastKnown : reported
+}
+
 export const subscriptionService = {
   /** Brings the saved plan in line with RevenueCat, which is always asked rather than trusted from an event. */
   async refresh(userId: string): Promise<void> {
-    const plan = await fetchPlan(userId)
-    if (plan) await subscriptionRepository.save(userId, plan)
-    else await subscriptionRepository.endNow(userId)
+    const reported = await fetchPlan(userId)
+    if (!reported) return subscriptionRepository.endNow(userId)
+
+    const saved = await subscriptionRepository.get(userId)
+    await subscriptionRepository.save(userId, {
+      period: reported.period ?? saved?.period ?? 'trial',
+      expiresAt: endOf(reported.expiresAt, saved?.expiresAt),
+      willRenew: reported.willRenew,
+    })
   },
 
   async handleEvent(event: RevenueCatEvent): Promise<void> {
@@ -58,12 +74,11 @@ export const subscriptionService = {
   },
 
   /** Everything the app needs to know about how this user connects banks. */
-  async overview(userId: string, email: string | null): Promise<SubscriptionOverview> {
-    const [subscription, live, credentials, canAddOwnKeys] = await Promise.all([
+  async overview(userId: string): Promise<SubscriptionOverview> {
+    const [subscription, live, credentials] = await Promise.all([
       subscriptionRepository.get(userId),
       plaidItemRepository.countOnTofiKeyByKind(userId),
       plaidCredentialRepository.getMasked(userId),
-      byokEmailRepository.isAllowed(email),
     ])
     const active = subscription !== null && subscription.expiresAt > new Date()
     const usage = (kind: ConnectionKind) =>
@@ -73,7 +88,6 @@ export const subscriptionService = {
 
     return {
       ownKeys: credentials !== null,
-      canAddOwnKeys,
       plan: subscription && {
         period: subscription.period,
         active,
