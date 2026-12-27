@@ -168,7 +168,9 @@ export default function InstitutionsScreen() {
   if (!institutions?.length) {
     return (
       <View className="flex-1">
-        {header}
+        {/* No "+" in the bar: the button below is the one way to link. Cleared by name, since the bar
+            keeps the last options it was given when the last bank is unlinked. */}
+        <Stack.Screen options={{ headerRight: undefined }} />
         {linkErrorBanner ? <View className="px-5 pt-4">{linkErrorBanner}</View> : null}
         {/* No banks to choose between, so straight to Link, as Net Worth's empty state does. */}
         <EmptyPreview
@@ -185,8 +187,6 @@ export default function InstitutionsScreen() {
             loading: isConnecting,
           }}
         />
-        {/* The header "+" still opens the picker here: with no banks yet it offers a new bank and
-            Apple accounts. */}
         <AddAccountFlowSheet flow={addAccount} />
       </View>
     )
