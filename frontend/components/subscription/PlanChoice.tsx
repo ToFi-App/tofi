@@ -13,7 +13,7 @@ interface PlanChoiceProps {
   disabled?: boolean
 }
 
-/** Annual or monthly. What Apple charges is the largest price on each, as App Review requires. */
+/** Monthly or annual. What Apple charges is the largest price on each, as App Review requires. */
 export function PlanChoice({ offers, selected, onSelect, disabled }: PlanChoiceProps) {
   return (
     <View className="gap-3" accessibilityRole="radiogroup">
