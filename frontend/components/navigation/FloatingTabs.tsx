@@ -43,9 +43,9 @@ export function TabBarSpacer() {
 }
 
 export interface FloatingTab {
-  /** The route's name under (tabs), e.g. "(home)" or "calendar". */
+  /** The route's name under (tabs), e.g. "home" or "accounts". */
   name: string
-  href: '/' | '/calendar' | '/net-worth' | '/settings'
+  href: '/home' | '/accounts' | '/details' | '/budgets' | '/settings'
   label: string
   icon: ComponentProps<typeof Ionicons>['name']
   /** Tapped again while already showing — Home uses it to go back to its top. */

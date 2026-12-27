@@ -1,17 +1,16 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { colors, hexToRgba } from '@/constants/theme'
 import { useTransactionFeed } from '@/hooks/useTransactionFeed'
+import { useSelectedMonth } from '@/hooks/useSelectedMonth'
 import { useBudgets } from '@/hooks/useBudgets'
 import { useCategories } from '@/hooks/useCategories'
 import { AmountInput } from '@/components/budgets/AmountInput'
 import { AlertLevelPicker, AlertLine, type AlertLevel } from '@/components/budgets/AlertLevelPicker'
 import { AmountChip, BudgetRow, CategoryWell, RowGroup, SuggestionChip } from '@/components/budgets/BudgetRows'
 import { MonthNavigator } from '@/components/transactions/MonthNavigator'
-import { GlassButton } from '@/components/ui/GlassButton'
 import { HeroSurfaceContext } from '@/components/ui/HeroGlass'
 import { BottomSheet, useSheetScroll } from '@/components/ui/BottomSheet'
 import { TextField } from '@/components/ui/TextField'
@@ -21,7 +20,7 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { LoadingScreen } from '@/components/ui/LoadingScreen'
 import { ensureNotificationPermission } from '@/lib/notifications/permission'
 import { formatAmount } from '@/lib/format/money'
-import { filterByMonth, monthFromParams, shiftMonth, type YearMonth } from '@/lib/transactions/filterByMonth'
+import { filterByMonth, shiftMonth } from '@/lib/transactions/filterByMonth'
 import { dailyAllowance, monthElapsedFraction, monthKey, resolveBudgetsForMonth, suggestBudgetAmount } from '@/lib/budgets/budgetMath'
 import { aggregateMonth } from '@/lib/transactions/aggregateMonth'
 import { BudgetPaceRing } from '@/components/budgets/BudgetPaceRing'
@@ -55,14 +54,7 @@ function toDollarText(n: number): string {
  */
 export default function BudgetsScreen() {
   const sheetScroll = useSheetScroll()
-  const params = useLocalSearchParams<{ year?: string; month?: string }>()
-  const [month, setMonth] = useState<YearMonth>(() => monthFromParams(params))
-  // Opens on the month Home was showing, not whichever was browsed here last time.
-  useFocusEffect(
-    useCallback(() => {
-      setMonth(monthFromParams({ year: params.year, month: params.month }))
-    }, [params.year, params.month]),
-  )
+  const [month, setMonth] = useSelectedMonth()
   const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null)
   const [amountText, setAmountText] = useState('')
   const [alertOn, setAlertOn] = useState(false)
@@ -224,22 +216,15 @@ export default function BudgetsScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerClassName="gap-8 px-5 pb-6 pt-3">
-        {/* The same header as the Expenses / Income page: a round back button, the month as a pill
-            centred on the row. White chips here, on the plain page. */}
         <HeroSurfaceContext.Provider value="plain">
-          <View className="flex-row items-center justify-between">
-            <View pointerEvents="box-none" className="absolute bottom-0 left-0 right-0 top-0 items-center justify-center">
-              <MonthNavigator
-                variant="pill"
-                month={month}
-                onPrevious={() => setMonth(shiftMonth(month, -1))}
-                onNext={() => setMonth(shiftMonth(month, 1))}
-                onSelect={setMonth}
-              />
-            </View>
-            <GlassButton onPress={() => router.back()} accessibilityLabel="Back">
-              <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
-            </GlassButton>
+          <View className="items-center">
+            <MonthNavigator
+              variant="pill"
+              month={month}
+              onPrevious={() => setMonth(shiftMonth(month, -1))}
+              onNext={() => setMonth(shiftMonth(month, 1))}
+              onSelect={setMonth}
+            />
           </View>
         </HeroSurfaceContext.Provider>
 

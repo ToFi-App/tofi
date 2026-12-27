@@ -58,7 +58,7 @@ export default function CalendarTab() {
   )
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: pageBackdrop.stops[0] }} edges={['top']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: pageBackdrop.stops[0] }} edges={['top', 'left', 'right']}>
       <PageBackdrop />
       <MonthCalendar
         month={month}

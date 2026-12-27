@@ -39,7 +39,6 @@ import { GlassSwitch } from '@/components/ui/GlassSwitch'
 import { HeroSurfaceContext } from '@/components/ui/HeroGlass'
 import { PageBackdrop } from '@/components/ui/PageBackdrop'
 import { SwipeViews } from '@/components/ui/SwipeViews'
-import type { YearMonth } from '@/lib/transactions/filterByMonth'
 
 const VIEW_OPTIONS: Array<IconSwitchOption<'grid' | 'chart'>> = [
   { value: 'grid', icon: 'grid-outline', label: 'Summary' },
@@ -163,8 +162,6 @@ export default function DashboardScreen() {
     )
   }
 
-  const monthParams = (target: YearMonth) => ({ year: String(target.year), month: String(target.month) })
-
   function changeView(next: 'grid' | 'chart', page = 0) {
     setChartPage(page)
     setView(next)
@@ -283,7 +280,7 @@ export default function DashboardScreen() {
                 </View>
                 <BudgetLine
                   budget={monthBudget}
-                  onPress={() => router.push({ pathname: '/(tabs)/(home)/budgets', params: monthParams(month) })}
+                  onPress={() => router.navigate('/(tabs)/budgets')}
                 />
                 {/* Two tiles side by side, stretched to one height: how much of what came in was kept,
                     and spending against last month. */}
@@ -300,7 +297,7 @@ export default function DashboardScreen() {
                   title="Expenses"
                   total={totalExpense}
                   tiles={expenseTiles}
-                  onPress={() => router.push({ pathname: '/(tabs)/(home)/categories', params: { mode: 'expense' } })}
+                  onPress={() => router.push({ pathname: '/(tabs)/home/categories', params: { mode: 'expense' } })}
                 />
               ) : null}
               {incomeTiles.length > 0 ? (
@@ -308,7 +305,7 @@ export default function DashboardScreen() {
                   title="Income"
                   total={totalIncome}
                   tiles={incomeTiles}
-                  onPress={() => router.push({ pathname: '/(tabs)/(home)/categories', params: { mode: 'income' } })}
+                  onPress={() => router.push({ pathname: '/(tabs)/home/categories', params: { mode: 'income' } })}
                 />
               ) : null}
             </Animated.View>

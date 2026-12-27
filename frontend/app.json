@@ -4,7 +4,7 @@
     "slug": "ledge",
     "scheme": "ledge",
     "version": "1.0.7",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "backgroundColor": "#FAFAF8",

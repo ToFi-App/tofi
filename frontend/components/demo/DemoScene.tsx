@@ -3,7 +3,6 @@ import { LogBox, Platform, Settings } from 'react-native'
 import { useOpenGroup, useTransactionEditorActions } from '@/components/transactions/TransactionEditorProvider'
 import { useTransactionFeed } from '@/hooks/useTransactionFeed'
 import { useTransactionGroups } from '@/hooks/useTransactionGroups'
-import { setNetWorthScope } from '@/hooks/useNetWorthScope'
 import { openScene } from '@/lib/demo/scenes'
 import { reportError } from '@/lib/observability/log'
 
@@ -52,7 +51,6 @@ export function DemoScene() {
       for (let name = await nextScene(); name; name = await nextScene()) {
         // What the last scene left open.
         closeGroup()
-        setNetWorthScope('overview')
         await openScene(name, { openGroup, openTransaction, feed, settle })
         await settle()
       }

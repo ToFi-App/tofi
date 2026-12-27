@@ -9,9 +9,8 @@ function subscribe(listener: () => void) {
 }
 
 /**
- * Which investment account the Investments view shows, or null for all of them. Module state rather
- * than a route param because Net Worth sets it right before switching to that view (useNetWorthScope),
- * from a screen that isn't a route of its own.
+ * Which investment account the Investments page shows, or null for all of them. Set by Accounts right
+ * before it opens the page, and by the page's own account filter.
  */
 export function setInvestmentAccountFilter(accountId: string | null) {
   if (accountId === selected) return

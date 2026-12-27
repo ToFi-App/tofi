@@ -1,9 +1,8 @@
 import { useMemo } from 'react'
-import { Pressable, ScrollView, Text, View } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
+import { ScrollView } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { router, useLocalSearchParams } from 'expo-router'
-import { colors, pageBackdrop } from '@/constants/theme'
+import { Stack, useLocalSearchParams } from 'expo-router'
+import { pageBackdrop } from '@/constants/theme'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { useInvestmentScope } from '@/hooks/useInvestmentScope'
 import { HoldingDetail } from '@/components/accounts/HoldingDetail'
@@ -37,16 +36,9 @@ export default function HoldingScreen() {
   }, [holdings, holding])
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: pageBackdrop.stops[0] }} edges={['top']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: pageBackdrop.stops[0] }} edges={['left', 'right']}>
       <PageBackdrop />
-      <View className="flex-row items-center gap-2 px-5 pb-2 pt-3">
-        <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Back">
-          <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
-        </Pressable>
-        <Text className="font-display text-lg text-textPrimary" numberOfLines={1}>
-          {holding ? (holding.ticker ?? holding.name ?? '') : ''}
-        </Text>
-      </View>
+      <Stack.Screen options={{ title: holding ? (holding.ticker ?? holding.name ?? '') : '' }} />
       {holding ? (
         <ScrollView contentInsetAdjustmentBehavior="automatic" className="px-5" contentContainerClassName="pb-10">
           <HoldingDetail

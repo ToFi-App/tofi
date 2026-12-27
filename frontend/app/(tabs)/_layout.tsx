@@ -1,7 +1,6 @@
 import { useRef } from 'react'
-import { Ionicons } from '@expo/vector-icons'
 import { Redirect, usePathname } from 'expo-router'
-import { NativeTabs } from 'expo-router/unstable-native-tabs'
+import { NativeTabs } from 'expo-router/native-tabs'
 import { isLiquidGlassAvailable } from 'expo-glass-effect'
 import { demo } from '@/lib/demo'
 import { useSession } from '@/lib/supabase/auth'
@@ -16,7 +15,6 @@ import { LoadingScreen } from '@/components/ui/LoadingScreen'
 import { colors } from '@/constants/theme'
 import { FloatingTabs } from '@/components/navigation/FloatingTabs'
 import { requestHomeTop } from '@/hooks/useHomeTabReselect'
-import { setNetWorthScope } from '@/hooks/useNetWorthScope'
 import { haptics } from '@/lib/ui/haptics'
 import { WhatsNewSheet } from '@/components/whatsNew/WhatsNewSheet'
 
@@ -73,18 +71,17 @@ const { Trigger } = NativeTabs
  */
 const HAS_LIQUID_GLASS = isLiquidGlassAvailable()
 
-/**
- * Ionicons rather than SF Symbols, tinted by the bar itself: teal when selected, grey otherwise.
- *
- * A function, not a component: a Trigger reads its children by element type, so a wrapper
- * component around Trigger.Icon would not be recognized as the icon.
- */
-function tabIcon(name: React.ComponentProps<typeof Ionicons>['name']) {
-  return <Trigger.Icon src={<Trigger.VectorIcon family={Ionicons} name={name} />} renderingMode="template" />
-}
-
-/** Home's own screens, as paths: groups aren't part of the path, so its index is the root. */
-const HOME_PATHS = new Set(['/', '/budgets'])
+/** The five tabs, in order: an SF Symbol each for the system bar, an Ionicon for the drawn one. */
+const TABS = [
+  // Where the money goes this month, by category.
+  { name: 'home', label: 'Home', sf: { default: 'house', selected: 'house.fill' }, icon: 'home' },
+  // What there is: every account, the net worth they add up to, and the invested part of it.
+  { name: 'accounts', label: 'Accounts', sf: { default: 'wallet.bifold', selected: 'wallet.bifold.fill' }, icon: 'wallet' },
+  // The month transaction by transaction, with the calendar behind its header button.
+  { name: 'details', label: 'Details', sf: 'list.bullet', icon: 'list' },
+  { name: 'budgets', label: 'Budgets', sf: { default: 'chart.pie', selected: 'chart.pie.fill' }, icon: 'pie-chart' },
+  { name: 'settings', label: 'Settings', sf: { default: 'gearshape', selected: 'gearshape.fill' }, icon: 'settings' },
+] as const
 
 export default function TabsLayout() {
   const { session, isLoading } = useSession()
@@ -96,13 +93,10 @@ export default function TabsLayout() {
   if (isLoading) return <LoadingScreen />
   if (!session) return <Redirect href="/(auth)/login" />
 
-  const onHomeReselect = () => {
-    if (HOME_PATHS.has(pathname)) requestHomeTop()
-  }
-  // Net Worth tapped again on its own screen: back to its starting view, the Overview. On a
-  // position's page iOS pops back to that screen first, so that tap leaves the view as it was.
-  const onNetWorthReselect = () => {
-    if (pathname === '/net-worth') setNetWorthScope('overview')
+  // Home tapped again while it's showing goes back to its top. From another tab the path is that
+  // tab's, so it returns to Home as it was left.
+  const onReselect = (name: string) => {
+    if (name === 'home' && pathname === '/home') requestHomeTop()
   }
 
   // The provider wraps the watcher as well as the screens: it is a feed consumer too, and one
@@ -120,7 +114,8 @@ export default function TabsLayout() {
       {/* On iOS 26 and later, NativeTabs: the system UITabBarController, built against the iOS 26
           SDK the floating Liquid Glass bar. The bar sits over screen content, so each tab's main
           ScrollView sets contentInsetAdjustmentBehavior to inset for it, and anything pinned to the
-          bottom offsets by useSafeAreaInsets().bottom. Before iOS 26 the system bar can't float, so
+          bottom offsets by useSafeAreaInsets().bottom. On iPhone Duo iOS moves the bar, and each
+          stack's header buttons, into the vertical bar at the side. Before iOS 26 the system bar can't float, so
           FloatingTabs draws a matching capsule instead, with the screens ending above it.
 
           disableTransparentOnScrollEdge stays as a guard: on iOS 17/18 the system bar goes fully
@@ -129,6 +124,8 @@ export default function TabsLayout() {
       {HAS_LIQUID_GLASS ? (
       <NativeTabs
         tintColor={colors.primary}
+        // Stays a tab bar on wide screens, where iOS would otherwise turn it into a sidebar.
+        preferredPlacement="tabBar"
         disableTransparentOnScrollEdge
         // The same select tick FloatingTabs gives on a switch; a re-tap stays silent there too.
         screenListeners={({ route }) => ({
@@ -140,40 +137,24 @@ export default function TabsLayout() {
           },
         })}
       >
-        {/* Home is where the money goes (with budgets inside it), Calendar the same month day by day,
-            Net Worth what there is — the overview, and the invested part of it, behind one switch. */}
-        {/* Tapped again while already on Home, it takes Home back to its top. From another tab it
-            returns to Home as it was left — that tap's path is the other tab's, not Home's. */}
-        <Trigger
-          name="(home)"
-          listeners={{ tabPress: onHomeReselect }}
-        >
-          <Trigger.Label>Home</Trigger.Label>
-          {tabIcon('home')}
-        </Trigger>
-        <Trigger name="calendar">
-          <Trigger.Label>Calendar</Trigger.Label>
-          {tabIcon('calendar')}
-        </Trigger>
-        <Trigger name="net-worth" listeners={{ tabPress: onNetWorthReselect }}>
-          <Trigger.Label>Net Worth</Trigger.Label>
-          {tabIcon('wallet')}
-        </Trigger>
-        <Trigger name="settings">
-          <Trigger.Label>Settings</Trigger.Label>
-          {tabIcon('settings')}
-        </Trigger>
+        {TABS.map((tab) => (
+          <Trigger key={tab.name} name={tab.name} listeners={{ tabPress: () => onReselect(tab.name) }}>
+            <Trigger.Label>{tab.label}</Trigger.Label>
+            <Trigger.Icon sf={tab.sf} />
+          </Trigger>
+        ))}
       </NativeTabs>
       ) : (
-        // Before iOS 26: the same four tabs in a floating capsule of our own, with the screens
+        // Before iOS 26: the same five tabs in a floating capsule of our own, with the screens
         // running under it as they do under the system bar on iOS 26.
         <FloatingTabs
-          tabs={[
-            { name: '(home)', href: '/', label: 'Home', icon: 'home', onReselect: onHomeReselect },
-            { name: 'calendar', href: '/calendar', label: 'Calendar', icon: 'calendar' },
-            { name: 'net-worth', href: '/net-worth', label: 'Net Worth', icon: 'wallet', onReselect: onNetWorthReselect },
-            { name: 'settings', href: '/settings', label: 'Settings', icon: 'settings' },
-          ]}
+          tabs={TABS.map((tab) => ({
+            name: tab.name,
+            href: `/${tab.name}` as const,
+            label: tab.label,
+            icon: tab.icon,
+            onReselect: () => onReselect(tab.name),
+          }))}
         />
       )}
       </AuthedShell>

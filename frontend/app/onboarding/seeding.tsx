@@ -43,7 +43,7 @@ export default function SeedingScreen() {
       setCompleted((prev) => new Set(prev).add('mappings'))
 
       haptics.success()
-      router.replace('/(tabs)')
+      router.replace('/(tabs)/home')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong setting up your account.')
     }

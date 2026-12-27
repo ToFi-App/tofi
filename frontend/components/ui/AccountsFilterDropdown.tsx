@@ -92,58 +92,83 @@ export function AccountsFilterDropdown({
         </Pressable>
       )}
 
-      <BottomSheet visible={isOpen} onClose={() => setIsOpen(false)}>
-        <View className="flex-row items-center justify-between px-5 py-3">
-          <Pressable onPress={() => setIsOpen(false)} hitSlop={8}>
-            <Ionicons name="close" size={22} color={colors.textSecondary} />
-          </Pressable>
-          <Text className="font-display text-md text-textPrimary">Select Account</Text>
-          <View style={{ width: 22 }} />
-        </View>
+      <AccountFilterSheet
+        visible={isOpen}
+        onClose={() => setIsOpen(false)}
+        accounts={accounts}
+        selectedAccountId={selectedAccountId}
+        onSelect={onSelect}
+      />
+    </>
+  )
+}
 
-        <ScrollView className="px-5">
+/** The list an account filter opens: all accounts, or one. */
+export function AccountFilterSheet({
+  visible,
+  onClose,
+  accounts,
+  selectedAccountId,
+  onSelect,
+}: {
+  visible: boolean
+  onClose: () => void
+  accounts: Account[]
+  selectedAccountId: string | null
+  onSelect: (accountId: string | null) => void
+}) {
+  return (
+    <BottomSheet visible={visible} onClose={onClose}>
+      <View className="flex-row items-center justify-between px-5 py-3">
+        <Pressable onPress={onClose} hitSlop={8}>
+          <Ionicons name="close" size={22} color={colors.textSecondary} />
+        </Pressable>
+        <Text className="font-display text-md text-textPrimary">Select Account</Text>
+        <View style={{ width: 22 }} />
+      </View>
+
+      <ScrollView className="px-5">
+        <Pressable
+          onPress={() => {
+            onSelect(null)
+            onClose()
+          }}
+          className="flex-row items-center justify-between py-4 border-b"
+          style={{ borderColor: colors.border }}
+        >
+          <View className="flex-row items-center gap-3">
+            {/* Every account at once: a stack of cards in the same tile the fallback glyphs use. */}
+            <View className="items-center justify-center rounded-sm" style={{ width: 28, height: 28, backgroundColor: colors.primaryMuted }}>
+              <Ionicons name="albums" size={15} color={colors.primary} />
+            </View>
+            <Text className="font-sansMed text-base text-textPrimary">All</Text>
+          </View>
+          {selectedAccountId === null ? <Ionicons name="checkmark-circle" size={20} color={colors.primary} /> : null}
+        </Pressable>
+        {accounts.map((account) => (
           <Pressable
+            key={account.account_id}
             onPress={() => {
-              onSelect(null)
-              setIsOpen(false)
+              onSelect(account.account_id)
+              onClose()
             }}
             className="flex-row items-center justify-between py-4 border-b"
             style={{ borderColor: colors.border }}
           >
-            <View className="flex-row items-center gap-3">
-              {/* Every account at once: a stack of cards in the same tile the fallback glyphs use. */}
-              <View className="items-center justify-center rounded-sm" style={{ width: 28, height: 28, backgroundColor: colors.primaryMuted }}>
-                <Ionicons name="albums" size={15} color={colors.primary} />
-              </View>
-              <Text className="font-sansMed text-base text-textPrimary">All</Text>
+            {/* The account's bank logo, or its fallback glyph — the same mark it has in the accounts list. */}
+            <View className="flex-1 flex-row items-center gap-3">
+              <AccountIcon logo={account.institutionLogo} variant={accountVariant(account)} itemId={account.itemId} />
+              <Text className="flex-1 font-sansMed text-base text-textPrimary" numberOfLines={1}>
+                {account.name}
+              </Text>
             </View>
-            {selectedAccountId === null ? <Ionicons name="checkmark-circle" size={20} color={colors.primary} /> : null}
+            {selectedAccountId === account.account_id ? (
+              <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
+            ) : null}
           </Pressable>
-          {accounts.map((account) => (
-            <Pressable
-              key={account.account_id}
-              onPress={() => {
-                onSelect(account.account_id)
-                setIsOpen(false)
-              }}
-              className="flex-row items-center justify-between py-4 border-b"
-              style={{ borderColor: colors.border }}
-            >
-              {/* The account's bank logo, or its fallback glyph — the same mark it has in the accounts list. */}
-              <View className="flex-1 flex-row items-center gap-3">
-                <AccountIcon logo={account.institutionLogo} variant={accountVariant(account)} itemId={account.itemId} />
-                <Text className="flex-1 font-sansMed text-base text-textPrimary" numberOfLines={1}>
-                  {account.name}
-                </Text>
-              </View>
-              {selectedAccountId === account.account_id ? (
-                <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
-              ) : null}
-            </Pressable>
-          ))}
-        </ScrollView>
-      </BottomSheet>
-    </>
+        ))}
+      </ScrollView>
+    </BottomSheet>
   )
 }
 
