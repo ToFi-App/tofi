@@ -148,6 +148,13 @@
       "when": 1798341112566,
       "tag": "0020_category_delete_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798345203824,
+      "tag": "0021_add_subscriptions",
+      "breakpoints": true
     }
   ]
 }
