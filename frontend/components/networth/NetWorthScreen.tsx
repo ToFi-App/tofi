@@ -11,6 +11,7 @@ import { usePullToRefresh } from '@/hooks/usePullToRefresh'
 import { usePlaidCredentials } from '@/hooks/usePlaidCredentials'
 import { useAddAccountFlow } from '@/hooks/useAddAccountFlow'
 import { useSubscription } from '@/hooks/useSubscription'
+import { usePlanEndedDismissed } from '@/hooks/usePlanEndedDismissed'
 import { PlanEndedCard } from '@/components/subscription/PlanEndedCard'
 import { AccountRow } from '@/components/accounts/AccountRow'
 import { NetWorthPanel } from '@/components/accounts/NetWorthPanel'
@@ -59,6 +60,7 @@ export function NetWorthScreen() {
   const credentials = usePlaidCredentials()
   const addAccount = useAddAccountFlow()
   const { access, overview } = useSubscription()
+  const planEnded = usePlanEndedDismissed(overview?.plan)
   const { error, setError, isConnecting } = addAccount
 
   // Investments are assets but not spendable cash — buys/sells/dividends inside them are
@@ -182,8 +184,12 @@ export function NetWorthScreen() {
 
         {/* Why connected accounts are missing. With none connected yet nothing is said: the "+" above
             is the way to add one. */}
-        {access === 'none' && overview?.plan ? (
-          <PlanEndedCard plan={overview.plan} onSubscribe={() => router.push('/(tabs)/settings/plan')} />
+        {access === 'none' && overview?.plan && !planEnded.isDismissed ? (
+          <PlanEndedCard
+            plan={overview.plan}
+            onSubscribe={() => router.push('/(tabs)/settings/plan')}
+            onDismiss={planEnded.dismiss}
+          />
         ) : null}
 
         {/* A failed reorder has already been rolled back to the server's order in the cache,
