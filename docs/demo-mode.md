@@ -37,17 +37,18 @@ The pages are designed and exported outside this repo, in `~/tofi-app-store-page
 
 ## Changing the data
 
-- **The person's spending, trips and paybacks:** `lib/demo/data/spending.ts`
-- **Shops and employers:** `lib/demo/data/merchants.ts`
-- **Accounts, budgets and groups:** `lib/demo/data/index.ts`
-- **Investments:** `lib/demo/data/investments.ts`
-- **Today's date:** `lib/demo/clock.ts`. Everything else is placed relative to it.
+- **The person's spending, trips and paybacks:** `lib/sampleData/spending.ts`
+- **Shops and employers:** `lib/sampleData/merchants.ts`
+- **Accounts, budgets and groups:** `lib/sampleData/index.ts`
+- **Investments:** `lib/sampleData/investments.ts`
+- **Today's date:** `lib/sampleData/today.ts`. Everything else is placed relative to it.
 
 Keep every bank, shop and person made up. When a screen calls a new backend procedure, answer it in
 `lib/demo/server.ts`; until then the app says which one is missing.
 
 ## Keeping it out of releases
 
-Everything is behind `lib/demo/index.ts`, which a release build drops. `npm run check:demo-leak`
+Everything is behind `lib/demo/index.ts`, which a release build drops. The made-up data itself is
+the exception: the tour (`components/tour`) plays on it, so it ships. `npm run check:demo-leak`
 bundles a release and fails if any demo code is inside. The EAS workflow runs it before every build
 and update.

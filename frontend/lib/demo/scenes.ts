@@ -1,7 +1,7 @@
 import { router, type Href } from 'expo-router'
 import type { FeedItem } from '@/lib/transactions/resolveFeed'
 import { setNetWorthScope } from '@/hooks/useNetWorthScope'
-import { demoId } from './data/ids'
+import { demoId } from '@/lib/sampleData/ids'
 
 interface SceneActions {
   openGroup: (groupId: string) => void

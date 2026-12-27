@@ -1,4 +1,5 @@
 import { useEffect, useState, type ComponentProps, type ReactNode } from 'react'
+import { router } from 'expo-router'
 import { ActivityIndicator, Linking, Pressable, ScrollView, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { colors } from '@/constants/theme'
@@ -6,6 +7,7 @@ import { PRIVACY_POLICY_URL, TERMS_URL } from '@/constants/links'
 import { AuroraBackdrop } from '@/components/subscription/AuroraBackdrop'
 import { PlanBadge } from '@/components/subscription/PlanBadge'
 import { PlanChoice } from '@/components/subscription/PlanChoice'
+import { TourLink } from '@/components/subscription/TourLink'
 import { Button } from '@/components/ui/Button'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { usePlanPurchase } from '@/hooks/usePlanPurchase'
@@ -16,7 +18,7 @@ import { trialReminderDate } from '@/lib/subscription/trialReminder'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const ICON_SIZE = 40
-/** Leaves room on a tall screen for a message above the plans, so the points don't move when one appears. */
+/** Leaves room on a tall screen for the tour's link, or a message in its place, so the points never move. */
 const POINTS_MAX_HEIGHT = 280
 
 interface Point {
@@ -52,7 +54,7 @@ function Points({ points, isTimeline }: { points: Point[]; isTimeline: boolean }
                 <View className="my-1 w-[3px] flex-1 rounded-full" style={{ backgroundColor: isFilled ? colors.primary : colors.surface }} />
               ) : null}
             </View>
-            <View className={`flex-1 gap-0.5 ${isLast ? '' : 'pb-5'}`}>
+            <View className={`flex-1 gap-0.5 ${isLast ? '' : 'pb-4'}`}>
               <Text className="font-sansSemi text-md text-textPrimary">{title}</Text>
               <Text className="font-sans text-base leading-5 text-textPrimary">{text}</Text>
             </View>
@@ -121,7 +123,7 @@ export function Paywall({ onActive, onNotNow, endedPlan, insets, children }: Pay
     <View className="flex-1">
       <AuroraBackdrop />
       <View className="flex-1" style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1 }} contentContainerClassName="gap-7 px-5 pb-6 pt-4" alwaysBounceVertical={false}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1 }} contentContainerClassName="gap-5 px-5 pb-2 pt-4" alwaysBounceVertical={false}>
           <View className="items-center gap-4">
             {/* Not over a trial's timeline, which fills the screen with its three steps already. */}
             {trialEnds ? null : <PlanBadge kind={endedPlan?.period === 'trial' ? 'trial' : 'paid'} size={64} />}
@@ -149,7 +151,12 @@ export function Paywall({ onActive, onNotNow, endedPlan, insets, children }: Pay
 
         {/* Pinned with the button, so nobody can buy without seeing which plan is chosen. */}
         <View className="gap-3 px-5 pb-3 pt-2">
-          {error ? <ErrorBanner message={error} onDismiss={dismissError} /> : null}
+          {/* A message takes the tour's spot while it's up. Pinned, so a small screen doesn't hide it behind the plans. */}
+          {error ? (
+            <ErrorBanner message={error} onDismiss={dismissError} />
+          ) : (
+            <TourLink onPress={() => router.push('/tour')} />
+          )}
           {!isAvailable ? (
             <Text className="py-4 text-center font-sansMed text-base text-textPrimary">Update ToFi from the App Store to start a plan.</Text>
           ) : loadFailed && !offers ? (

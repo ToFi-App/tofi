@@ -1,7 +1,7 @@
 import type {
   Account, Budget, Institution, ManualTransaction, TransactionGroup, TransactionGroupMember, TransactionOverride, TransferDismissal,
 } from '@/types/domain'
-import { DEMO_TODAY } from '../clock'
+import { SAMPLE_TODAY } from './today'
 import { createCategories } from './categories'
 import { dayIn } from './dates'
 import { BROKERAGE, CARD, CHECKING, MARLOWE, NORTHLIGHT, ROTH, SAVINGS, TIDEWELL, demoId } from './ids'
@@ -116,7 +116,7 @@ export function createSampleData() {
     transactionOverrides: [] as TransactionOverride[],
     transferDismissals: [] as TransferDismissal[],
     accountOrders: [] as Array<{ accountId: string; position: number }>,
-    syncedAt: `${DEMO_TODAY}T07:30:00Z`,
+    syncedAt: `${SAMPLE_TODAY}T07:30:00Z`,
   }
 }
 

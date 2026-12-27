@@ -5,14 +5,10 @@ import type { SheetScroll } from '@/components/ui/BottomSheet'
 import { CategoryIcon } from '@/components/categories/CategoryIcon'
 import { CategoryPicker } from '@/components/categories/CategoryPicker'
 import { LinkedTransactions } from '@/components/transactions/LinkedTransactions'
+import { TransactionSummary } from '@/components/transactions/TransactionSummary'
 import { Button } from '@/components/ui/Button'
 import { TextField } from '@/components/ui/TextField'
 import { formatAmount } from '@/lib/format/money'
-import { formatFullDate } from '@/lib/format/date'
-import { amountSign, transactionAmountColor } from '@/lib/transactions/amountDisplay'
-import { linkPillLabel } from '@/lib/transactions/linkSummary'
-import { useAccountMarks } from '@/hooks/useAccountMarks'
-import { AccountMarkChip } from '@/components/accounts/AccountMarkChip'
 import { colors, hexToRgba } from '@/constants/theme'
 import { TRANSFER_TYPES } from '@/lib/transfers/registry'
 import type { FeedItem, FeedLink } from '@/lib/transactions/resolveFeed'
@@ -49,7 +45,6 @@ export function TransactionDetailSheet({ sheetScroll, item, categories, subcateg
   const [markReimbursed, setMarkReimbursed] = useState(false)
   const [markTransfer, setMarkTransfer] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
-  const accountMarks = useAccountMarks()
   // Above the early return, so the hook order holds while the sheet is empty.
   const { group, isDerived: isGroupDerived } = useItemGroup(item?.id ?? null)
 
@@ -78,9 +73,6 @@ export function TransactionDetailSheet({ sheetScroll, item, categories, subcateg
 
   if (!item) return null
 
-  const accountMark = item.accountId ? accountMarks.get(item.accountId) ?? null : null
-  const amountColor = transactionAmountColor(item)
-  const pillLabel = linkPillLabel(item)
   const selectedCategory = categories.find((c) => c.id === categoryId) ?? null
   // The vendor rule only means something when the category is being changed — it's what would be
   // applied — so the toggle appears then and not otherwise.
@@ -127,43 +119,7 @@ export function TransactionDetailSheet({ sheetScroll, item, categories, subcateg
       <SheetHeader title={item.merchantName} onClose={onClose} />
 
       <ScrollView {...sheetScroll.scrollProps} className="px-5" contentContainerClassName="gap-4 pb-10">
-        {/* The transaction itself, centred: which card it hit, what it came to, when. */}
-        <View className="items-center gap-3 pt-1">
-          <AccountMarkChip mark={accountMark} ringColor={amountColor} size={56} />
-
-          <Text className="font-display text-2xl" style={{ color: amountColor }}>
-            {amountSign(item)}{formatAmount(Math.abs(item.amount))}
-          </Text>
-          <Text className="font-sansMed text-sm text-textSecondary">{formatFullDate(item.date)}</Text>
-
-          {item.pending ? (
-            <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: hexToRgba(colors.textMuted, 0.14) }}>
-              <Text className="font-sansMed text-xs" style={{ color: colors.textMuted }}>
-                Pending — not yet reflected in the account balance
-              </Text>
-            </View>
-          ) : null}
-
-          {groupPill ? (
-            <Pressable
-              onPress={() => onOpenGroup(groupPill.id)}
-              hitSlop={6}
-              accessibilityRole="button"
-              accessibilityLabel={`Open group ${groupPill.name}`}
-              className="flex-row items-center gap-0.5 rounded-full px-2.5 py-1"
-              style={{ backgroundColor: hexToRgba(groupPill.color, 0.14) }}
-            >
-              <Text className="font-sansMed text-xs" numberOfLines={1} style={{ color: groupPill.color }}>
-                Group: {groupPill.name}
-              </Text>
-              <Ionicons name="chevron-forward" size={11} color={groupPill.color} />
-            </Pressable>
-          ) : pillLabel ? (
-            <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: hexToRgba(colors.reimbursed, 0.14) }}>
-              <Text className="font-sansMed text-xs" style={{ color: colors.reimbursed }}>{pillLabel}</Text>
-            </View>
-          ) : null}
-        </View>
+        <TransactionSummary item={item} group={groupPill} onOpenGroup={onOpenGroup} />
 
         {/* The category is settled far more often than it's changed, so the sheet shows what it
             currently is and keeps the picker — a wide scrolling strip of tiles — behind a tap. */}

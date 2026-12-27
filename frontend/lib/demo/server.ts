@@ -1,7 +1,7 @@
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server'
 import type { AppRouter } from '@/types/backend'
-import type { SampleData } from './data'
-import { demoId } from './data/ids'
+import type { SampleData } from '@/lib/sampleData'
+import { demoId } from '@/lib/sampleData/ids'
 
 type Inputs = inferRouterInputs<AppRouter>
 type Outputs = inferRouterOutputs<AppRouter>

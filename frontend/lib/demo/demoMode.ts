@@ -1,7 +1,7 @@
 import './installClock'
 import type { FinanceKitModule } from '@/lib/financekit/syncEngine'
 import { createDemoAuth } from './auth'
-import { createSampleData } from './data'
+import { createSampleData } from '@/lib/sampleData'
 import { demoLink } from './link'
 import { createDemoServer } from './server'
 

@@ -6,14 +6,14 @@ import { useCollapseOnScroll } from '@/hooks/useCollapseOnScroll'
 import { useLazyScopeOnScroll } from '@/hooks/useLazyScopeOnScroll'
 import { CALENDAR_BAR_HEIGHT, CollapsedCalendarBar } from '@/components/home/CollapsedCalendarBar'
 import type { DayOffset } from '@/lib/transactions/dayStrip'
-import { colors, shadow } from '@/constants/theme'
+import { colors } from '@/constants/theme'
 import { useTransactionFeed } from '@/hooks/useTransactionFeed'
 import { usePullToRefresh } from '@/hooks/usePullToRefresh'
 import type { FeedItem } from '@/lib/transactions/resolveFeed'
 import { useAccounts } from '@/hooks/useAccounts'
 import { useTransfers } from '@/hooks/useTransfers'
 import { DayGroupedTransactions } from '@/components/transactions/DayGroupedTransactions'
-import { CalendarCell } from '@/components/transactions/CalendarCell'
+import { MonthCard, daysOf } from '@/components/home/MonthCard'
 import { useMonthSwipe } from '@/components/home/useMonthSwipe'
 import { useTransactionEditorActions } from '@/components/transactions/TransactionEditorProvider'
 import { TransferSuggestionsBanner, TransferSuggestionsSheet } from '@/components/transfers/TransferSuggestionsSheet'
@@ -21,14 +21,13 @@ import { useTransferDismissals } from '@/hooks/useTransferDismissals'
 import { LazyImageScope, useLazyScope } from '@/components/ui/LazyImage'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { LoadErrorBanner } from '@/components/ui/LoadErrorBanner'
-import { formatMaskableAmount } from '@/lib/format/money'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { useCalendarShade } from '@/hooks/useCalendarShade'
 import { filterByMonth, type YearMonth } from '@/lib/transactions/filterByMonth'
 import { aggregateMonth } from '@/lib/transactions/aggregateMonth'
 import { toDateKey } from '@/lib/dates/dateKey'
 import type { TransferSuggestion } from '@/hooks/useTransactionFeed'
-import { monthDayActivity, type DayHeat, type DaySquare } from '@/lib/transactions/daySquares'
+import { monthDayActivity } from '@/lib/transactions/daySquares'
 import { TabBarSpacer } from '@/components/navigation/FloatingTabs'
 import { useSubcategories } from '@/hooks/useSubcategories'
 import {
@@ -44,10 +43,6 @@ import { GroupsCard } from '@/components/groups/GroupsCard'
 import { useTransactionGroups } from '@/hooks/useTransactionGroups'
 import { groupShowsInMonth, summarizeGroup } from '@/lib/groups/groups'
 import type { RowGroup } from '@/components/transactions/DayGroupedTransactions'
-
-/** Shared empty values, so a quiet day passes the same objects every render. */
-const NO_SQUARES: DaySquare[] = []
-const NO_HEAT: DayHeat = { tone: 'expense', intensity: 0 }
 
 type TransactionFeedState = ReturnType<typeof useTransactionFeed>
 
@@ -210,19 +205,7 @@ function MonthCalendarContent({
 
   const expandCalendar = useCallback(() => scrollRef.current?.scrollTo({ y: 0, animated: true }), [scrollRef])
 
-  const daysInMonth = new Date(month.year, month.month, 0).getDate()
-  const firstWeekday = new Date(month.year, month.month - 1, 1).getDay()
   const todayKey = toDateKey(new Date())
-
-  const calendarDays = useMemo(() => {
-    const days: Array<{ day: number; dateKey: string } | null> = []
-    for (let i = 0; i < firstWeekday; i++) days.push(null)
-    for (let day = 1; day <= daysInMonth; day++) {
-      const dateKey = `${month.year}-${String(month.month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
-      days.push({ day, dateKey })
-    }
-    return days
-  }, [month, daysInMonth, firstWeekday])
 
   const { spendByDay, spendByDayCategory, totalExpense, totalIncome } = useMemo(
     () => aggregateMonth(filteredFeed),
@@ -268,10 +251,7 @@ function MonthCalendarContent({
     [publishOffsets],
   )
 
-  const monthDays = useMemo(
-    () => calendarDays.filter((cell): cell is { day: number; dateKey: string } => cell != null),
-    [calendarDays],
-  )
+  const monthDays = useMemo(() => daysOf(month), [month])
   const datesWithRows = useMemo(() => new Set(filteredFeed.map((item) => item.date)), [filteredFeed])
 
   // Suggestion legs are always Plaid-sourced (detection eligibility), so the plaid id
@@ -341,57 +321,19 @@ function MonthCalendarContent({
               <Animated.View style={monthSlideStyle} onLayout={(event) => setMonthLayerTop(event.nativeEvent.layout.y)}>
                 {/* Calendar — a card like the day cards below it, lifted by the same shadow so it holds its
                   own on a white page. */}
-                <View
-                  className="mx-5 mb-4 rounded-xl bg-surface p-3"
-                  style={shadow.sm}
+                <MonthCard
+                  month={month}
+                  spendByDay={spendByDay}
+                  dayActivity={dayActivity}
+                  totalIncome={totalIncome}
+                  totalExpense={totalExpense}
+                  todayKey={todayKey}
+                  selectedDate={selectedDate}
+                  onDatePress={handleDatePress}
+                  shadeMode={shadeMode}
+                  isMasked={isMasked}
                   onLayout={(event) => setCalendarBottom(event.nativeEvent.layout.y + event.nativeEvent.layout.height)}
-                >
-                  <View className="mb-1 flex-row">
-                    {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
-                      <Text key={day} className="text-center font-sansMed text-xs text-textMuted" style={{ width: '14.28%' }}>
-                        {day}
-                      </Text>
-                    ))}
-                  </View>
-                  <View className="flex-row flex-wrap">
-                    {calendarDays.map((cell, index) =>
-                      cell ? (
-                        <View key={cell.dateKey} style={{ width: '14.28%' }}>
-                          <CalendarCell
-                            day={cell.day}
-                            netAmount={spendByDay.get(cell.dateKey)?.net ?? null}
-                            hasReimbursement={spendByDay.get(cell.dateKey)?.hasReimbursement ?? false}
-                            isToday={cell.dateKey === todayKey}
-                            isSelected={cell.dateKey === selectedDate}
-                            dateKey={cell.dateKey}
-                            onPress={handleDatePress}
-                            squares={dayActivity.get(cell.dateKey)?.squares ?? NO_SQUARES}
-                            heat={dayActivity.get(cell.dateKey)?.heat ?? NO_HEAT}
-                            shadeMode={shadeMode}
-                            isMasked={isMasked}
-                          />
-                        </View>
-                      ) : (
-                        <View key={`empty-${index}`} style={{ width: '14.28%' }} />
-                      ),
-                    )}
-                  </View>
-
-                  <View className="mt-3 flex-row justify-between border-t px-2 pt-3" style={{ borderColor: colors.border }}>
-                    <View className="items-start">
-                      <Text className="font-sansMed text-xs text-textPrimary">Income</Text>
-                      <Text className="font-display text-md text-income">{formatMaskableAmount(totalIncome, isMasked)}</Text>
-                    </View>
-                    <View className="items-center">
-                      <Text className="font-sansMed text-xs text-textPrimary">Expenses</Text>
-                      <Text className="font-display text-md text-expense">{formatMaskableAmount(totalExpense, isMasked)}</Text>
-                    </View>
-                    <View className="items-end">
-                      <Text className="font-sansMed text-xs text-textPrimary">Balance</Text>
-                      <Text className="font-display text-md text-textPrimary">{formatMaskableAmount(totalIncome - totalExpense, isMasked)}</Text>
-                    </View>
-                  </View>
-                </View>
+                />
 
                 {transferSuggestions.length + pendingTransferPreviews.length > 0 ? (
                   <View className="mx-5 mb-4">

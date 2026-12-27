@@ -26,6 +26,7 @@ import {
 import type { FeedItem } from '@/lib/transactions/resolveFeed'
 import { haptics } from '@/lib/ui/haptics'
 import { saveInBackground } from '@/lib/ui/saveInBackground'
+import { TotalsRow } from '@/components/home/MonthCard'
 import { ColorSwatches } from './ColorSwatches'
 import { GroupEmojiCircle } from './GroupEmojiCircle'
 
@@ -71,6 +72,16 @@ export function GroupSheet({ groupId, onClose }: { groupId: string | null; onClo
 export function AppGroupSheet() {
   const { groupId, close } = useOpenGroup()
   return <GroupSheet groupId={groupId} onClose={close} />
+}
+
+/** Under a group's name: whether it's still open, and how many transactions are in it. */
+export function GroupStatus({ resolved, count }: { resolved: boolean; count: number }) {
+  return (
+    <View className="flex-row items-center justify-center gap-2">
+      <StatusPill resolved={resolved} />
+      <Text className="font-sansMed text-sm text-textSecondary">{transactionCountLabel(count)}</Text>
+    </View>
+  )
 }
 
 function GroupDetail({ groupId, onClose, onAdd, onChangeColour }: { groupId: string; onClose: () => void; onAdd: () => void; onChangeColour: () => void }) {
@@ -159,27 +170,13 @@ function GroupDetail({ groupId, onClose, onAdd, onChangeColour }: { groupId: str
       />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32 }}>
         <View className="gap-4 px-5">
-          <View className="flex-row items-center justify-center gap-2">
-            <StatusPill resolved={summary.resolved} />
-            <Text className="font-sansMed text-sm text-textSecondary">{transactionCountLabel(summary.items.length)}</Text>
-          </View>
+          <GroupStatus resolved={summary.resolved} count={summary.items.length} />
 
           {error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
 
           {/* The same Income / Expenses / Balance row the Calendar shows under its month grid. */}
-          <View className="flex-row justify-between rounded-xl bg-surface px-5 py-3" style={shadow.sm}>
-            <View className="items-start">
-              <Text className="font-sansMed text-xs text-textPrimary">Income</Text>
-              <Text className="font-display text-md text-income">{formatAmount(summary.in)}</Text>
-            </View>
-            <View className="items-center">
-              <Text className="font-sansMed text-xs text-textPrimary">Expenses</Text>
-              <Text className="font-display text-md text-expense">{formatAmount(summary.out)}</Text>
-            </View>
-            <View className="items-end">
-              <Text className="font-sansMed text-xs text-textPrimary">Balance</Text>
-              <Text className="font-display text-md text-textPrimary">{formatAmount(summary.net)}</Text>
-            </View>
+          <View className="rounded-xl bg-surface px-5 py-3" style={shadow.sm}>
+            <TotalsRow income={summary.in} expenses={summary.out} />
           </View>
 
           {isEmpty ? (
