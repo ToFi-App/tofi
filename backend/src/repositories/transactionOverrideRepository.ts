@@ -1,3 +1,4 @@
+import { fetchAllRows } from '../lib/supabase/fetchAllRows.js'
 import { getScopedClient } from '../lib/supabase/scopedClient.js'
 
 export interface TransactionOverride {
@@ -15,9 +16,14 @@ function fromRow(row: { id: string; plaid_transaction_id: string; category_id: s
 export const transactionOverrideRepository = {
   async list(jwt: string): Promise<TransactionOverride[]> {
     const client = getScopedClient(jwt)
-    const { data, error } = await client.from('transaction_overrides').select('id, plaid_transaction_id, category_id, subcategory_id, note')
-    if (error) throw error
-    return data.map(fromRow)
+    const rows = await fetchAllRows((from, to) =>
+      client
+        .from('transaction_overrides')
+        .select('id, plaid_transaction_id, category_id, subcategory_id, note')
+        .order('id')
+        .range(from, to),
+    )
+    return rows.map(fromRow)
   },
 
   async upsert(

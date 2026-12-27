@@ -5,9 +5,7 @@ import { RARELY_CHANGES_MS } from '@/lib/api/staleTime'
 export function useCategories() {
   const utils = api.useUtils()
   const categories = api.categories.list.useQuery(undefined, { staleTime: RARELY_CHANGES_MS })
-  // Not optimistic: a category is offered for picking everywhere the moment it is in the list, and
-  // nothing can be saved against one the server hasn't given an id.
-  const createMutation = api.categories.create.useMutation({ onSuccess: () => utils.categories.list.invalidate() })
+  const createMutation = api.categories.create.useMutation()
   const updateMutation = api.categories.update.useMutation()
   const deleteMutation = api.categories.delete.useMutation()
 
@@ -16,7 +14,14 @@ export function useCategories() {
     isLoading: categories.isLoading,
     error: categories.error,
     isCreating: createMutation.isLoading,
-    create: createMutation.mutateAsync,
+    // Listed only once the server has answered: a category is offered for picking everywhere the moment
+    // it is in the list, and nothing can be saved against one the server hasn't given an id.
+    create: (input: Parameters<typeof createMutation.mutateAsync>[0]) =>
+      writeOptimistically('categories', utils.categories.list, {
+        apply: (list) => list,
+        applySaved: (list, saved) => [...list, saved],
+        request: () => createMutation.mutateAsync(input),
+      }),
     update: (input: Parameters<typeof updateMutation.mutateAsync>[0]) =>
       writeOptimistically('categories', utils.categories.list, {
         apply: (list) => list.map((c) => (c.id === input.id ? { ...c, ...input } : c)),

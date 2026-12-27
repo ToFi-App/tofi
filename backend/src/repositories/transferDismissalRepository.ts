@@ -1,3 +1,4 @@
+import { fetchAllRows } from '../lib/supabase/fetchAllRows.js'
 import { getScopedClient } from '../lib/supabase/scopedClient.js'
 
 // Remembers "this outflow is NOT a transfer" so auto-detection never re-creates a pair the
@@ -18,9 +19,8 @@ function fromRow(row: { id: string; expense_plaid_transaction_id: string }): Tra
 export const transferDismissalRepository = {
   async list(jwt: string): Promise<TransferDismissal[]> {
     const client = getScopedClient(jwt)
-    const { data, error } = await client.from('transfer_dismissals').select(COLUMNS)
-    if (error) throw error
-    return data.map(fromRow)
+    const rows = await fetchAllRows((from, to) => client.from('transfer_dismissals').select(COLUMNS).order('id').range(from, to))
+    return rows.map(fromRow)
   },
 
   /**
