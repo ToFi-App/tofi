@@ -289,7 +289,8 @@ export function InvestmentsScreen() {
 
   if (!portfolio.accounts.isLoading && investmentAccounts.length === 0) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: pageBackdrop.stops[0] }} edges={['top']}>
+      // The bottom edge too: there's no scroll view here to add the inset TabBarSpacer builds on.
+      <SafeAreaView style={{ flex: 1, backgroundColor: pageBackdrop.stops[0] }} edges={['top', 'bottom']}>
         <PageBackdrop />
         {/* The tabs stay reachable with nothing to show, or the view would strand you here. */}
         <View className="pt-3">{header}</View>

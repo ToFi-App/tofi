@@ -114,6 +114,11 @@ export const auroraBackdrop = {
   stops: ['#DDF6EC', '#FFFFFF'],
   pools: { mint: '#8FE3CF', sky: '#A9D8FF', lemon: '#FFF0A3', lilac: '#D9CCFF' },
   strength: 1,
+  // On a card (the plan at the top of Settings): fainter, and gone by `cardFade` of the way down, so
+  // the figures and the button below sit on white.
+  cardStops: ['#EEF8F3', '#FFFFFF'],
+  cardStrength: 0.5,
+  cardFade: 0.55,
 } as const
 
 /** The winter snowfall (Snowfall): an icy blue, since white flakes wouldn't show on the app's white pages. */

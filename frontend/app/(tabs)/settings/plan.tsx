@@ -3,8 +3,8 @@ import { ScrollView } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { TabBarSpacer, useTabBarOverlap } from '@/components/navigation/FloatingTabs'
 import { Paywall } from '@/components/subscription/Paywall'
+import { PlanCard } from '@/components/subscription/PlanCard'
 import { PlanEndedCard } from '@/components/subscription/PlanEndedCard'
-import { PlanStatus } from '@/components/subscription/PlanStatus'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { LoadingScreen } from '@/components/ui/LoadingScreen'
 import { useSubscription } from '@/hooks/useSubscription'
@@ -26,7 +26,7 @@ export default function PlanScreen() {
     return (
       <ScrollView contentInsetAdjustmentBehavior="automatic" className="flex-1" contentContainerClassName="gap-6 px-5 py-6">
         <Stack.Screen options={{ title: 'Plan', headerTransparent: false }} />
-        <PlanStatus overview={overview} plan={plan} />
+        <PlanCard overview={overview} plan={plan} />
         <TabBarSpacer />
       </ScrollView>
     )

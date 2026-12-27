@@ -8,6 +8,7 @@ import { SettingsGroup } from '@/components/settings/SettingsBlocks'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { DeleteAccountSheet } from '@/components/settings/DeleteAccountSheet'
 import { LOGO_DEV_URL, PRIVACY_POLICY_URL, SUPPORT_URL, TERMS_URL } from '@/constants/links'
+import { SettingsPlan } from '@/components/subscription/SettingsPlan'
 import { TabBarSpacer } from '@/components/navigation/FloatingTabs'
 import { useLockAvailability } from '@/hooks/useLockAvailability'
 import { useSubscription } from '@/hooks/useSubscription'
@@ -16,7 +17,7 @@ export default function SettingsIndexScreen() {
   const [error, setError] = useState<string | null>(null)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const lock = useLockAvailability()
-  const { isFlagOn, access, overview, canAddOwnKeys } = useSubscription()
+  const { isFlagOn, access, canAddOwnKeys } = useSubscription()
 
   function handleSignOut() {
     if (!outboxes.hasUnsaved()) {
@@ -45,9 +46,10 @@ export default function SettingsIndexScreen() {
     <ScrollView contentInsetAdjustmentBehavior="automatic" className="flex-1" contentContainerClassName="gap-6 px-5 py-6">
       {error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
 
+      <SettingsPlan />
+
       <SettingsGroup title="Accounts">
         <SettingsRow icon="link" label="Linked Institutions" onPress={() => router.push('/(tabs)/settings/institutions')} />
-        {overview && access !== 'own-keys' ? <SettingsRow icon="star" label="Plan" onPress={() => router.push('/(tabs)/settings/plan')} /> : null}
         {access === 'own-keys' || canAddOwnKeys ? (
           <SettingsRow icon="key" label="Plaid Developer Account" onPress={() => router.push('/(tabs)/settings/plaid-account')} />
         ) : null}

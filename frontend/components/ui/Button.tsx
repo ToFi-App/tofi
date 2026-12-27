@@ -13,16 +13,18 @@ interface ButtonProps {
 export function Button({ label, onPress, variant = 'primary', disabled, loading }: ButtonProps) {
   const isDisabled = disabled || loading
 
+  // Secondary is a teal tint, not an outline: on the app's white cards and pages a grey border had
+  // nothing to stand against, and the button read as part of the background.
   const containerClass = {
     primary: 'bg-primary',
-    secondary: 'bg-transparent border border-border',
+    secondary: 'bg-primaryMuted',
     ghost: 'bg-transparent',
     danger: 'bg-expense',
   }[variant]
 
   const textClass = {
     primary: 'text-textInverse',
-    secondary: 'text-textPrimary',
+    secondary: 'text-primary',
     ghost: 'text-primary',
     danger: 'text-textInverse',
   }[variant]
