@@ -1,15 +1,14 @@
-import { Stack } from 'expo-router'
 import { useState } from 'react'
-import { ActivityIndicator, ScrollView, Switch, View } from 'react-native'
+import { ActivityIndicator, Switch, View } from 'react-native'
 import { colors } from '@/constants/theme'
 import { SettingsBody, SettingsCard, SettingsTitle, StatusPill } from '@/components/settings/SettingsBlocks'
-import { TabBarSpacer } from '@/components/navigation/FloatingTabs'
+import { SettingsPage } from '@/components/settings/SettingsPage'
 import { authenticate } from '@/lib/appLock/authenticate'
 import { useAppLockEnabled } from '@/hooks/useAppLockEnabled'
 import { useLockAvailability } from '@/hooks/useLockAvailability'
 
 /** The app-lock setting, laid out like Notifications: one card, its switch, and what's true now. */
-export default function AppLockSettingsScreen() {
+export function AppLockPage() {
   const [enabled, setEnabled] = useAppLockEnabled()
   const { isLoading, canLock, label } = useLockAvailability()
   const [isUpdating, setIsUpdating] = useState(false)
@@ -40,35 +39,27 @@ export default function AppLockSettingsScreen() {
       : 'Set a passcode in iOS Settings to lock ToFi.'
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" className="flex-1" contentContainerClassName="gap-4 px-5 py-4">
-      <Stack.Screen options={{ title: label }} />
-      {isLoading ? (
-        <View className="items-center py-8">
-          <ActivityIndicator color={colors.primary} />
+    <SettingsPage title={label} isLoading={isLoading}>
+      <SettingsCard>
+        <View className="flex-row items-center justify-between gap-3">
+          <SettingsTitle>Lock with {label}</SettingsTitle>
+          {/* No passcode means nothing to unlock with, so turning on could only fail. A lock left
+              on from before keeps its switch, so it can still be turned off. */}
+          {!canLock && !enabled ? (
+            <StatusPill isOn={false} />
+          ) : isUpdating ? (
+            <ActivityIndicator size="small" color={colors.primary} />
+          ) : (
+            <Switch
+              value={enabled}
+              onValueChange={(next) => void handleChange(next)}
+              trackColor={{ true: colors.primary }}
+              accessibilityLabel={`Lock with ${label}`}
+            />
+          )}
         </View>
-      ) : (
-        <SettingsCard>
-          <View className="flex-row items-center justify-between gap-3">
-            <SettingsTitle>Lock with {label}</SettingsTitle>
-            {/* No passcode means nothing to unlock with, so turning on could only fail. A lock left
-                on from before keeps its switch, so it can still be turned off. */}
-            {!canLock && !enabled ? (
-              <StatusPill isOn={false} />
-            ) : isUpdating ? (
-              <ActivityIndicator size="small" color={colors.primary} />
-            ) : (
-              <Switch
-                value={enabled}
-                onValueChange={(next) => void handleChange(next)}
-                trackColor={{ true: colors.primary }}
-                accessibilityLabel={`Lock with ${label}`}
-              />
-            )}
-          </View>
-          {notice ? <SettingsBody>{notice}</SettingsBody> : null}
-        </SettingsCard>
-      )}
-      <TabBarSpacer />
-    </ScrollView>
+        {notice ? <SettingsBody>{notice}</SettingsBody> : null}
+      </SettingsCard>
+    </SettingsPage>
   )
 }

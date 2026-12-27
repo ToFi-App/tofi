@@ -1,32 +1,23 @@
-import { router, Stack } from 'expo-router'
+import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
-import { Pressable, ScrollView, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { colors } from '@/constants/theme'
 import { useCategories } from '@/hooks/useCategories'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { CategoryIcon } from '@/components/categories/CategoryIcon'
 import { SettingsGroup } from '@/components/settings/SettingsBlocks'
-import { TabBarSpacer } from '@/components/navigation/FloatingTabs'
+import { SettingsPage } from '@/components/settings/SettingsPage'
 
-/**
- * Every category, one group card. The navigation bar names the screen and carries the add button, so
- * the page holds nothing but the list.
- */
-export default function CategoriesListScreen() {
+/** Every category, one group card. Each opens the editor, and the plus adds one. */
+export function CategoriesPage() {
   const categories = useCategories()
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" className="flex-1" contentContainerClassName="gap-4 px-5 py-4">
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <Pressable onPress={() => router.push({ pathname: '/(tabs)/settings/category-form' })} hitSlop={8} accessibilityLabel="Add category">
-              <Ionicons name="add" size={26} color={colors.primary} />
-            </Pressable>
-          ),
-        }}
-      />
-
+    <SettingsPage
+      title="Categories"
+      add={{ label: 'Add category', onPress: () => router.push({ pathname: '/(tabs)/settings/category-form' }) }}
+      isLoading={categories.isLoading}
+    >
       {categories.error ? <ErrorBanner message="Could not load categories." /> : null}
 
       <SettingsGroup>
@@ -45,7 +36,6 @@ export default function CategoriesListScreen() {
           </Pressable>
         ))}
       </SettingsGroup>
-      <TabBarSpacer />
-    </ScrollView>
+    </SettingsPage>
   )
 }

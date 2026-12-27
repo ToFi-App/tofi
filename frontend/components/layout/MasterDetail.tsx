@@ -84,8 +84,6 @@ interface MasterDetailProps {
   renderDetail: (id: string) => ReactNode
   /** Said in the detail's place when there is nothing to show. */
   emptyDetail: string
-  /** The detail brings its own scroll view, as the Settings pages do. */
-  detailScrolls?: boolean
   listRef?: Ref<ScrollViewInstance>
   refreshControl?: ReactElement<RefreshControlProps>
   /** Off while a row is being dragged. */
@@ -106,7 +104,6 @@ export function MasterDetail({
   renderList,
   renderDetail,
   emptyDetail,
-  detailScrolls = true,
   listRef,
   refreshControl,
   listScrollEnabled,
@@ -156,13 +153,6 @@ export function MasterDetail({
       return (
         <View key="detail" className="flex-1 items-center justify-center px-8">
           <Text className="text-center font-sans text-base text-textPrimary">{emptyDetail}</Text>
-        </View>
-      )
-    }
-    if (!detailScrolls) {
-      return (
-        <View key={`detail-${detailId}`} style={{ flex: 1, paddingLeft: padLeft, paddingRight: right }}>
-          {renderDetail(detailId)}
         </View>
       )
     }

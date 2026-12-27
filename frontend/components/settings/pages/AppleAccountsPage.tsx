@@ -1,10 +1,10 @@
-import { ActivityIndicator, ScrollView, View } from 'react-native'
+import { ActivityIndicator, View } from 'react-native'
 import { colors } from '@/constants/theme'
 import { Button } from '@/components/ui/Button'
 import { SettingsBody, SettingsCard, SettingsTitle, StatusPill } from '@/components/settings/SettingsBlocks'
+import { SettingsPage } from '@/components/settings/SettingsPage'
 import { useAppleAccountSettings } from '@/hooks/useAppleAccountSettings'
 import type { AppleAccountStatus } from '@/lib/financekit/status'
-import { TabBarSpacer } from '@/components/navigation/FloatingTabs'
 
 // One line per state, saying what is true now rather than what to do about it — the controls
 // underneath offer the action. Same convention as the notifications screen.
@@ -20,16 +20,15 @@ const DESCRIPTIONS: Record<Exclude<AppleAccountStatus, 'loading' | 'connected'>,
 }
 
 /**
- * Apple Card, Cash and Savings. The navigation bar already names the screen, so the page opens on
- * the card itself: the state as a pill beside the title, what it means, and what can be done. Removal
+ * Apple Card, Cash and Savings. The page opens on the card: the state as a pill beside the title, what it means, and what can be done. Removal
  * gets a card of its own, its consequences above its button where they're read before the tap.
  */
-export default function AppleAccountsSettingsScreen() {
+export function AppleAccountsPage() {
   const apple = useAppleAccountSettings()
   const { status } = apple
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" className="flex-1" contentContainerClassName="gap-4 px-5 py-4">
+    <SettingsPage title="Apple Accounts">
       {status === 'loading' ? (
         <View className="items-center py-8">
           <ActivityIndicator color={colors.primary} />
@@ -72,7 +71,6 @@ export default function AppleAccountsSettingsScreen() {
           ) : null}
         </>
       )}
-      <TabBarSpacer />
-    </ScrollView>
+    </SettingsPage>
   )
 }

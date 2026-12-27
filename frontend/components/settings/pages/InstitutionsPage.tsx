@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Stack } from 'expo-router'
-import { Alert, Image, Pressable, ScrollView, Text, View } from 'react-native'
+import { Alert, Image, Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { borderRadius, colors, shadow } from '@/constants/theme'
 import { api } from '@/lib/api/client'
@@ -9,12 +8,11 @@ import { useAddAccountFlow } from '@/hooks/useAddAccountFlow'
 import { formatAmount } from '@/lib/format/money'
 import { clearItemCache } from '@/lib/storage/mmkv'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
-import { LoadingScreen } from '@/components/ui/LoadingScreen'
-import { EmptyState } from '@/components/ui/EmptyState'
+import { Button } from '@/components/ui/Button'
 import { StatusPill } from '@/components/settings/SettingsBlocks'
+import { SettingsPage } from '@/components/settings/SettingsPage'
 import { AddAccountFlowSheet } from '@/components/accounts/AddAccountFlowSheet'
 import type { Account } from '@/types/domain'
-import { TabBarSpacer } from '@/components/navigation/FloatingTabs'
 import { haptics } from '@/lib/ui/haptics'
 
 // One card per institution — guaranteed by clean-slate linking: relinking an institution
@@ -24,12 +22,12 @@ import { haptics } from '@/lib/ui/haptics'
 // That is deliberate: a Plaid plan caps how many Items an account may create for all time and
 // /item/remove never gives one back, so revoking is a one-way door that costs an allowance to
 // walk back through. Disconnecting instead leaves the Item intact and reversible for free.
-export default function InstitutionsScreen() {
+export function InstitutionsPage() {
   const [error, setError] = useState<string | null>(null)
   const utils = api.useUtils()
   const { data: institutions, isLoading } = api.accounts.listInstitutions.useQuery()
   const accounts = useAccounts()
-  // The same picker as Net Worth's "+": a bank already listed opens update mode, which is free,
+  // The same picker as Accounts' "+": a bank already listed opens update mode, which is free,
   // and only "a new bank" spends a Plaid connection.
   const addAccount = useAddAccountFlow()
   const { isConnecting, error: linkError, setError: setLinkError } = addAccount
@@ -97,53 +95,27 @@ export default function InstitutionsScreen() {
     )
   }
 
-  if (isLoading) return <LoadingScreen />
-
-  // In the navigation bar, as on Categories, so the page itself holds only the list.
-  const header = (
-    <Stack.Screen
-      options={{
-        headerRight: () => (
-          <Pressable
-            onPress={addAccount.beginAddAccount}
-            disabled={busy}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Add account"
-            style={{ opacity: busy ? 0.4 : 1 }}
-          >
-            <Ionicons name="add" size={26} color={colors.primary} />
-          </Pressable>
-        ),
-      }}
-    />
-  )
+  const add = { label: 'Add account', onPress: addAccount.beginAddAccount, disabled: busy }
+  if (isLoading) return <SettingsPage title="Linked Institutions" isLoading />
 
   const linkErrorBanner = linkError ? <ErrorBanner message={linkError} onDismiss={() => setLinkError(null)} /> : null
 
   if (!institutions?.length) {
     return (
-      <View className="flex-1">
-        {header}
-        {linkErrorBanner ? <View className="px-5 pt-4">{linkErrorBanner}</View> : null}
-        {/* No banks to choose between, so straight to Link, as Net Worth's empty state does. */}
-        <EmptyState
-          message="No linked institutions"
-          actionLabel="Link Account"
-          onAction={() => {
-            if (!busy) addAccount.connectFirstAccount()
-          }}
-        />
-        {/* The header "+" still opens the picker here: with no banks yet it offers a new bank and
-            Apple accounts. */}
+      <SettingsPage title="Linked Institutions" add={add}>
+        {linkErrorBanner}
+        {/* No banks to choose between, so straight to Link, as Accounts' empty state does. */}
+        <Text className="py-6 text-center font-sans text-base text-textPrimary">No linked institutions</Text>
+        <Button label="Link Account" onPress={addAccount.connectFirstAccount} disabled={busy} />
+        {/* The "+" still opens the picker here: with no banks yet it offers a new bank and Apple
+            accounts. */}
         <AddAccountFlowSheet flow={addAccount} />
-      </View>
+      </SettingsPage>
     )
   }
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" className="flex-1" contentContainerClassName="gap-3 px-5 py-4">
-      {header}
+    <SettingsPage title="Linked Institutions" add={add}>
       {error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
       {linkErrorBanner}
 
@@ -230,9 +202,8 @@ export default function InstitutionsScreen() {
           </View>
         )
       })}
-      <TabBarSpacer />
-      {/* Drawn by the sheet host or its own Modal, not in this scroll view, so it can sit anywhere. */}
+      {/* Drawn by the sheet host or its own Modal, not in this page, so it can sit anywhere. */}
       <AddAccountFlowSheet flow={addAccount} />
-    </ScrollView>
+    </SettingsPage>
   )
 }
