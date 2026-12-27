@@ -1,3 +1,4 @@
+import { fetchAllRows } from '../lib/supabase/fetchAllRows.js'
 import { getScopedClient } from '../lib/supabase/scopedClient.js'
 
 export interface VendorMapping {
@@ -24,15 +25,13 @@ function fromRow(row: {
   }
 }
 
-/** PostgREST returns at most this many rows per request unless the project raises it. */
-const PAGE_SIZE = 1000
-
 export const vendorMappingRepository = {
   async list(jwt: string): Promise<VendorMapping[]> {
     const client = getScopedClient(jwt)
-    const { data, error } = await client.from('vendor_mappings').select('id, vendor_name, category_id, subcategory_id, source')
-    if (error) throw error
-    return data.map(fromRow)
+    const rows = await fetchAllRows((from, to) =>
+      client.from('vendor_mappings').select('id, vendor_name, category_id, subcategory_id, source').order('id').range(from, to),
+    )
+    return rows.map(fromRow)
   },
 
   async upsert(
@@ -80,17 +79,10 @@ export const vendorMappingRepository = {
 
     // Read whole rather than filtered by name: a sync can name hundreds of merchants, and they would
     // all have to fit in the request's URL.
-    const idByVendor = new Map<string, string>()
-    for (let from = 0; ; from += PAGE_SIZE) {
-      const { data, error } = await client
-        .from('vendor_mappings')
-        .select('id, vendor_name')
-        .order('id')
-        .range(from, from + PAGE_SIZE - 1)
-      if (error) throw error
-      for (const row of data) idByVendor.set(row.vendor_name, row.id)
-      if (data.length < PAGE_SIZE) break
-    }
+    const existing = await fetchAllRows((from, to) =>
+      client.from('vendor_mappings').select('id, vendor_name').order('id').range(from, to),
+    )
+    const idByVendor = new Map<string, string>(existing.map((row) => [row.vendor_name, row.id]))
 
     const rows = inputs.map((input) => ({
       user_id: userId,
