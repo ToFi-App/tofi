@@ -37,6 +37,8 @@ interface InvestmentHistoryChartProps {
   isLoading: boolean
   isRateLimited: boolean
   tradesUnavailable: boolean
+  /** What the line can't account for: trades that are missing, accounts it leaves out. */
+  notes: string[]
   isMasked: boolean
   /** Deposit and withdrawal dots on the line, with their tooltips. */
   markers?: Array<{ index: number; color: string; radius?: number; label?: string }>
@@ -68,6 +70,7 @@ export function InvestmentHistoryChart({
   isLoading,
   isRateLimited,
   tradesUnavailable,
+  notes,
   isMasked,
   markers,
 }: InvestmentHistoryChartProps) {
@@ -110,6 +113,11 @@ export function InvestmentHistoryChart({
             Past trades aren’t available from this brokerage, so this is today’s holdings priced at each day’s close.
           </Text>
         ) : null}
+        {notes.map((note) => (
+          <Text key={note} className="font-sans text-xs leading-5 text-textPrimary">
+            {note}
+          </Text>
+        ))}
         {history.flat.count > 0 ? (
           // Disclosed so a flat-looking line isn't read as flat performance: these holdings have no
           // daily prices (funds, bonds, crypto, options) or haven't loaded yet.

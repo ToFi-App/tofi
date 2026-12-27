@@ -45,6 +45,8 @@ export function createSampleData() {
       itemId,
       institutionName: BANKS[itemId].name,
       institutionLogo: BANKS[itemId].logo,
+      connectedAt: null,
+      connectionKind: null,
       name,
       official_name: null,
       mask,
@@ -73,6 +75,8 @@ export function createSampleData() {
     institutionId: itemId.replace('item', 'institution'),
     institutionName: bank.name,
     disabled: false,
+    usesTofiKey: false,
+    kind: null,
   })) as Institution[]
 
   const groups: TransactionGroup[] = [

@@ -297,6 +297,50 @@ describe('resolveItemOutcome', () => {
   })
 })
 
+// Right after a brokerage connects, Plaid can answer with about 30 days while it loads the rest.
+describe('resolveItemOutcome while history may still be arriving', () => {
+  const today = new Date('2026-08-08T12:00:00Z')
+  const fetchRange = selectFetchWindow([{ backfilledThrough: undefined, failedAttempts: 0 }], today)!
+  const recentOnly = {
+    failed: false,
+    backfilledThrough: undefined,
+    failedAttempts: 0,
+    fetchRange,
+    returnedRows: 3,
+    cachedRows: 0,
+    arriving: { oldestRow: '2026-07-12', isNewConnection: false },
+  }
+
+  it('keeps recent-only rows without calling the item backfilled', () => {
+    expect(resolveItemOutcome(recentOnly)).toEqual({ cacheRows: true, advanceMarker: false, clearMarker: false, nextFailedAttempts: 1 })
+  })
+
+  it('is backfilled as soon as a row from before the last month arrives', () => {
+    expect(resolveItemOutcome({ ...recentOnly, arriving: { oldestRow: '2026-05-01', isNewConnection: false } }).advanceMarker).toBe(true)
+  })
+
+  it('accepts recent-only rows after enough tries: the account may simply be young', () => {
+    const outcome = resolveItemOutcome({ ...recentOnly, failedAttempts: MAX_FAILED_ATTEMPTS_BEFORE_NARROWING - 1 })
+    expect(outcome).toEqual({ cacheRows: true, advanceMarker: true, clearMarker: false, nextFailedAttempts: 0 })
+  })
+
+  it("doesn't spend tries on the repeated checks right after connecting", () => {
+    const isNew = { ...recentOnly, arriving: { oldestRow: '2026-07-12', isNewConnection: true }, failedAttempts: 2 }
+    expect(resolveItemOutcome(isNew)).toMatchObject({ advanceMarker: false, nextFailedAttempts: 2 })
+    expect(resolveItemOutcome({ ...isNew, failed: true }).nextFailedAttempts).toBe(2)
+    expect(resolveItemOutcome({ ...isNew, returnedRows: 0, arriving: { oldestRow: undefined, isNewConnection: true } }).nextFailedAttempts).toBe(2)
+  })
+
+  it('takes recent-only rows as the whole history when not told what may be arriving', () => {
+    expect(resolveItemOutcome({ ...recentOnly, arriving: undefined }).advanceMarker).toBe(true)
+  })
+
+  it('leaves an item that was already backfilled alone, however recent its rows', () => {
+    const settled = resolveItemOutcome({ ...recentOnly, backfilledThrough: '2026-08-01', cachedRows: 3 })
+    expect(settled.advanceMarker).toBe(true)
+  })
+})
+
 describe('mergeInvestmentTransactions', () => {
   it('is idempotent — re-merging the same window does not duplicate', () => {
     const cached = [row('a', '2026-07-01'), row('b', '2026-07-15')]

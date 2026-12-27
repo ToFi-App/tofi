@@ -4,6 +4,7 @@ import { LoadingScreen } from '@/components/ui/LoadingScreen'
 
 const STEP_ROUTES = {
   'needs-credentials': '/onboarding/plaid-setup',
+  'needs-plan': '/onboarding/trial',
   'needs-link': '/onboarding/link-account',
   'needs-seeding': '/onboarding/seeding',
   ready: '/(tabs)',

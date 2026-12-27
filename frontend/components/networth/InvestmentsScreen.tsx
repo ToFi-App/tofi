@@ -39,7 +39,9 @@ import { investmentHeadlineGain, netPrincipal } from '@/lib/accounts/principal'
 import { bucketOf, type Granularity, type TrendRange } from '@/lib/accounts/netWorthHistory'
 import { dayOf, viewportBuckets, visiblePoints } from '@/lib/accounts/trendViewport'
 import { cashFlowMarkers, fillCalendarDays, rangeGain, windowReading } from '@/lib/investments/accountHistory'
+import { useSubscription } from '@/hooks/useSubscription'
 import { holdingRangeChange, poolRangeChanges, type RangeChange } from '@/lib/investments/portfolio'
+import { chartOmissionNote, holdingsMessage, tradesNote } from '@/lib/investments/availability'
 import { securityLogoUrl } from '@/lib/investments/securityLogo'
 import { markerRadius } from '@/lib/charts/markers'
 import { formatAmount, formatMaskableAmount } from '@/lib/format/money'
@@ -48,6 +50,7 @@ import { dayTransferTotals } from '@/lib/transactions/dayTotals'
 import type { FeedItem } from '@/lib/transactions/resolveFeed'
 import type { Category, Holding } from '@/types/domain'
 import { TabBarSpacer } from '@/components/navigation/FloatingTabs'
+import { ConnectInvestmentsButton } from '@/components/subscription/ConnectInvestmentsButton'
 import { PageBackdrop } from '@/components/ui/PageBackdrop'
 
 // Capped by day, not by row: a partially-shown day would print an IN/OUT total covering rows the
@@ -72,8 +75,18 @@ type Mover = { holding: Holding; change: HoldingChange & { pct: number } }
  */
 export function InvestmentsScreen() {
   const [filterId, setFilterId] = useInvestmentAccountFilter()
-  const { portfolio, selectedAccount, shownAccounts, holdings, holdingsLoading, holdingsFailed, investmentHistory } =
-    useInvestmentScope(filterId)
+  const { isFlagOn, access } = useSubscription()
+  const {
+    portfolio,
+    selectedAccount,
+    shownAccounts,
+    holdings,
+    holdingsLoading,
+    holdingsFailed,
+    holdingsStatus,
+    leftOutOfChart,
+    investmentHistory,
+  } = useInvestmentScope(filterId)
   const { investmentAccounts, holdingsByAccount, histories } = portfolio
   const { feed, categoryById, refresh } = useTransactionFeed()
   const refreshControl = usePullToRefresh(refresh)
@@ -81,8 +94,10 @@ export function InvestmentsScreen() {
   const shownIds = useMemo(() => new Set(shownAccounts.map((a) => a.account_id)), [shownAccounts])
 
   // The selected account's own query, for its loading and error states (relink needed); its data is
-  // the same cache entry useLiveInvestments reads.
-  const singleHoldings = useHoldings(selectedAccount ? { itemId: selectedAccount.itemId, accountId: selectedAccount.account_id } : null)
+  // the same cache entry useLiveInvestments reads. With the flag on, holdingsStatus says all of it.
+  const singleHoldings = useHoldings(
+    !isFlagOn && selectedAccount ? { itemId: selectedAccount.itemId, accountId: selectedAccount.account_id } : null,
+  )
   const needsRelink = singleHoldings.error?.message.includes('ADDITIONAL_CONSENT_REQUIRED') ?? false
 
   const hasHoldings = holdings.length > 0
@@ -147,6 +162,15 @@ export function InvestmentsScreen() {
     })
   }, [shownAccounts, histories, visible, isMasked])
   const reading = windowReading(visible, selectedIndex)
+  const chartNotes = useMemo(
+    () =>
+      [chartOmissionNote(leftOutOfChart), tradesNote(investmentHistory.trades, shownAccounts.length > 1)].filter(
+        (note) => note !== null,
+      ),
+    [leftOutOfChart, investmentHistory.trades, shownAccounts.length],
+  )
+  // The line ends on what it includes, so with an account left out the resting headline is the balance.
+  const isBalanceHeadline = !isTrend || !reading || (leftOutOfChart.length > 0 && selectedIndex == null)
 
   // Across every account the page lists the accounts — how each did — each opening onto its own
   // view. Every gain on the page — headline, accounts, positions — is measured from one date: the
@@ -160,7 +184,8 @@ export function InvestmentsScreen() {
     return [...investmentAccounts]
       .sort((a, b) => (b.balances?.current ?? 0) - (a.balances?.current ?? 0))
       .map((account) => {
-        const points = histories.get(account.account_id)?.history?.points
+        const isLeftOut = leftOutOfChart.some((a) => a.accountId === account.account_id)
+        const points = isLeftOut ? undefined : histories.get(account.account_id)?.history?.points
         return {
           accountId: account.account_id,
           name: account.name,
@@ -171,7 +196,7 @@ export function InvestmentsScreen() {
           holdings: holdingsByAccount.get(account.account_id) ?? [],
         }
       })
-  }, [isAll, investmentAccounts, histories, windowStart, holdingsByAccount])
+  }, [isAll, investmentAccounts, leftOutOfChart, histories, windowStart, holdingsByAccount])
   // Each position's change from the same date. Read against the account's own trades — pooled
   // across accounts they'd undo the wrong position.
   const changeFor = useMemo(
@@ -269,6 +294,12 @@ export function InvestmentsScreen() {
         {/* The tabs stay reachable with nothing to show, or the view would strand you here. */}
         <View className="pt-3">{header}</View>
         <EmptyState message="Link a brokerage or retirement account to see your investments here." />
+        {access !== 'own-keys' ? (
+          <View className="px-5 pb-6">
+            <ConnectInvestmentsButton />
+            <TabBarSpacer />
+          </View>
+        ) : null}
       </SafeAreaView>
     )
   }
@@ -296,7 +327,7 @@ export function InvestmentsScreen() {
         <View className="mt-2">
           <BalanceHeadline
             label={selectedAccount?.name}
-            value={isTrend && reading ? reading.value : balance}
+            value={isBalanceHeadline ? balance : reading.value}
             change={shown ? { amount: shown.gain, pct: shown.pct } : null}
             caption={shown ? headlineCaption : undefined}
             isMasked={isMasked}
@@ -306,18 +337,24 @@ export function InvestmentsScreen() {
           />
         </View>
 
-        {holdingsLoading && !hasHoldings ? (
+        {!hasHoldings && (isFlagOn ? holdingsStatus === 'fetching' : holdingsLoading) ? (
           <View className="items-center py-8">
             <ActivityIndicator color={colors.primary} />
           </View>
-        ) : holdingsFailed ? (
+        ) : !isFlagOn && holdingsFailed ? (
           <Text className="px-5 py-8 text-center font-sans text-sm text-textMuted">
             {needsRelink
               ? 'This institution needs to be reconnected to share holdings. Remove and relink it from Settings → Institutions.'
               : "Couldn't load holdings."}
           </Text>
-        ) : !hasHoldings ? (
+        ) : !isFlagOn && !hasHoldings ? (
           <Text className="py-8 text-center font-sans text-sm text-textMuted">No holdings to show</Text>
+        ) : !hasHoldings ? (
+          <View className="items-center gap-3 px-8 py-8">
+            {holdingsStatus === 'loading' ? <ActivityIndicator color={colors.primary} /> : null}
+            <Text className="text-center font-sans text-sm leading-5 text-textPrimary">{holdingsMessage(holdingsStatus)}</Text>
+            {holdingsStatus === 'bank-only' ? <ConnectInvestmentsButton /> : null}
+          </View>
         ) : (
           <>
             {isTrend ? (
@@ -342,7 +379,8 @@ export function InvestmentsScreen() {
                     markers={flowMarkers}
                     isLoading={investmentHistory.isLoading}
                     isRateLimited={investmentHistory.isRateLimited}
-                    tradesUnavailable={investmentHistory.tradesUnavailable}
+                    tradesUnavailable={!isFlagOn && investmentHistory.tradesUnavailable}
+                    notes={chartNotes}
                     isMasked={isMasked}
                   />
                 ) : (

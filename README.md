@@ -49,7 +49,7 @@ npm run dev            # starts the Fastify server on :3000, against the local d
 
 `db:start` needs Docker running and the Supabase CLI (`brew install supabase`, v3 or later). It writes
 `backend/.env.dev` and `frontend/.env.development.local`, so local dev never uses the hosted project;
-restart Expo after the first run. Link banks with Plaid **sandbox** keys there. `npm run db:stop`
+restart Expo after the first run. A local backend only accepts Plaid **sandbox** keys. `npm run db:stop`
 stops it and keeps the data. The local database listens on this Mac only, so use the simulator
 rather than a physical phone.
 

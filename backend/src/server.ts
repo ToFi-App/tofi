@@ -10,6 +10,7 @@ import { assertAxiomEnvironment, isAxiomConfigured, sendToAxiom } from './lib/ob
 import { bufferErrorEvent, takeErrorEvents } from './lib/observability/requestErrorBuffer.js'
 import { runAfterResponse } from './lib/observability/afterResponse.js'
 import { toRequestEvent } from './lib/observability/requestEvent.js'
+import { registerSubscriptionRoutes } from './subscriptionRoutes.js'
 
 /**
  * `logDestination` exists so tests can read what the server logs. pino writes straight to file
@@ -54,6 +55,9 @@ export function buildServer(options: { logDestination?: NodeJS.WritableStream } 
       return auth?.startsWith('Bearer ') ? auth.slice(7) : (req.ip ?? 'unknown')
     },
   })
+
+  // Inside register, so the rate limiter above covers them.
+  server.register(async (scope) => registerSubscriptionRoutes(scope))
 
   server.get('/health', async () => ({ status: 'ok' }))
 

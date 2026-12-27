@@ -1,4 +1,5 @@
 import { fillCalendarDays, holdingSymbol, type AccountHistory, type AccountPoint } from './accountHistory'
+import { combineTradesStatus } from './availability'
 import type { InvestmentHistoryState } from '@/hooks/useInvestmentHistory'
 import type { DailyClose, Holding, InvestmentActivity, Split } from '@/types/domain'
 
@@ -108,6 +109,7 @@ export function combineHistoryStates(states: InvestmentHistoryState[]): Investme
     isLoading: states.some((s) => s.isLoading),
     isRateLimited: states.some((s) => s.isRateLimited),
     tradesUnavailable: states.some((s) => s.tradesUnavailable),
+    trades: combineTradesStatus(states.map((s) => s.trades)),
   }
 }
 

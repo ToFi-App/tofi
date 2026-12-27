@@ -46,6 +46,17 @@ export function fetchWindow(today: Date, backfilledThrough: string | undefined):
   return { startDate: toIsoDate(start), endDate }
 }
 
+/** Days past the overlap a row must be to prove more than the last month was loaded: one can post late. */
+const OVERLAP_SLACK_DAYS = 5
+
+/**
+ * Whether a row is old enough to show Plaid has loaded an item's history, rather than only the
+ * last month it can answer with while the rest is still being fetched.
+ */
+export function reachesPastOverlap(date: string, today: string): boolean {
+  return date < today && daysBetween(today, date) > OVERLAP_DAYS + OVERLAP_SLACK_DAYS
+}
+
 /**
  * How many consecutive failed fetches an item tolerates, with no successful backfill ever
  * recorded, before this module stops treating it as needing the full 24-month window.
@@ -145,6 +156,16 @@ export interface ItemOutcomeInput {
   returnedRows: number
   /** How many rows this item's cache held BEFORE this fetch. */
   cachedRows: number
+  /**
+   * What tells a whole history from one Plaid is still loading. Without it (the subscription-model
+   * flag is off) any rows at all are taken as the whole history.
+   */
+  arriving?: {
+    /** The oldest row's date across this fetch and the cache; undefined when there are none. */
+    oldestRow: string | undefined
+    /** Connected minutes ago, so it's being asked about repeatedly (see availability.ts). */
+    isNewConnection: boolean
+  }
 }
 
 /**
@@ -184,8 +205,11 @@ export interface ItemOutcome {
  * accident: every branch lives here, once, under test.
  */
 export function resolveItemOutcome(input: ItemOutcomeInput): ItemOutcome {
+  // The repeated checks right after connecting are waiting, not failing: counted, they'd use up every
+  // try within minutes and stop asking for the history before it had a chance to land.
+  const countedAttempts = input.arriving?.isNewConnection ? input.failedAttempts : input.failedAttempts + 1
   if (input.failed) {
-    return { cacheRows: false, advanceMarker: false, clearMarker: false, nextFailedAttempts: input.failedAttempts + 1 }
+    return { cacheRows: false, advanceMarker: false, clearMarker: false, nextFailedAttempts: countedAttempts }
   }
   // An item that has returned nothing, ever, is not backfilled — it may simply not have its
   // history yet. Plaid fetches investment history in the background after Link (by default for
@@ -200,11 +224,23 @@ export function resolveItemOutcome(input: ItemOutcomeInput): ItemOutcome {
   // item that genuinely has no investment activity stops dragging every request back to 24
   // months after a few tries — the same cap a failing item gets.
   if (input.returnedRows === 0 && input.cachedRows === 0) {
-    return { cacheRows: true, advanceMarker: false, clearMarker: true, nextFailedAttempts: input.failedAttempts + 1 }
+    return { cacheRows: true, advanceMarker: false, clearMarker: true, nextFailedAttempts: countedAttempts }
+  }
+  const isSufficient = isWindowSufficient(input.backfilledThrough, input.fetchRange)
+  // The same trap with a partial answer: asked for two years, Plaid can send the last month while it
+  // loads the rest. Those rows are kept, but the full window is asked for again until something older
+  // arrives — or the tries run out, since an account opened last month really has nothing older.
+  const isPartial =
+    input.arriving !== undefined &&
+    input.backfilledThrough === undefined &&
+    isSufficient &&
+    !(input.arriving.oldestRow && reachesPastOverlap(input.arriving.oldestRow, input.fetchRange.endDate))
+  if (isPartial && countedAttempts < MAX_FAILED_ATTEMPTS_BEFORE_NARROWING) {
+    return { cacheRows: true, advanceMarker: false, clearMarker: false, nextFailedAttempts: countedAttempts }
   }
   return {
     cacheRows: true,
-    advanceMarker: isWindowSufficient(input.backfilledThrough, input.fetchRange),
+    advanceMarker: isSufficient,
     clearMarker: false,
     nextFailedAttempts: 0,
   }

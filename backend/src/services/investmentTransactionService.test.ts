@@ -118,11 +118,10 @@ describe('investmentTransactionService.fetch', () => {
     )
   })
 
-  it('throws when the user has no Plaid credentials', async () => {
+  it('returns nothing for a user with no Plaid credentials', async () => {
     vi.mocked(plaidCredentialRepository.getDecrypted).mockResolvedValue(null as never)
+    vi.mocked(plaidItemRepository.listDecryptedTokens).mockResolvedValue([])
 
-    await expect(investmentTransactionService.fetch('user-1', '2024-08-08', '2026-08-08')).rejects.toThrow(
-      'No Plaid credentials saved for this user.',
-    )
+    await expect(investmentTransactionService.fetch('user-1', '2024-08-08', '2026-08-08')).resolves.toEqual({ byItem: {}, itemErrors: [] })
   })
 })

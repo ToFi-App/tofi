@@ -1,10 +1,7 @@
 import type { RemovedTransaction, Transaction } from 'plaid'
-import { plaidCredentialRepository } from '../repositories/plaidCredentialRepository.js'
-import { plaidItemRepository } from '../repositories/plaidItemRepository.js'
-import { createPlaidClient } from '../lib/plaid/client.js'
+import { plaidAccessService } from './plaidAccessService.js'
 import { transactionRepository } from '../repositories/transactionRepository.js'
 import { isRateLimitError, plaidErrorOf, plaidItemErrorDetail } from '../lib/plaid/errors.js'
-import { preconditionError } from '../trpc/errors.js'
 import { reportPlaidItemError } from '../lib/observability/plaidItemEvents.js'
 import { DataProfile, type RowFacts } from '../lib/observability/dataProfile.js'
 import { reportDataProfile } from '../lib/observability/accountDataProfile.js'
@@ -58,10 +55,8 @@ const MAX_PAGES_PER_ITEM = 10
 
 export const transactionSyncService = {
   async sync(userId: string, cursors: Record<string, string>): Promise<TransactionSyncResult> {
-    const creds = await plaidCredentialRepository.getDecrypted(userId)
-    if (!creds) throw preconditionError('No Plaid credentials saved for this user.')
-    const client = createPlaidClient(creds.clientId, creds.secret, creds.environment)
-    const items = await plaidItemRepository.listDecryptedTokens(userId)
+    // A brokerage on ToFi's key was linked without the transactions product.
+    const items = (await plaidAccessService.linkedItems(userId)).filter((item) => item.kind !== 'brokerage')
 
     const added: Transaction[] = []
     const modified: Transaction[] = []
@@ -76,6 +71,7 @@ export const transactionSyncService = {
     // each needs the last one's cursor.
     await Promise.all(
       items.map(async (item) => {
+        const { client } = item
         const originalCursor = cursors[item.itemId] ?? ''
         let cursor = originalCursor
         // Nothing is filtered here, so the profile is what Plaid sent: which accounts, how far back.

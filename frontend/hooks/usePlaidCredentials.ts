@@ -9,7 +9,8 @@ export function usePlaidCredentials() {
   const capabilities = api.plaidCredentials.capabilities.useQuery(undefined, { staleTime: RARELY_CHANGES_MS })
   const testMutation = api.plaidCredentials.test.useMutation()
   const saveMutation = api.plaidCredentials.save.useMutation({
-    onSuccess: () => utils.plaidCredentials.get.invalidate(),
+    // The plan's answer says whether they connect with their own keys, which the next screen goes by.
+    onSuccess: () => Promise.all([utils.plaidCredentials.get.invalidate(), utils.plan.get.invalidate()]),
   })
 
   return {

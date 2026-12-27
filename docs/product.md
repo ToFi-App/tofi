@@ -9,6 +9,8 @@ ToFi is a personal budgeting app for iOS (React Native / Expo) that connects to 
 
 Each user connects Plaid using their **own** Plaid developer credentials (client ID + secret), obtained free from their own Plaid dashboard account. This keeps every user's linked-Item usage isolated under their own account rather than sharing one app-wide Plaid key — see `architecture.md` for why, and the BYOK Plaid Setup section below for the user-facing flow.
 
+Behind the `subscription-model` flag, new users connect through ToFi's own Plaid key instead, with a trial, then a monthly or annual plan, and can use ToFi without connecting anything. Existing users keep their own keys. See `subscriptions.md`.
+
 ---
 
 ## Core Principle: Data Privacy
@@ -21,7 +23,7 @@ Raw financial data (transactions, balances, account numbers) **never persists in
 
 ### 0. Plaid Developer Account Setup (BYOK)
 
-Required, one-time, before a user can link any bank account.
+Required, one-time, before a user can link any bank account, unless they are on a plan (`subscriptions.md`).
 
 - New Settings screen: **"Connect your Plaid developer account"**
   - Fields: Client ID (plain text input), Secret (masked/password-style input), Environment (segmented control: Sandbox / Production)

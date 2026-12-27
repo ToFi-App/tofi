@@ -1,7 +1,6 @@
 import { accountDeletionRepository } from '../repositories/accountDeletionRepository.js'
-import { plaidCredentialRepository } from '../repositories/plaidCredentialRepository.js'
 import { plaidItemRepository } from '../repositories/plaidItemRepository.js'
-import { createPlaidClient } from '../lib/plaid/client.js'
+import { plaidAccessService } from './plaidAccessService.js'
 import { getServiceClient } from '../lib/supabase/serviceClient.js'
 
 /**
@@ -14,16 +13,11 @@ import { getServiceClient } from '../lib/supabase/serviceClient.js'
  * someone in a half-deleted state because a third party is unreachable is the worse failure.
  */
 async function revokePlaidItems(userId: string): Promise<void> {
-  const credentials = await plaidCredentialRepository.getDecrypted(userId)
-  if (!credentials) return
-
   const items = await plaidItemRepository.listAllDecryptedTokens(userId)
-  if (items.length === 0) return
-
-  const client = createPlaidClient(credentials.clientId, credentials.secret, credentials.environment)
   for (const item of items) {
     try {
-      await client.itemRemove({ access_token: item.accessToken })
+      const client = await plaidAccessService.forRemoval(userId, item)
+      await client?.itemRemove({ access_token: item.accessToken })
     } catch {
       // Already revoked, credentials rotated, or Plaid unreachable — the local rows still go.
     }

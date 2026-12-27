@@ -1,20 +1,17 @@
 import { z } from 'zod'
 import { protectedProcedure, router } from '../trpc/trpc.js'
-import { plaidCredentialRepository } from '../repositories/plaidCredentialRepository.js'
 import { plaidItemRepository } from '../repositories/plaidItemRepository.js'
-import { createPlaidClient } from '../lib/plaid/client.js'
+import { plaidAccessService } from '../services/plaidAccessService.js'
+import { plaidRemovalService } from '../services/plaidRemovalService.js'
 import { plaidItemErrorDetail } from '../lib/plaid/errors.js'
 import { accountRepository } from '../repositories/accountRepository.js'
-import { preconditionError } from '../trpc/errors.js'
+import { dropSharedTwice } from '../lib/plaid/overlap.js'
 import { resolveInstitutionLogo } from '../lib/plaid/fallbackLogos.js'
 import { reportPlaidItemError } from '../lib/observability/plaidItemEvents.js'
 
 export const accountsRouter = router({
   list: protectedProcedure.query(async ({ ctx }) => {
-    const creds = await plaidCredentialRepository.getDecrypted(ctx.userId)
-    if (!creds) throw preconditionError('No Plaid credentials saved for this user.')
-    const client = createPlaidClient(creds.clientId, creds.secret, creds.environment)
-    const items = await plaidItemRepository.listDecryptedTokens(ctx.userId)
+    const items = await plaidAccessService.linkedItems(ctx.userId)
 
     // One Plaid round-trip per institution, all in flight at once — this query is the root of
     // the transaction feed and gates the app's first paint, and serially it cost
@@ -22,6 +19,7 @@ export const accountsRouter = router({
     // so parallelism never reorders the account list.
     const results = await Promise.all(
       items.map(async (item) => {
+        const { client } = item
         // Lazy logo backfill for items linked before institution logos were stored. NULL means
         // never fetched; one fetch resolves it to the logo or '' (institution has none), so
         // logo-less banks are never re-queried. Best-effort: a failure just leaves it NULL for
@@ -50,6 +48,11 @@ export const accountsRouter = router({
             ...account,
             itemId: item.itemId,
             institutionName: item.institutionName,
+            // Just after connecting, a brokerage's holdings and trades can still be on their way.
+            // Null only on accounts the app adds itself, which share this type.
+            connectedAt: item.createdAt.toISOString() as string | null,
+            /** Set on ToFi's key only, where a bank connection can't read an investment account's holdings. */
+            connectionKind: item.kind ?? null,
             institutionLogo: resolveInstitutionLogo(item.institutionId, institutionLogo),
           }))
           return { itemAccounts, itemError: null }
@@ -67,7 +70,9 @@ export const accountsRouter = router({
       }),
     )
 
-    const accounts = results.flatMap((r) => r.itemAccounts)
+    const accounts = dropSharedTwice(
+      results.map((r, i) => ({ kind: items[i].kind ?? null, institutionId: items[i].institutionId, accounts: r.itemAccounts })),
+    ).flat()
     const itemErrors = results.flatMap((r) => (r.itemError ? [r.itemError] : []))
     return { accounts, itemErrors }
   }),
@@ -80,10 +85,14 @@ export const accountsRouter = router({
   // survives at Plaid so reconnecting costs nothing. This is the default because revoking is a
   // one-way door — Plaid trial plans count Items created for all time, and /item/remove does not
   // give the allowance back, so a remove/re-add round trip permanently spends two.
+  //
+  // On ToFi's key it removes the Item instead: ToFi is billed monthly for as long as it exists.
   disconnectInstitution: protectedProcedure
     .input(z.object({ itemId: z.string() }))
     .mutation(async ({ ctx, input }) => {
-      await plaidItemRepository.setDisabled(ctx.userId, input.itemId, true)
+      const item = await plaidItemRepository.getDecryptedToken(ctx.userId, input.itemId)
+      if (item?.usesTofiKey) await plaidRemovalService.remove(ctx.userId, item)
+      else await plaidItemRepository.setDisabled(ctx.userId, input.itemId, true)
     }),
 
   reconnectInstitution: protectedProcedure
@@ -97,20 +106,9 @@ export const accountsRouter = router({
   removeInstitution: protectedProcedure
     .input(z.object({ itemId: z.string() }))
     .mutation(async ({ ctx, input }) => {
-      const creds = await plaidCredentialRepository.getDecrypted(ctx.userId)
-      if (creds) {
-        const client = createPlaidClient(creds.clientId, creds.secret, creds.environment)
-        // getDecryptedToken, not listDecryptedTokens: an already-disconnected institution is
-        // exactly what gets deleted permanently, and the list view hides those.
-        const item = await plaidItemRepository.getDecryptedToken(ctx.userId, input.itemId)
-        if (item) {
-          try {
-            await client.itemRemove({ access_token: item.accessToken })
-          } catch {
-            // If Plaid rejects (e.g. already removed), still delete locally
-          }
-        }
-      }
-      await plaidItemRepository.delete(ctx.userId, input.itemId)
+      // getDecryptedToken, not listDecryptedTokens: an already-disconnected institution is
+      // exactly what gets deleted permanently, and the list view hides those.
+      const item = await plaidItemRepository.getDecryptedToken(ctx.userId, input.itemId)
+      if (item) await plaidRemovalService.remove(ctx.userId, item)
     }),
 })

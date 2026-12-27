@@ -10,6 +10,7 @@ import {
   plaidItems,
   pushTokens,
   subcategories,
+  subscriptions,
   transactionGroupMembers,
   transactionGroups,
   transactionOverrides,
@@ -52,6 +53,7 @@ const DELETION_ORDER = [
   categories,
   plaidItems,
   plaidCredentials,
+  subscriptions,
 ] as const
 
 export const accountDeletionRepository = {

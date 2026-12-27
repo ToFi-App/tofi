@@ -10,6 +10,9 @@ import { useTransactionFeed } from '@/hooks/useTransactionFeed'
 import { usePullToRefresh } from '@/hooks/usePullToRefresh'
 import { usePlaidCredentials } from '@/hooks/usePlaidCredentials'
 import { useAddAccountFlow } from '@/hooks/useAddAccountFlow'
+import { useSubscription } from '@/hooks/useSubscription'
+import { ConnectAccountsCard } from '@/components/subscription/ConnectAccountsCard'
+import { plaidItemIdsFrom } from '@/lib/financekit/mergeAccounts'
 import { AccountRow } from '@/components/accounts/AccountRow'
 import { NetWorthPanel } from '@/components/accounts/NetWorthPanel'
 import { AccountGroup } from '@/components/networth/AccountGroup'
@@ -54,6 +57,7 @@ export function NetWorthScreen() {
   const refreshControl = usePullToRefresh(refresh)
   const credentials = usePlaidCredentials()
   const addAccount = useAddAccountFlow()
+  const { access } = useSubscription()
   const { error, setError, isConnecting } = addAccount
 
   // Investments are assets but not spendable cash — buys/sells/dividends inside them are
@@ -110,7 +114,9 @@ export function NetWorthScreen() {
   // itemErrors suppresses the empty state: with every item failing there are no accounts to
   // show, but "link your first account" would be a lie — the accounts exist and are broken.
   // Falling through renders the per-institution warnings that say so.
+  // Without own Plaid keys, a bank is optional: the page shows, with a card about connecting one.
   if (
+    access === 'own-keys' &&
     !accounts.isLoading &&
     (accounts.data?.length ?? 0) === 0 &&
     accounts.itemErrors.length === 0 &&
@@ -170,6 +176,13 @@ export function NetWorthScreen() {
         </View>
 
         {error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
+
+        {accounts.isLoading ? null : (
+          <ConnectAccountsCard
+            hasConnections={plaidItemIdsFrom(accounts.data ?? []).length > 0 || accounts.itemErrors.length > 0}
+            onConnect={addAccount.beginAddAccount}
+          />
+        )}
 
         {/* A failed reorder has already been rolled back to the server's order in the cache,
             so this explains a move the user watched snap back rather than announcing a

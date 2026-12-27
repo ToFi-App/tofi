@@ -1,16 +1,25 @@
 import { useMemo, useState } from 'react'
 import { api } from '@/lib/api/client'
+import { useSubscriptionModel } from '@/lib/featureFlags/subscriptionModel'
 import {
   clearInvestmentBackfilledThrough,
+  confirmInvestmentHistory,
   getCachedInvestmentTransactions,
   getInvestmentBackfilledThrough,
   getInvestmentFailedAttempts,
+  isInvestmentHistoryConfirmed,
   setCachedInvestmentTransactions,
   setInvestmentBackfilledThrough,
   setInvestmentFailedAttempts,
 } from '@/lib/storage/mmkv'
 import { mergeInvestmentTransactions, resolveItemOutcome, selectFetchWindow } from '@/lib/investments/window'
+import { isNewConnection, isPassingFailure, RECHECK_MS } from '@/lib/investments/availability'
 import type { InvestmentTransaction, InvestmentTransactionItemError } from '@/types/domain'
+
+/** How far an item's history is loaded. With the flag on, only as far as was confirmed (see mmkv.ts). */
+function loadedThrough(itemId: string, isFlagOn: boolean): string | undefined {
+  return isFlagOn && !isInvestmentHistoryConfirmed(itemId) ? undefined : getInvestmentBackfilledThrough(itemId)
+}
 
 /**
  * Investment transactions for every linked item, read through MMKV.
@@ -19,11 +28,19 @@ import type { InvestmentTransaction, InvestmentTransactionItemError } from '@/ty
  * delta: the widest window any item needs is requested once, and each item's rows are merged
  * into its own cache entry by id. The merge is idempotent, so a re-fetch of an overlapping
  * window costs bytes and nothing else.
+ *
+ * `brokerageConnectedAt` says when each item with an investment account was connected. One connected
+ * minutes ago is asked about again until its history arrives, since Plaid loads it after linking.
+ * Only with the subscription-model flag on; off, the first answer is taken as the whole history.
  */
-export function useInvestmentTransactions(itemIds: string[]): {
+export function useInvestmentTransactions(
+  itemIds: string[],
+  brokerageConnectedAt: Map<string, string | null>,
+): {
   transactions: InvestmentTransaction[]
   itemErrors: InvestmentTransactionItemError[]
 } {
+  const isFlagOn = useSubscriptionModel()
   // Bumped after the MMKV writes land, so the cached-rows memo below re-reads the cache. MMKV
   // writes are a side effect outside React state — same pattern as syncCompletedAt in
   // useTransactionFeed.
@@ -51,17 +68,27 @@ export function useInvestmentTransactions(itemIds: string[]): {
   const fetchRange = useMemo(() => {
     const today = new Date()
     const items = itemIds.map((itemId) => ({
-      backfilledThrough: getInvestmentBackfilledThrough(itemId),
+      backfilledThrough: loadedThrough(itemId, isFlagOn),
       failedAttempts: getInvestmentFailedAttempts(itemId),
     }))
     return selectFetchWindow(items, today)
-  }, [itemIds])
+  }, [itemIds, isFlagOn])
 
   const query = api.investments.transactions.useQuery(fetchRange ?? { startDate: '', endDate: '' }, {
     enabled: fetchRange !== null,
     // The feed's own sync is the refresh trigger; this must not refetch 24 months on every
     // remount. Cached rows in MMKV cover the gap between fetches.
     staleTime: 5 * 60 * 1000,
+    refetchInterval: (result) => {
+      if (!isFlagOn) return false
+      const now = Date.now()
+      const isWaiting = itemIds.some((itemId) => {
+        if (!isNewConnection(brokerageConnectedAt.get(itemId), now) || loadedThrough(itemId, isFlagOn)) return false
+        const itemError = result?.itemErrors.find((e) => e.itemId === itemId)
+        return !itemError || isPassingFailure(itemError.errorCode, true)
+      })
+      return isWaiting ? RECHECK_MS : false
+    },
     onSuccess: (result) => {
       if (!fetchRange) return
       const failed = new Set(result.itemErrors.map((e) => e.itemId))
@@ -75,20 +102,29 @@ export function useInvestmentTransactions(itemIds: string[]): {
       for (const itemId of itemIds) {
         const rows = result.byItem[itemId] ?? []
         const cached = getCachedInvestmentTransactions(itemId)
+        const merged = mergeInvestmentTransactions(cached, rows)
         const outcome = resolveItemOutcome({
           failed: failed.has(itemId),
-          backfilledThrough: getInvestmentBackfilledThrough(itemId),
+          backfilledThrough: loadedThrough(itemId, isFlagOn),
           failedAttempts: getInvestmentFailedAttempts(itemId),
           fetchRange,
           returnedRows: rows.length,
           cachedRows: cached.length,
+          arriving: isFlagOn
+            ? {
+                // Newest first, so the last is the oldest.
+                oldestRow: merged[merged.length - 1]?.date,
+                isNewConnection: isNewConnection(brokerageConnectedAt.get(itemId), Date.now()),
+              }
+            : undefined,
         })
         setInvestmentFailedAttempts(itemId, outcome.nextFailedAttempts)
         if (outcome.cacheRows) {
-          setCachedInvestmentTransactions(itemId, mergeInvestmentTransactions(cached, rows))
+          setCachedInvestmentTransactions(itemId, merged)
         }
         if (outcome.advanceMarker) {
           setInvestmentBackfilledThrough(itemId, fetchRange.endDate)
+          if (isFlagOn) confirmInvestmentHistory(itemId)
         }
         if (outcome.clearMarker) {
           clearInvestmentBackfilledThrough(itemId)

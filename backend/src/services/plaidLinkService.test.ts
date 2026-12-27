@@ -43,7 +43,7 @@ describe('plaidLinkService', () => {
     credRepoMock.getDecrypted.mockResolvedValue(null)
     const { plaidLinkService } = await import('./plaidLinkService.js')
 
-    await expect(plaidLinkService.createLinkToken('user-1')).rejects.toThrow(/Plaid credentials/i)
+    await expect(plaidLinkService.createLinkToken('user-1', null)).rejects.toThrow(/Plaid credentials/i)
   })
 
   it("createLinkToken returns the link token using the user's own credentials", async () => {
@@ -51,7 +51,7 @@ describe('plaidLinkService', () => {
     linkTokenCreate.mockResolvedValue({ data: { link_token: 'link-abc' } })
     const { plaidLinkService } = await import('./plaidLinkService.js')
 
-    const result = await plaidLinkService.createLinkToken('user-1')
+    const result = await plaidLinkService.createLinkToken('user-1', null)
 
     expect(result).toEqual({ linkToken: 'link-abc' })
   })
@@ -175,7 +175,7 @@ describe('plaidLinkService', () => {
   })
 
   describe('relinking an institution (clean-slate replacement)', () => {
-    const existingItem = { itemId: 'item-old', accessToken: 'access-old', institutionId: 'ins_fid', institutionName: 'Fidelity', institutionLogo: null }
+    const existingItem = { itemId: 'item-old', accessToken: 'access-old', institutionId: 'ins_fid', institutionName: 'Fidelity', institutionLogo: null, usesTofiKey: false, kind: null }
 
     it('replaces the existing connection: old Item removed at Plaid and locally, new one stored', async () => {
       mockExchange()

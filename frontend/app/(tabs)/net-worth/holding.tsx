@@ -55,6 +55,8 @@ export default function HoldingScreen() {
             earliest={investmentHistory.priceEarliest}
             today={investmentHistory.today}
             isMasked={isMasked}
+            trades={investmentHistory.trades}
+            isSeveral={shownAccounts.length > 1}
             portfolioShare={portfolioShare}
             info={
               <FreshnessInfo

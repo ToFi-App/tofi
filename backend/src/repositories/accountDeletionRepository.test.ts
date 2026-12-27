@@ -55,6 +55,7 @@ describe('accountDeletionRepository.deleteAllUserData', () => {
         'transaction_groups',
         'transaction_group_members',
         'push_tokens',
+        'subscriptions',
       ]),
     )
   })

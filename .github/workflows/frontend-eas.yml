@@ -174,6 +174,8 @@ jobs:
           # Optional too: without the key every feature flag reads as off (docs/feature-flags.md).
           EXPO_PUBLIC_POSTHOG_KEY: ${{ secrets.EXPO_PUBLIC_POSTHOG_KEY }}
           EXPO_PUBLIC_POSTHOG_HOST: ${{ secrets.EXPO_PUBLIC_POSTHOG_HOST }}
+          # Optional too: without it no plan can be bought (docs/subscriptions.md).
+          EXPO_PUBLIC_REVENUECAT_IOS_KEY: ${{ secrets.EXPO_PUBLIC_REVENUECAT_IOS_KEY }}
         run: |
           # EXPO_PUBLIC_* vars are inlined into the bundle at build time. An unset secret
           # is not an error to eas-cli — it would ship an update where the value reads
