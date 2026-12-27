@@ -106,6 +106,16 @@ export const heroGradient = {
   ink: readableInk(['#EEF8F3', '#F3FAF6', '#F7FCF9']),
 } as const
 
+/**
+ * The paywall's backdrop (AuroraBackdrop): the brand's mint with the same sky, lemon and lilac the app's
+ * other backdrops hint at, here at full strength, and plain white by the foot of the page.
+ */
+export const auroraBackdrop = {
+  stops: ['#DDF6EC', '#FFFFFF'],
+  pools: { mint: '#8FE3CF', sky: '#A9D8FF', lemon: '#FFF0A3', lilac: '#D9CCFF' },
+  strength: 1,
+} as const
+
 /** The winter snowfall (Snowfall): an icy blue, since white flakes wouldn't show on the app's white pages. */
 export const snowfall = { flake: '#6DB3E0' } as const
 

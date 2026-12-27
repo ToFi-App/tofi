@@ -47,14 +47,14 @@ async function purchasesFor(userId: string) {
   return { Purchases, eligible: sdk.INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_ELIGIBLE }
 }
 
-/** Every plan the store sells, monthly first. */
+/** Every plan the store sells, annual first. */
 export async function loadPlanOffers(userId: string): Promise<PlanOffer[]> {
   const { Purchases, eligible } = await purchasesFor(userId)
   const { current } = await Purchases.getOfferings()
   const monthly = current?.monthly ?? null
   const plans = [
-    { cycle: 'monthly' as const, plan: monthly },
     { cycle: 'annual' as const, plan: current?.annual ?? null },
+    { cycle: 'monthly' as const, plan: monthly },
   ].flatMap(({ cycle, plan }) => (plan ? [{ cycle, plan }] : []))
   if (plans.length === 0) throw new Error('No plan is available right now.')
 

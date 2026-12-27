@@ -25,6 +25,7 @@ export default function LinkAccountScreen() {
     <View className="flex-1 bg-background">
       <OnboardingStepHeader
         step={2}
+        access={access}
         onBack={backTarget ? () => router.replace(backTarget) : undefined}
       />
       <ScrollView contentContainerStyle={{ flexGrow: 1 }} contentContainerClassName="justify-center gap-6 px-5 py-8">

@@ -2,12 +2,14 @@ import { Ionicons } from '@expo/vector-icons'
 import { Alert, Pressable, Text, View } from 'react-native'
 import { colors } from '@/constants/theme'
 import { signOut } from '@/lib/supabase/auth'
-import { onboardingBackTarget, type OnboardingStep } from '@/lib/onboarding/backTarget'
-
-const STEP_COUNT = 3
+import type { OnboardingStep } from '@/lib/onboarding/backTarget'
+import { onboardingProgress } from '@/lib/onboarding/progress'
+import type { ConnectionAccess } from '@/lib/subscription/access'
 
 interface OnboardingStepHeaderProps {
   step: OnboardingStep
+  /** How they connect banks, which decides how many steps they have. */
+  access: ConnectionAccess
   // Only passed by steps that have somewhere to go back to — see `onboardingBackTarget`.
   onBack?: () => void
 }
@@ -37,7 +39,8 @@ function confirmSignOut() {
 // (per design brief) while still orienting the user within the mandatory sequence.
 // The row above it is the only escape hatch from the flow: the layout disables the native
 // header and swipe-back, so back and sign-out have to live here.
-export function OnboardingStepHeader({ step, onBack }: OnboardingStepHeaderProps) {
+export function OnboardingStepHeader({ step, access, onBack }: OnboardingStepHeaderProps) {
+  const progress = onboardingProgress(step, access)
   return (
     <View className="gap-3">
       <View className="flex-row items-center justify-between px-5 pt-3">
@@ -53,14 +56,20 @@ export function OnboardingStepHeader({ step, onBack }: OnboardingStepHeaderProps
         </Pressable>
       </View>
 
-      <View className="flex-row gap-2 px-5">
-        {Array.from({ length: STEP_COUNT }, (_, index) => index + 1).map((dot) => (
-          <View
-            key={dot}
-            className={`h-1 flex-1 rounded-full ${dot <= step ? 'bg-primary' : 'bg-border'}`}
-          />
-        ))}
-      </View>
+      {progress ? (
+        <View
+          className="flex-row gap-2 px-5"
+          accessible
+          accessibilityLabel={`Step ${progress.current} of ${progress.total}`}
+        >
+          {Array.from({ length: progress.total }, (_, index) => index + 1).map((bar) => (
+            <View
+              key={bar}
+              className={`h-1 flex-1 rounded-full ${bar <= progress.current ? 'bg-primary' : 'bg-border'}`}
+            />
+          ))}
+        </View>
+      ) : null}
     </View>
   )
 }

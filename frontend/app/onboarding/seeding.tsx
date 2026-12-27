@@ -62,6 +62,7 @@ export default function SeedingScreen() {
     <View className="flex-1 bg-background">
       <OnboardingStepHeader
         step={3}
+        access={access}
         onBack={backTarget ? () => router.replace(backTarget) : undefined}
       />
       <View className="flex-1 justify-center gap-8 px-5">
