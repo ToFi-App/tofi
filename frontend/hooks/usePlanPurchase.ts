@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSubscription } from '@/hooks/useSubscription'
 import { reportError } from '@/lib/observability/log'
 import { arePurchasesAvailable, buyPlan, loadPlanOffers, restorePlan, type PlanOffer } from '@/lib/subscription/purchases'
+import { syncTrialReminder } from '@/lib/subscription/trialReminder'
 import { useSession } from '@/lib/supabase/auth'
 import { haptics } from '@/lib/ui/haptics'
 
@@ -54,6 +55,8 @@ export function usePlanPurchase(onActive?: () => void) {
     if (!overview) return UNCONFIRMED
     if (!overview.plan?.active) return otherwise
     haptics.success()
+    // Before moving on: this is when a reminder makes sense, so iOS's question lands here.
+    await syncTrialReminder(overview.plan, { canPrompt: true })
     onActive?.()
     return null
   }

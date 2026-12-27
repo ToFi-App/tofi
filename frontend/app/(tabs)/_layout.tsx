@@ -8,6 +8,7 @@ import { useOutboxSync } from '@/hooks/useOutboxSync'
 import { useSession } from '@/lib/supabase/auth'
 import { useBudgetAlerts } from '@/hooks/useBudgetAlerts'
 import { usePushTokenRegistration } from '@/hooks/usePushTokenRegistration'
+import { useTrialReminder } from '@/hooks/useTrialReminder'
 import { TransactionFeedProvider } from '@/components/transactions/TransactionFeedProvider'
 import { AccountMarksProvider } from '@/hooks/useAccountMarks'
 import { TransactionEditorProvider } from '@/components/transactions/TransactionEditorProvider'
@@ -34,6 +35,11 @@ function BudgetAlertWatcher() {
 // Sends changes made offline once there is a connection.
 function OutboxWatcher({ userId }: { userId: string }) {
   useOutboxSync(userId)
+  return null
+}
+
+function TrialReminderWatcher() {
+  useTrialReminder()
   return null
 }
 
@@ -122,6 +128,7 @@ export default function TabsLayout() {
     <TransactionFeedProvider>
       <OutboxWatcher userId={session.user.id} />
       {demo ? null : <BudgetAlertWatcher />}
+      {demo ? null : <TrialReminderWatcher />}
       {demo ? null : <PushTokenWatcher userId={session.user.id} />}
       <WhatsNewSheet />
       <AuthedShell>

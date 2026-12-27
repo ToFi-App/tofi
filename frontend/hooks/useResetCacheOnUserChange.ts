@@ -5,6 +5,7 @@ import { shouldResetCache } from '@/lib/auth/shouldResetCache'
 import { clearTransactionCache } from '@/lib/storage/mmkv'
 import { clearPersistedQueryCache } from '@/lib/storage/queryPersister'
 import { outboxes } from '@/lib/outbox/outbox'
+import { cancelTrialReminder } from '@/lib/subscription/trialReminder'
 import { syncDriver } from '@/lib/transactions/syncDriver'
 import { onSessionChange } from '@/lib/supabase/auth'
 
@@ -44,6 +45,8 @@ export function useResetCacheOnUserChange(queryClient: QueryClient): void {
         syncDriver.reset()
         // Let go of, not erased: see close(). Signing out by choice erases it (lib/supabase/auth.ts).
         outboxes.close()
+        // About the plan of whoever just left; the next person's is scheduled once theirs loads.
+        void cancelTrialReminder()
       }
       cachedUserId.current = nextUserId
 

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { StyleSheet, View, type ViewStyle } from 'react-native'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import { LinearGradient } from 'expo-linear-gradient'
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg'
+import { ColorPools } from '@/components/ui/ColorPools'
 import { colors, pageBackdrop } from '@/constants/theme'
 
 /**
@@ -16,9 +16,8 @@ import { colors, pageBackdrop } from '@/constants/theme'
  * meets the top section). A plain page passes neither.
  *
  * The pools are placed by distance from the top, not by the page's height, so they sit around the
- * content of the first screen however long the page runs. They need the backdrop's measured size:
- * react-native-svg on the new architecture doesn't redraw percentage sizes when the parent resizes,
- * so it measures itself and keys the drawing on it.
+ * content of the first screen however long the page runs. They need the backdrop's measured size
+ * (ColorPools), so it measures itself.
  */
 export function PageBackdrop({
   radius = 0,
@@ -40,9 +39,9 @@ export function PageBackdrop({
   const pools = [
     // Kept off the top edge: on Home the top section has its own lemon pool just above the sheet, and
     // the two meeting there blurred where one ends and the other begins.
-    { id: 'lemon', color: pageBackdrop.blooms.lemon, cx: width * 0.9, cy: 300, r: width * 0.7 },
-    { id: 'sky', color: pageBackdrop.blooms.sky, cx: width * 0.02, cy: 380, r: width * 0.8 },
-    { id: 'lilac', color: pageBackdrop.blooms.lilac, cx: width * 0.95, cy: 760, r: width * 0.85 },
+    { id: 'page-lemon', color: pageBackdrop.blooms.lemon, cx: width * 0.9, cy: 300, r: width * 0.7 },
+    { id: 'page-sky', color: pageBackdrop.blooms.sky, cx: width * 0.02, cy: 380, r: width * 0.8 },
+    { id: 'page-lilac', color: pageBackdrop.blooms.lilac, cx: width * 0.95, cy: 760, r: width * 0.85 },
   ]
 
   return (
@@ -63,22 +62,7 @@ export function PageBackdrop({
         end={{ x: 0, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
-      {width > 0 && height > 0 ? (
-        <Svg key={`${width}x${height}`} width={width} height={height} style={StyleSheet.absoluteFill}>
-          <Defs>
-            {pools.map((pool) => (
-              <RadialGradient key={pool.id} id={`page-${pool.id}`} cx={pool.cx} cy={pool.cy} r={pool.r} gradientUnits="userSpaceOnUse">
-                <Stop offset="0" stopColor={pool.color} stopOpacity={tone.bloomStrength} />
-                <Stop offset="0.55" stopColor={pool.color} stopOpacity={tone.bloomStrength * 0.35} />
-                <Stop offset="1" stopColor={pool.color} stopOpacity={0} />
-              </RadialGradient>
-            ))}
-          </Defs>
-          {pools.map((pool) => (
-            <Rect key={pool.id} x="0" y="0" width={width} height={height} fill={`url(#page-${pool.id})`} />
-          ))}
-        </Svg>
-      ) : null}
+      <ColorPools pools={pools} strength={tone.bloomStrength} width={width} height={height} />
     </Animated.View>
   )
 }

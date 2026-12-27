@@ -6,7 +6,7 @@ import { PlaidCredentialsForm } from '@/components/plaid/PlaidCredentialsForm'
 export default function PlaidSetupScreen() {
   return (
     <View className="flex-1 bg-background">
-      <OnboardingStepHeader step={1} />
+      <OnboardingStepHeader step={1} access="own-keys" />
       {/* The Client ID and Secret fields sit low on the screen, so without this the keyboard
           covers whichever one is focused. No offset is needed: the onboarding layout hides the
           native header, so this view already starts at the top of the safe area. */}
