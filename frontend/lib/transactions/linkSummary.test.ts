@@ -55,6 +55,11 @@ describe('linkPillLabel', () => {
     expect(linkPillLabel(expense)).toBe('Reimbursed: $2,000.00')
   })
 
+  it('hides what came back while amounts are hidden', () => {
+    const expense = item({ id: 'flight', amount: 2055.32, reimbursedAmount: 2000, netAmount: 55.32 })
+    expect(linkPillLabel(expense, true)).toBe('Reimbursed: $****')
+  })
+
   it('sums several reimbursements into one pill, since the sheet itemizes them', () => {
     const expense = item({
       id: 'flight',

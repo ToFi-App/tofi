@@ -79,7 +79,7 @@ function TransactionRowComponent({
   // "reimbursement", and its group follows from the expense it paid back, so the reimbursement pill
   // beside it only repeated the same name and squeezed the title to "Reimburs…". Where no group pill
   // is drawn (inside the group's own sheet), the reimbursement pill still says what it paid back.
-  const reimbursementPill = item.isReimbursementIncome && hasGroupPill ? null : linkPillLabel(item)
+  const reimbursementPill = item.isReimbursementIncome && hasGroupPill ? null : linkPillLabel(item, isMasked)
   const badge = transferType
     ? {
         label: item.transferSource === 'auto' ? `${transferType.shortLabel} · Auto` : transferType.shortLabel,
