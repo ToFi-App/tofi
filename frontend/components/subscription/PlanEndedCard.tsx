@@ -16,16 +16,17 @@ interface PlanEndedCardProps {
 /** Why connected accounts are missing, and how long there is to get them back as they were. */
 export function PlanEndedCard({ plan, onSubscribe, onDismiss, showBenefits = false }: PlanEndedCardProps) {
   const name = plan.period === 'trial' ? 'trial' : 'plan'
-  const explanation = plan.connectionsRemovedAt
-    ? `Subscribe by ${planDate(plan.connectionsRemovedAt)} to get your connected accounts back. After that they’re disconnected and you’d link them again.`
-    : 'Subscribe to connect your accounts again.'
 
   // Over the paywall's own gradient, so a plain card there.
   if (!onSubscribe) {
     return (
       <SettingsCard>
         <SettingsTitle>Your {name} ended on {planDate(plan.expiresAt)}</SettingsTitle>
-        <SettingsBody>{explanation}</SettingsBody>
+        <SettingsBody>
+          {plan.connectionsRemovedAt
+            ? `Subscribe by ${planDate(plan.connectionsRemovedAt)} to get your connected accounts back. After that they’re disconnected and you’d link them again.`
+            : 'Subscribe to connect your accounts again.'}
+        </SettingsBody>
       </SettingsCard>
     )
   }
@@ -35,10 +36,10 @@ export function PlanEndedCard({ plan, onSubscribe, onDismiss, showBenefits = fal
       <PlanCardHead
         badge={plan.period === 'trial' ? 'trial' : 'paid'}
         title={`Your ${name} ended`}
-        detail={planDate(plan.expiresAt)}
+        // While the accounts can still be had back, the deadline matters more than when it ended.
+        detail={plan.connectionsRemovedAt ? `Get your accounts back by ${planDate(plan.connectionsRemovedAt)}` : planDate(plan.expiresAt)}
         accessory={onDismiss ? <PlanCardIconButton label="Dismiss" icon="close" onPress={onDismiss} /> : null}
       />
-      <SettingsBody>{explanation}</SettingsBody>
       {showBenefits ? <PlanBenefits /> : null}
       <Button label="Subscribe" onPress={onSubscribe} />
     </PlanCardFrame>

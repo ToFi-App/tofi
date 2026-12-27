@@ -20,12 +20,12 @@ export function PlanCardFrame({ children }: { children: ReactNode }) {
 interface PlanCardHeadProps {
   badge: PlanBadgeKind
   title: string
-  detail: string
+  detail?: string
   /** A small control on the title's line. */
   accessory?: ReactNode
 }
 
-/** The badge, the plan's name and one line about it. */
+/** The badge, the plan's name and, where there's something to say, one line about it. */
 export function PlanCardHead({ badge, title, detail, accessory }: PlanCardHeadProps) {
   return (
     <View className="flex-row items-center gap-3">
@@ -36,7 +36,7 @@ export function PlanCardHead({ badge, title, detail, accessory }: PlanCardHeadPr
           <Text className="shrink font-display text-lg text-textPrimary">{title}</Text>
           {accessory}
         </View>
-        <Text className="font-sansMed text-sm text-textPrimary">{detail}</Text>
+        {detail ? <Text className="font-sansMed text-sm text-textPrimary">{detail}</Text> : null}
       </View>
     </View>
   )

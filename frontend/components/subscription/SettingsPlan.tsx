@@ -20,7 +20,7 @@ export function SettingsPlan() {
 
   return (
     <PlanCardFrame>
-      <PlanCardHead badge="paid" title="ToFi plan" detail="Connect your banks and investments" />
+      <PlanCardHead badge="paid" title="ToFi plan" />
       <PlanBenefits />
       <Button label="See the Plan" onPress={openPaywall} />
     </PlanCardFrame>
