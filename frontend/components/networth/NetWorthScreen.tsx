@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { router } from 'expo-router'
-import { Linking, Pressable, ScrollView, Text, View } from 'react-native'
+import { Pressable, ScrollView, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { colors, pageBackdrop } from '@/constants/theme'
@@ -207,31 +207,16 @@ export function NetWorthScreen() {
               <Text className="font-sans text-xs leading-4 text-textMuted">
                 Its balances and transactions are out of date.
               </Text>
-              {/* Branched on kind: "Reconnect" means Plaid Link update mode, which has no meaning
-                  for Apple accounts — FinanceKit access can only be restored in iOS Settings, and
-                  the app cannot request it again once denied. */}
-              {itemError.kind === 'financekit' ? (
-                <Pressable
-                  onPress={() => void Linking.openSettings()}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel="Open Settings to restore access to your Apple accounts"
-                  className="pt-1"
-                >
-                  <Text className="font-sansMed text-xs text-primary">Open Settings</Text>
-                </Pressable>
-              ) : (
-                <Pressable
-                  onPress={() => addAccount.repairConnection(itemError.itemId)}
-                  disabled={isConnecting}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Reconnect ${itemError.institutionName}`}
-                  className="pt-1"
-                >
-                  <Text className="font-sansMed text-xs text-primary">Reconnect</Text>
-                </Pressable>
-              )}
+              <Pressable
+                onPress={() => addAccount.repairConnection(itemError.itemId)}
+                disabled={isConnecting}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={`Reconnect ${itemError.institutionName}`}
+                className="pt-1"
+              >
+                <Text className="font-sansMed text-xs text-primary">Reconnect</Text>
+              </Pressable>
             </View>
           </View>
         ))}

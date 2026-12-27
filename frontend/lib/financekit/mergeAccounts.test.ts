@@ -33,41 +33,23 @@ describe('mergeFinanceKitIntoAccounts', () => {
     expect(result.accounts).toEqual([bankAccount, appleCard])
   })
 
-  it('tags backend item errors as plaid so the repair action stays Plaid-only', () => {
-    const result = mergeFinanceKitIntoAccounts(backend, authorized)
-    expect(result.itemErrors).toEqual([
-      { itemId: 'item-1', institutionName: 'Chase', message: 'ITEM_LOGIN_REQUIRED', kind: 'plaid' },
-    ])
+  it('keeps the banks that failed to load', () => {
+    expect(mergeFinanceKitIntoAccounts(backend, authorized).itemErrors).toEqual(backend.itemErrors)
   })
 
-  it('synthesizes a financekit-kind item error when access was denied', () => {
-    const result = mergeFinanceKitIntoAccounts(backend, { status: 'denied', accounts: [] })
-    const synthesized = result.itemErrors.find((e) => e.itemId === 'financekit')
-    expect(synthesized).toMatchObject({ kind: 'financekit', institutionName: 'Apple' })
-  })
-
-  it('treats restricted the same as denied', () => {
-    const result = mergeFinanceKitIntoAccounts(backend, { status: 'restricted', accounts: [] })
-    expect(result.itemErrors.some((e) => e.kind === 'financekit')).toBe(true)
-  })
-
-  it('says nothing at all when the device cannot provide FinanceKit data', () => {
-    const result = mergeFinanceKitIntoAccounts(backend, { status: 'unavailable', accounts: [] })
-    expect(result.accounts).toEqual([bankAccount])
-    expect(result.itemErrors.some((e) => e.kind === 'financekit')).toBe(false)
-  })
-
-  it('says nothing when the user has simply never been asked', () => {
-    const result = mergeFinanceKitIntoAccounts(backend, { status: 'notDetermined', accounts: [] })
-    expect(result.itemErrors.some((e) => e.kind === 'financekit')).toBe(false)
-  })
+  it.each(['denied', 'restricted', 'notDetermined', 'unavailable'] as const)(
+    'adds no accounts and reports no error when access is %s, since that can be a choice',
+    (status) => {
+      const result = mergeFinanceKitIntoAccounts(backend, { status, accounts: [] })
+      expect(result.accounts).toEqual([bankAccount])
+      expect(result.itemErrors).toEqual(backend.itemErrors)
+    },
+  )
 
   it('passes the backend through untouched before the first sync has run', () => {
     const result = mergeFinanceKitIntoAccounts(backend, null)
     expect(result.accounts).toEqual([bankAccount])
-    expect(result.itemErrors).toEqual([
-      { itemId: 'item-1', institutionName: 'Chase', message: 'ITEM_LOGIN_REQUIRED', kind: 'plaid' },
-    ])
+    expect(result.itemErrors).toEqual(backend.itemErrors)
   })
 })
 
