@@ -124,6 +124,12 @@ export const auroraBackdrop = {
   },
 } as const
 
+/** The artwork of the plan badges (PlanBadge): the gift of a free trial, the gem of a paid plan. */
+export const planBadge = {
+  gift: { box: '#0F766E', lid: '#17958A', ribbon: '#F5B83D', ribbonShade: '#E09E1F' },
+  gem: { bright: '#C9F5EA', light: '#86DFCE', sky: '#4FB8D9', mid: '#1FA192', deep: '#0F766E' },
+} as const
+
 /** The winter snowfall (Snowfall): an icy blue, since white flakes wouldn't show on the app's white pages. */
 export const snowfall = { flake: '#6DB3E0' } as const
 

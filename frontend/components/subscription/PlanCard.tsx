@@ -1,8 +1,7 @@
-import { ActivityIndicator, Pressable, Text, View } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
-import { AuroraBackdrop } from '@/components/subscription/AuroraBackdrop'
+import { ActivityIndicator, Text, View } from 'react-native'
+import { PlanCardFrame, PlanCardHead, PlanCardIconButton } from '@/components/subscription/PlanCardFrame'
 import { UsageBar } from '@/components/subscription/UsageBar'
-import { borderRadius, colors, shadow } from '@/constants/theme'
+import { colors } from '@/constants/theme'
 import { useManageApplePlan } from '@/hooks/useManageApplePlan'
 import { haptics } from '@/lib/ui/haptics'
 import { planNextStep, usageLabel, type ConnectionKind, type ConnectionUsage, type Plan, type SubscriptionOverview } from '@/lib/subscription/access'
@@ -32,49 +31,33 @@ function ConnectionStat({ kind, label, usage }: { kind: ConnectionKind; label: s
  */
 export function PlanCard({ overview, plan }: { overview: SubscriptionOverview; plan: Plan }) {
   const { manage, isOpening } = useManageApplePlan()
+  const isTrial = plan.period === 'trial'
 
   return (
-    <View style={[shadow.sm, { borderRadius: borderRadius.xl, backgroundColor: colors.surface }]}>
-      <View className="gap-5 overflow-hidden rounded-xl p-5">
-        <AuroraBackdrop tone="card" />
-        <View className="flex-row items-center gap-3">
-          <View className="h-10 w-10 items-center justify-center rounded-full bg-surface">
-            <Ionicons name="star" size={19} color={colors.primary} />
-          </View>
-          <View className="flex-1">
-            {/* The gear shares the name's line, so it centres on the name rather than on both lines. */}
-            <View className="flex-row items-center justify-between gap-3">
-              <Text className="font-display text-lg text-textPrimary">{plan.period === 'trial' ? 'Free trial' : 'Paid plan'}</Text>
-              <Pressable
-                onPress={() => {
-                  haptics.tap()
-                  void manage()
-                }}
-                disabled={isOpening}
-                // Small to look at, but still a 44pt target.
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel="Manage Subscription"
-                accessibilityState={{ disabled: isOpening }}
-                className="h-7 w-7 items-end justify-center active:opacity-60"
-              >
-                {isOpening ? (
-                  <ActivityIndicator size="small" color={colors.textPrimary} />
-                ) : (
-                  <Ionicons name="settings-sharp" size={20} color={colors.textPrimary} />
-                )}
-              </Pressable>
-            </View>
-            <Text className="font-sansMed text-sm text-textPrimary">{planNextStep(plan)}</Text>
-          </View>
-        </View>
-
-        <View className="flex-row gap-5">
-          {STATS.map(({ kind, label }) => (
-            <ConnectionStat key={kind} kind={kind} label={label} usage={overview.connections[kind]} />
-          ))}
-        </View>
+    <PlanCardFrame>
+      <PlanCardHead
+        badge={isTrial ? 'trial' : 'paid'}
+        title={isTrial ? 'Free trial' : 'Paid plan'}
+        detail={planNextStep(plan)}
+        accessory={
+          <PlanCardIconButton
+            label="Manage Subscription"
+            icon="settings-sharp"
+            onPress={() => {
+              haptics.tap()
+              void manage()
+            }}
+            disabled={isOpening}
+          >
+            {isOpening ? <ActivityIndicator size="small" color={colors.textPrimary} /> : null}
+          </PlanCardIconButton>
+        }
+      />
+      <View className="flex-row gap-5">
+        {STATS.map(({ kind, label }) => (
+          <ConnectionStat key={kind} kind={kind} label={label} usage={overview.connections[kind]} />
+        ))}
       </View>
-    </View>
+    </PlanCardFrame>
   )
 }

@@ -1,6 +1,6 @@
 import { router } from 'expo-router'
-import { SettingsBody, SettingsCard, SettingsTitle } from '@/components/settings/SettingsBlocks'
 import { PlanCard } from '@/components/subscription/PlanCard'
+import { PlanBenefits, PlanCardFrame, PlanCardHead } from '@/components/subscription/PlanCardFrame'
 import { PlanEndedCard } from '@/components/subscription/PlanEndedCard'
 import { Button } from '@/components/ui/Button'
 import { useSubscription } from '@/hooks/useSubscription'
@@ -16,13 +16,13 @@ export function SettingsPlan() {
   const { plan } = overview
   const openPaywall = () => router.push('/(tabs)/settings/plan')
   if (plan?.active) return <PlanCard overview={overview} plan={plan} />
-  if (plan) return <PlanEndedCard plan={plan} onSubscribe={openPaywall} />
+  if (plan) return <PlanEndedCard plan={plan} onSubscribe={openPaywall} showBenefits />
 
   return (
-    <SettingsCard>
-      <SettingsTitle>You don’t have a plan yet</SettingsTitle>
-      <SettingsBody>A plan connects your banks and investments, so balances and spending update on their own.</SettingsBody>
+    <PlanCardFrame>
+      <PlanCardHead badge="paid" title="ToFi plan" detail="Connect your banks and investments" />
+      <PlanBenefits />
       <Button label="See the Plan" onPress={openPaywall} />
-    </SettingsCard>
+    </PlanCardFrame>
   )
 }
