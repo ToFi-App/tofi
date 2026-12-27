@@ -1,4 +1,4 @@
-import { ActivityIndicator, Text, View, useWindowDimensions } from 'react-native'
+import { ActivityIndicator, Text, View } from 'react-native'
 import { colors } from '@/constants/theme'
 import { TrendChart, type TrendSlot } from '@/components/visualizations/TrendChart'
 import { RangeTabs } from '@/components/networth/RangeTabs'
@@ -71,8 +71,6 @@ export function InvestmentHistoryChart({
   isMasked,
   markers,
 }: InvestmentHistoryChartProps) {
-  const { width: windowW } = useWindowDimensions()
-
   return (
     <View>
       <View style={{ height: TAB_CHART_HEIGHT }}>
@@ -94,7 +92,6 @@ export function InvestmentHistoryChart({
             onZoomStart={onZoomStart}
             onZoomEnd={onZoomEnd}
             onZoom={onZoom}
-            width={windowW}
             height={TAB_CHART_HEIGHT}
             gradientId="investmentHistoryArea"
             markers={markers}

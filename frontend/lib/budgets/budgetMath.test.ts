@@ -4,6 +4,7 @@ import {
   dailyAllowance,
   monthElapsedFraction,
   resolveBudgetsForMonth,
+  stepBudget,
   suggestBudgetAmount,
 } from './budgetMath'
 import type { FeedItem } from '@/lib/transactions/resolveFeed'
@@ -38,6 +39,24 @@ describe('resolveBudgetsForMonth', () => {
   it('carries the alert threshold of the resolved row', () => {
     const rows = [budget({ id: 'b5', categoryId: 'food', amount: '400.00', effectiveMonth: '2026-01-01', alertThreshold: 80 })]
     expect(resolveBudgetsForMonth(rows, { year: 2026, month: 6 }).get('food')!.alertThreshold).toBe(80)
+  })
+})
+
+describe('stepBudget', () => {
+  it('snaps an odd amount to the nearest step in the direction asked', () => {
+    expect(stepBudget(612, 1)).toBe(625)
+    expect(stepBudget(612, -1)).toBe(600)
+  })
+
+  it('takes the smaller step on the way down from a boundary, so up then down is where it began', () => {
+    expect(stepBudget(495, 1)).toBe(500)
+    expect(stepBudget(500, -1)).toBe(490)
+    expect(stepBudget(100, -1)).toBe(95)
+  })
+
+  it('stops at zero', () => {
+    expect(stepBudget(5, -1)).toBe(0)
+    expect(stepBudget(0, -1)).toBe(0)
   })
 })
 

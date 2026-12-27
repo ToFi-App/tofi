@@ -190,7 +190,7 @@ export function performanceColor(gainPct: number | null): { base: string; fill: 
 }
 
 /**
- * The colour of a change in value on the Net Worth tab: gain green up, loss red down, and the
+ * The colour of a change in value on the Accounts tab: gain green up, loss red down, and the
  * secondary text colour for no change at all, which is neither.
  */
 export function changeColor(change: number | null | undefined): string {

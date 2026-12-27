@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { colors, hexToRgba } from '@/constants/theme'
-import { formatAmount } from '@/lib/format/money'
+import { MASKED_AMOUNT, formatAmount, formatMaskableAmount } from '@/lib/format/money'
 import { formatShortDate } from '@/lib/format/date'
 import { useAccountMarks } from '@/hooks/useAccountMarks'
+import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { AccountMarkChip } from '@/components/accounts/AccountMarkChip'
 import { TRANSFER_TYPES } from '@/lib/transfers/registry'
 import type { FeedItem, FeedLink } from '@/lib/transactions/resolveFeed'
@@ -27,6 +28,7 @@ export function LinkedTransactions({ item, onUnlink, onOpen }: LinkedTransaction
   // Rides the shared accounts query cache, same as TransactionRow. Called before the early return
   // below so the hook order stays fixed across renders.
   const accountMarks = useAccountMarks()
+  const { isMasked } = useAmountsMasked()
   // Per link, not one flag for the section: unlinking is two round trips (the dismissal, then the
   // delete) and several links can be listed, so the spinner has to name the one being removed.
   // Held above the early return below to keep hook order fixed, same as the logos.
@@ -95,7 +97,7 @@ export function LinkedTransactions({ item, onUnlink, onOpen }: LinkedTransaction
               {link.itemId ? (
                 <View className="flex-row items-center gap-1.5">
                   <Text className="font-mono text-base text-textPrimary">
-                    {counterpartSign}{formatAmount(counterpartAmount)}
+                    {isMasked ? MASKED_AMOUNT : `${counterpartSign}${formatAmount(counterpartAmount)}`}
                   </Text>
                   {/* The same bank chip the feed row wears, so the counterpart is identifiable by
                       the account it hit and not merchant name alone. The ring repeats the
@@ -110,7 +112,7 @@ export function LinkedTransactions({ item, onUnlink, onOpen }: LinkedTransaction
               <Text className="shrink font-sansMed text-sm text-textPrimary" numberOfLines={1}>
                 {link.date ? formatShortDate(link.date, Date.now()) : null}
                 {coveredPart != null ? (
-                  <Text className="font-sansSemi" style={{ color: type.color }}>{`  ·  ${formatAmount(coveredPart)} reimbursed`}</Text>
+                  <Text className="font-sansSemi" style={{ color: type.color }}>{`  ·  ${formatMaskableAmount(coveredPart, isMasked)} reimbursed`}</Text>
                 ) : null}
               </Text>
               <Pressable

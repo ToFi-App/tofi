@@ -10,7 +10,7 @@ export const preferences = openStore('ledge-preferences')
 export const AMOUNTS_MASKED_KEY = 'amountsMasked'
 /** How Home draws spending against last month: 'gap' (ahead/behind) or 'total' (running totals). */
 export const SPENDING_CHART_VIEW_KEY = 'spendingChartView'
-/** Set once the user has opened the Calendar "+" menu, which clears its new-feature dot for good. */
+/** Set once the user has opened the write menu, which clears its new-feature dot for good. */
 export const GROUPS_MENU_SEEN_KEY = 'groupsMenuSeen'
 // Demo mode starts from empty preferences, and the dot would be in every picture of the Calendar.
 if (demo) preferences.set(GROUPS_MENU_SEEN_KEY, true)

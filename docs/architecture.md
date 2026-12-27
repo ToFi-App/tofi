@@ -324,17 +324,13 @@ ledge/
 │   ├── (auth)/
 │   │   ├── _layout.tsx
 │   │   └── login.tsx                     # Sole auth screen — Google sign-in doubles as signup
-│   ├── (tabs)/
+│   ├── (tabs)/                           # Five native tabs, each with its own native stack
 │   │   ├── _layout.tsx
-│   │   ├── index.tsx                     # Dashboard screen
-│   │   ├── transactions.tsx              # Transaction feed screen
-│   │   ├── budgets.tsx                   # Budgets screen
-│   │   └── settings/
-│   │       ├── _layout.tsx
-│   │       ├── index.tsx                 # Settings index
-│   │       ├── plaid-account.tsx         # BYOK: Plaid developer credentials
-│   │       ├── accounts.tsx              # Linked Plaid items
-│   │       └── categories.tsx            # Category CRUD
+│   │   ├── home/                         # The month's spending: index, a category, charts
+│   │   ├── accounts/                     # Net worth and accounts: index, an account, investments, holding
+│   │   ├── details/                      # The month's transactions: index, one of them, calendar
+│   │   ├── budgets/                      # Budgets: index, one of them
+│   │   └── settings/                     # Settings: index, each of its pages, category-form
 │   └── _layout.tsx
 │
 ├── components/                           # Pure UI components — no hooks, no services

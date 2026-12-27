@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Ionicons } from '@expo/vector-icons'
-import { Dimensions, Pressable, Text, View } from 'react-native'
+import { Dimensions, Pressable, Text, View, type ViewInstance } from 'react-native'
 import { AppModal } from '@/components/ui/AppModal'
 import { colors, hexToRgba, shadow } from '@/constants/theme'
 import { HeroGlass, useHeroInk } from '@/components/ui/HeroGlass'
@@ -44,7 +44,7 @@ export function MonthNavigator({
   tone = 'default',
   availableMonths,
 }: MonthNavigatorProps) {
-  const labelRef = useRef<View>(null)
+  const labelRef = useRef<ViewInstance>(null)
   const heroInk = useHeroInk()
   // Popover position in window coordinates, null while closed. A small anchored card keeps a
   // quick month hop lightweight — a bottom sheet reads as a whole task, this reads as a menu.

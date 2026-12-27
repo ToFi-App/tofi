@@ -8,8 +8,8 @@ import type { DayOffset } from '@/lib/transactions/dayStrip'
 import { colors, shadow } from '@/constants/theme'
 import { useTransactionFeed } from '@/hooks/useTransactionFeed'
 import { usePullToRefresh } from '@/hooks/usePullToRefresh'
-import type { FeedItem } from '@/lib/transactions/resolveFeed'
 import { useAccounts } from '@/hooks/useAccounts'
+import { useGroupFor, useRowLookups } from '@/hooks/useRowLookups'
 import { useTransfers } from '@/hooks/useTransfers'
 import { DayGroupedTransactions } from '@/components/transactions/DayGroupedTransactions'
 import { CalendarCell } from '@/components/transactions/CalendarCell'
@@ -40,7 +40,6 @@ import { CalendarFilterSheet } from '@/components/transactions/CalendarFilterShe
 import { GroupsCard } from '@/components/groups/GroupsCard'
 import { useTransactionGroups } from '@/hooks/useTransactionGroups'
 import { groupShowsInMonth, summarizeGroup } from '@/lib/groups/groups'
-import type { RowGroup } from '@/components/transactions/DayGroupedTransactions'
 
 /** Shared empty values, so a quiet day passes the same objects every render. */
 const NO_SQUARES: DaySquare[] = []
@@ -144,15 +143,8 @@ function MonthCalendarContent({
       .map((group) => summarizeGroup(group, transactionGroups.groupIdByItem, transactionGroups.feedById))
       .filter((summary) => groupShowsInMonth(summary, key))
   }, [transactionGroups.groups, transactionGroups.groupIdByItem, transactionGroups.feedById, month])
-  // The pill on a grouped row, active or resolved. Stable while groups don't change, so the list memo holds.
-  const groupFor = useCallback(
-    (item: FeedItem): RowGroup | null => {
-      const groupId = transactionGroups.groupIdByItem.get(item.id)
-      const group = groupId ? transactionGroups.groupById.get(groupId) : undefined
-      return group ? { id: group.id, name: group.name, color: group.color } : null
-    },
-    [transactionGroups.groupIdByItem, transactionGroups.groupById],
-  )
+  // The pill on a grouped row, active or resolved.
+  const groupFor = useGroupFor()
   const isFiltered = activeFilterCount(filter) > 0
   // A new month's rows are most of what it costs to draw, so they come a beat after the rest: the
   // month's first render brings the calendar and its totals, and the rows follow in a second,
@@ -240,21 +232,7 @@ function MonthCalendarContent({
   // Hoisted out of the JSX so DayGroupedTransactions' memo actually holds. Inline arrows here gave
   // it three fresh props on every render of this screen — including the ten a single sheet round
   // trip produces — which re-rendered the entire month's rows behind the sheet.
-  const categoryFor = useCallback(
-    (item: FeedItem) => {
-      const category = item.categoryId ? categoryById.get(item.categoryId) : undefined
-      return {
-        name: category?.name ?? 'Uncategorized',
-        color: category?.color ?? colors.textMuted,
-        icon: category?.icon ?? null,
-      }
-    },
-    [categoryById],
-  )
-  const reimbursementCategoryNameFor = useCallback(
-    (item: FeedItem) => (item.reimbursementCategoryId ? (categoryById.get(item.reimbursementCategoryId)?.name ?? null) : null),
-    [categoryById],
-  )
+  const { categoryFor, reimbursementCategoryNameFor } = useRowLookups(categoryById)
   // A ref write and a shared-value write, so this never needs to change identity.
   const recordDayOffset = useCallback(
     (date: string, y: number, height: number) => {

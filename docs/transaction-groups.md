@@ -2,7 +2,7 @@
 
 Status: implemented. Scope: let the user put expenses and incomes (Venmo, Zelle, cash) under a named
 **group** (a trip, a night out, a shared dinner), see them together, and mark the group resolved
-once everyone has paid them back. Lives in the Calendar tab.
+once everyone has paid them back. Lives in the Calendar.
 
 Mockups: the "Transaction Groups" design canvas (7 screens, plus a row of alternatives considered for the entry point). Screen numbers below refer to it.
 
@@ -139,9 +139,9 @@ No screen filters the feed by group. On the Calendar, a row's group is only read
 
 ## UI
 
-### 1. Calendar tab: Groups card (screens 1, 4)
+### 1. Calendar: Groups card (screens 1, 4)
 
-A card above the first day card, scrolling with the list. New groups are created from the "+"
+A card above the first day card, scrolling with the list. New groups are created from the write
 menu (§4), not from this card.
 
 - **Active groups only, in every month, until resolved.** No month label, even for a group from
@@ -150,7 +150,7 @@ menu (§4), not from this card.
   under it, and a `›` chevron at the right so it reads as tappable. Tap opens the group page.
 - **Totals are always whole-group,** never the visible month's slice.
 - **No active groups (screen 5):** the card is not shown at all; the list starts with the day
-  cards. Creating a group is always possible from the "+" menu (§4). No Resolved list: a resolved
+  cards. Creating a group is always possible from the write menu (§4). No Resolved list: a resolved
   group leaves this card; its rows keep their group pill in the day cards (§2).
 - The Calendar filter does not hide the card; the day cards follow the filter as today.
 
@@ -177,15 +177,13 @@ resolved.
 
 ### 4. Creating a group and adding to it (screens 2, 3, 5, 6, 7)
 
-- **"+" menu (screens 5, 6):** the Calendar tab's header button is a "+" (`useCreateFlow`)
-  and is the app's only write button: Home no longer has one. It opens a small anchored menu (`components/groups/CreateMenu.tsx`, built
-  like the month picker's popover): "New transaction" and "New group" (with a NEW tag and the
-  line "Keep a trip's spending and paybacks together").
-  - **New-feature dot:** a small teal dot on the "+" button until the user opens the menu once.
-    Opening the menu clears it for good (`useGroupsMenuSeen`, an MMKV preference). The NEW tag
-    shows on that first opening only.
+- **Write menu (screens 5, 6):** the write button in the native header of Home, Details and Calendar
+  (`useWriteMenu`). It opens the system menu: "New transaction" and "New group" (with the line
+  "Keep a trip's spending and paybacks together").
+  - **New-feature badge:** "New" on the button until something has been picked from the menu once
+    (`useGroupsMenuSeen`, an MMKV preference). The system menu doesn't report being opened.
   - "New transaction" does what the old pen button did.
-- **New group** (`NewGroupSheet`): from the "+" menu. It asks for a name, a
+- **New group** (`NewGroupSheet`): from the write menu. It asks for a name, a
   colour and an icon. The colour is a row of swatches (`GROUP_PALETTE`, no violet, so a group pill
   never looks like the reimbursement purple), starting on one picked automatically. The icon is an
   emoji: a button opens the phone's keyboard, and the first emoji typed becomes the icon
@@ -215,10 +213,10 @@ account details open, with the picker pushed inside it as a second view.
 
 
 - **Header:** back, name, status pill (amber "Active" / green "Resolved"), transaction count. No date range.
-- **List:** every member in day cards, expenses and incomes together, rows as on the Calendar tab
+- **List:** every member in day cards, expenses and incomes together, rows as on the Calendar
   (built with `DayGroupedTransactions` on the group's items). Tapping a row opens the transaction
   editor.
-- **Totals card** under the header, styled like the summary row under the Calendar tab's month
+- **Totals card** under the header, styled like the summary row under the Calendar's month
   grid (`MonthCalendar`): Income (left, `text-income`), Expenses (centre, `text-expense`),
   Balance (right, `text-textPrimary`), labels in `font-sansMed text-xs`, amounts in
   `font-display text-md` through `formatAmount`, on a `rounded-xl bg-surface` card with
@@ -256,7 +254,7 @@ account details open, with the picker pushed inside it as a second view.
 3. `groupSummary.ts` + tests (totals, raw-amount rule, dates, cross-month).
 4. `useTransactionGroups`, `groupId` on `FeedItem`.
 5. Group page, reachable from the transaction editor's Group field.
-6. "+" menu with the new-feature dot, "New group", and the Add transactions picker.
+6. Write menu with the new-feature dot, "New group", and the Add transactions picker.
 7. Calendar: Groups card, group pill on members' rows, grid underline.
 
 Each step ships on its own; 1–5 give a working feature with the editor as the only entry point.

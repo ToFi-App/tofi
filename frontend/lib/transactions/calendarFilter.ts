@@ -1,4 +1,5 @@
 import type { FeedItem } from './resolveFeed'
+import { matchesText } from './searchFeed'
 import { countsTowardTotals, isInternalMovement } from './totals'
 
 /** What a row is, for the filter's Type section. */
@@ -8,7 +9,7 @@ export type FilterKind = 'income' | 'expense' | 'transfer'
 export type FilterFlag = 'reimbursed' | 'pending' | 'notCounted'
 
 /**
- * The Calendar tab's filter. Within a section the choices are alternatives (any of them matches);
+ * The Calendar's filter. Within a section the choices are alternatives (any of them matches);
  * across sections they all have to hold. An empty section, or a null bound, places no limit.
  *
  * It decides which rows the calendar shows — and so what its day shading and month totals add up —
@@ -79,12 +80,7 @@ export function matchesCalendarFilter(item: FeedItem, filter: CalendarFilter): b
   if (filter.amountMin != null && size < filter.amountMin) return false
   if (filter.amountMax != null && size > filter.amountMax) return false
 
-  const query = filter.search.trim().toLowerCase()
-  if (query) {
-    const haystack = [item.merchantName, item.plaidName, item.note]
-    if (!haystack.some((text) => text?.toLowerCase().includes(query))) return false
-  }
-  return true
+  return filter.search.trim() === '' || matchesText(item, filter.search)
 }
 
 export function applyCalendarFilter(feed: FeedItem[], filter: CalendarFilter): FeedItem[] {

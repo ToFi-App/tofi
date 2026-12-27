@@ -70,7 +70,7 @@ function folderFor({ name }) {
   return folder
 }
 
-/** `/net-worth/holding` is saved as `net-worth-holding`. */
+/** `/accounts/holding` is saved as `accounts-holding`. */
 const fileName = (scene) => scene.replace(/^\/|\?.*$/g, '').replaceAll('/', '-') || 'home'
 
 function takePicture({ udid }, folder, scene) {

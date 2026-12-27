@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Pressable, Text, TextInput, View } from 'react-native'
+import { Pressable, Text, TextInput, View, type TextInputInstance } from 'react-native'
 import { colors } from '@/constants/theme'
 
 interface AmountInputProps {
@@ -21,7 +21,7 @@ interface AmountInputProps {
  * Typing still only ever appends: the hidden field can't be tapped mid-number.
  */
 export function AmountInput({ value, onChangeText, placeholder, accessibilityLabel }: AmountInputProps) {
-  const inputRef = useRef<TextInput>(null)
+  const inputRef = useRef<TextInputInstance>(null)
   const [isFocused, setIsFocused] = useState(false)
   const ink = value ? colors.textPrimary : colors.textMuted
 

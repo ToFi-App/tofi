@@ -48,4 +48,9 @@ describe('packRows', () => {
     const rows = packRows([t('w1', true), t('a'), t('w2', true), t('b')])
     expect(rows.map((r) => r.map((x) => x.id))).toEqual([['w1', 'a'], ['b', 'w2']])
   })
+
+  it('fits four across where there is room, a wide tile taking two', () => {
+    const tiles = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, wide: id === 'a' }))
+    expect(packRows(tiles, 4).map((row) => row.map((t) => t.id))).toEqual([['a', 'b', 'c'], ['d', 'e']])
+  })
 })

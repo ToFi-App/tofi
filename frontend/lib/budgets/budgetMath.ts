@@ -142,3 +142,45 @@ export function suggestBudgetAmount(
   // A budget of $83.47 reads as noise — round to a number a person would have picked.
   return { amount: Math.max(5, Math.round(average / 5) * 5), months: monthsWithHistory }
 }
+
+/** The stepper's increment: a step that moves a budget of this size by a few percent. */
+function stepFor(amount: number): number {
+  if (amount < 100) return 5
+  if (amount < 500) return 10
+  if (amount < 2000) return 25
+  return 100
+}
+
+/**
+ * A budget raised or lowered by one tap of its stepper. Snaps to the step first, so $612 goes to $625
+ * or $600 rather than $637 or $587. Never below zero, which is no budget at all.
+ */
+export function stepBudget(current: number, direction: 1 | -1): number {
+  const step = stepFor(direction < 0 ? Math.max(0, current - 1) : current)
+  const next = direction > 0 ? Math.floor(current / step) * step + step : Math.ceil(current / step) * step - step
+  return Math.max(0, next)
+}
+
+/** A month's budgets added up, against what was spent in the categories they cover. */
+export interface MonthBudget {
+  budget: number
+  spent: number
+  status: BudgetStatus
+  elapsed: number
+}
+
+/** Null with nothing budgeted. */
+export function sumMonthBudget(
+  resolved: Map<string, ResolvedBudget>,
+  spendByCategory: Map<string, number>,
+  elapsed: number,
+): MonthBudget | null {
+  if (resolved.size === 0) return null
+  let budget = 0
+  let spent = 0
+  for (const one of resolved.values()) {
+    budget += one.amount
+    spent += spendByCategory.get(one.categoryId) ?? 0
+  }
+  return { budget, spent, status: budgetStatus(spent, budget, elapsed), elapsed }
+}

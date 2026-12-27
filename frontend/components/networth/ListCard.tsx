@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { Pressable, Text, View, type DimensionValue } from 'react-native'
-import { colors, hexToRgba } from '@/constants/theme'
+import { SELECTED_ROW, colors, hexToRgba } from '@/constants/theme'
 import { ScrollingText } from '@/components/ui/ScrollingText'
 
 /** A row's corners: rounder than a rule, squarer than the app's cards. */
@@ -41,7 +41,7 @@ export function useListCardGap() {
 }
 
 /**
- * One row of the Net Worth tab's lists — an account, a position, a trade: a rounded tile with a thin
+ * One row of the Accounts tab's lists — an account, a position, a trade: a rounded tile with a thin
  * rim, the mark on the left, a name over a line of detail, and the figures on the right. Each row
  * stands on its own rather than sharing a card, so where one ends and the next begins is never in
  * doubt. Inside a card that frames its rows (ListCardInset), it's a flat row under a teal hairline —
@@ -69,6 +69,7 @@ export function ListCard({
   accessibilityLabel,
   isFirst = false,
   showsPressed = true,
+  selected = false,
   nameAreaMaxWidth = NAME_AREA_MAX_WIDTH,
 }: {
   mark: ReactNode
@@ -84,6 +85,8 @@ export function ListCard({
   isFirst?: boolean
   /** Tints the row under a finger. The account rows go without, as they always have. */
   showsPressed?: boolean
+  /** Its detail is showing beside the list. */
+  selected?: boolean
   /** Caps the mark and name together, so a long name stops well short of the figures. 62% by default. */
   nameAreaMaxWidth?: DimensionValue
 }) {
@@ -91,7 +94,7 @@ export function ListCard({
   const isPressed = showsPressed && pressedState
   const isInset = useContext(ListCardInset)
   // What's behind the name, which its fades are painted in: they must match it or show as a box.
-  const background = isPressed ? colors.surfaceRaised : isInset ? colors.surface : colors.surfaceRow
+  const background = selected ? SELECTED_ROW : isPressed ? colors.surfaceRaised : isInset ? colors.surface : colors.surfaceRow
   const press = {
     onPress,
     onLongPress,
@@ -108,6 +111,7 @@ export function ListCard({
       {...press}
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ selected }}
       className={isInset ? 'flex-row items-center justify-between px-4' : 'flex-row items-center justify-between px-3.5'}
       style={
         isInset

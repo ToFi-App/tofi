@@ -1,6 +1,6 @@
 // Transaction groups (docs/transaction-groups.md), the parts that are pure functions of the feed:
 // which rows may join a group, how a member row maps back to a feed item, a group's totals, and
-// what the Calendar tab shows once groups are taken into account.
+// what the Calendar shows once groups are taken into account.
 //
 // Kept free of React so it runs under vitest; the screens only render what these return.
 

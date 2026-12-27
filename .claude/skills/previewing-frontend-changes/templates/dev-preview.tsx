@@ -6,7 +6,7 @@
 // Replace the example views with whatever the change touches; keep the helpers.
 import { useLocalSearchParams } from 'expo-router'
 import { useMemo, useState } from 'react'
-import { Text, View } from 'react-native'
+import { View } from 'react-native'
 import { categoryColors, colors, pageBackdrop, shadow } from '@/constants/theme'
 import { CalendarCell } from '@/components/transactions/CalendarCell'
 import { CalendarFilterSheet } from '@/components/transactions/CalendarFilterSheet'
@@ -15,8 +15,8 @@ import { monthDayActivity, type DayHeat, type DaySquare } from '@/lib/transactio
 import { EMPTY_CALENDAR_FILTER } from '@/lib/transactions/calendarFilter'
 import type { FeedItem } from '@/lib/transactions/resolveFeed'
 import type { Category } from '@/types/domain'
-// A Settings screen is a default export: import it and render it under a stand-in title bar.
-import CalendarSettingsScreen from './(tabs)/settings/calendar-display'
+// A Settings page brings its own title: import it from components/settings/pages and render it.
+import { CalendarDisplayPage } from '@/components/settings/pages/CalendarDisplayPage'
 
 // ---- Sample data helpers ------------------------------------------------------------------------
 
@@ -75,8 +75,7 @@ export default function DevPreview() {
 function SettingsView() {
   return (
     <View style={{ flex: 1, backgroundColor: pageBackdrop.stops[0] }}>
-      <Text className="py-3 text-center font-sansSemi text-base text-textPrimary">Calendar</Text>
-      <CalendarSettingsScreen />
+      <CalendarDisplayPage />
     </View>
   )
 }

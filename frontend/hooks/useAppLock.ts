@@ -47,6 +47,11 @@ function useStoredSession(): { signedIn: boolean; isLoading: boolean } {
   return state
 }
 
+/** The app's state right now. React Native has none until iOS reports the first one. */
+function currentAppState(): AppStateStatus {
+  return (AppState.currentState as AppStateStatus | null | undefined) ?? 'unknown'
+}
+
 /**
  * Connects the lock rules (lib/appLock/lockState) to the app: iOS app-state changes, the session,
  * and the setting. Mount it once — AppLockProvider does — so there is only ever one prompt.
@@ -63,7 +68,7 @@ export function useAppLock(): AppLock {
 
   // MMKV reads synchronously, so the very first render is already locked when the setting is on.
   const [state, dispatch] = useReducer(reducer, enabled, initialLockState)
-  const [appState, setAppState] = useState<AppStateStatus>(AppState.currentState)
+  const [appState, setAppState] = useState<AppStateStatus>(currentAppState)
 
   // The listener is subscribed once, so it reads the latest values through a ref.
   const ctxRef = useRef({ enabled, signedIn })
@@ -90,7 +95,7 @@ export function useAppLock(): AppLock {
     })
     // The state was read at first render; a change between then and this subscription would
     // otherwise be missed, and with it the prompt that waits for 'active'.
-    setAppState(AppState.currentState)
+    setAppState(currentAppState())
     return () => subscription.remove()
   }, [send])
 

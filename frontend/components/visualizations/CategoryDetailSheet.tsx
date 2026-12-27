@@ -48,8 +48,8 @@ function CategoryDetailSheetBody({
   transactions: FeedItem[]
   sheetScroll: SheetScroll
 }) {
-  // Wired here rather than by the caller so every row this sheet shows is editable, matching
-  // AccountDetailSheet. openTransaction routes by source — Plaid rows open the detail sheet,
+  // Wired here rather than by the caller so every row this sheet shows is editable, like every
+  // other list. openTransaction routes by source — Plaid rows open the detail sheet,
   // manual rows the manual sheet — which is what keeps a manual row from being saved as a
   // transaction_override keyed on its uuid.
   const { openTransaction } = useTransactionEditorActions()

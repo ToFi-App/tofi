@@ -22,6 +22,8 @@ interface CategoryCardProps {
   wide?: boolean
   width?: number
   height?: number
+  /** Its detail is showing beside the grid: the tile takes a rim in the brand teal. */
+  selected?: boolean
   onPress?: () => void
 }
 
@@ -41,6 +43,7 @@ export function CategoryCard({
   wide = false,
   width,
   height,
+  selected = false,
   onPress,
 }: CategoryCardProps) {
   const { isMasked } = useAmountsMasked()
@@ -69,11 +72,14 @@ export function CategoryCard({
     </Text>
   )
 
-  const frame = { width, height, backgroundColor: surface, ...shadow.sm }
+  // Always there, so picking a tile doesn't nudge what's in it.
+  const rim = { borderWidth: 2, borderColor: selected ? colors.primary : 'transparent' }
+  const frame = { width, height, backgroundColor: surface, ...rim, ...shadow.sm }
+  const a11y = { accessibilityRole: onPress ? ('button' as const) : undefined, accessibilityState: { selected } }
 
   if (wide) {
     return (
-      <Pressable onPress={onPress} accessibilityRole={onPress ? 'button' : undefined} className="flex-row items-center gap-3 rounded-xl px-3 py-2" style={frame}>
+      <Pressable onPress={onPress} {...a11y} className="flex-row items-center gap-3 rounded-xl px-3 py-2" style={frame}>
         {badge}
         <View className="flex-1 gap-0.5">
           <Text className="font-sansSemi text-sm text-textSecondary" numberOfLines={1}>
@@ -86,7 +92,7 @@ export function CategoryCard({
   }
 
   return (
-    <Pressable onPress={onPress} accessibilityRole={onPress ? 'button' : undefined} className="items-center justify-center gap-1 rounded-xl px-2 py-2" style={frame}>
+    <Pressable onPress={onPress} {...a11y} className="items-center justify-center gap-1 rounded-xl px-2 py-2" style={frame}>
       <Text className="font-sansSemi text-sm text-textSecondary" numberOfLines={1}>
         {name}
       </Text>

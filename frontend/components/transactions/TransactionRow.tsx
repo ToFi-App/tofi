@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { colors, hexToRgba } from '@/constants/theme'
+import { SELECTED_ROW, colors, hexToRgba } from '@/constants/theme'
 import { CategoryIcon } from '@/components/categories/CategoryIcon'
 import { TRANSFER_TYPES } from '@/lib/transfers/registry'
 import { MASKED_AMOUNT, formatAmount } from '@/lib/format/money'
@@ -39,6 +39,8 @@ interface TransactionRowProps {
   groupColor?: string | null
   /** Takes the id rather than closing over it, for the same reason as onPress. */
   onGroupPress?: (groupId: string) => void
+  /** Its detail is showing beside the list. */
+  selected?: boolean
 }
 
 function TransactionRowComponent({
@@ -52,6 +54,7 @@ function TransactionRowComponent({
   groupName,
   groupColor,
   onGroupPress,
+  selected = false,
 }: TransactionRowProps) {
   // Resolved here rather than passed in, so EVERY surface that renders an entry — the
   // transactions list, account/category detail sheets, anything added later — shows the
@@ -76,7 +79,7 @@ function TransactionRowComponent({
   // "reimbursement", and its group follows from the expense it paid back, so the reimbursement pill
   // beside it only repeated the same name and squeezed the title to "Reimburs…". Where no group pill
   // is drawn (inside the group's own sheet), the reimbursement pill still says what it paid back.
-  const reimbursementPill = item.isReimbursementIncome && hasGroupPill ? null : linkPillLabel(item)
+  const reimbursementPill = item.isReimbursementIncome && hasGroupPill ? null : linkPillLabel(item, isMasked)
   const badge = transferType
     ? {
         label: item.transferSource === 'auto' ? `${transferType.shortLabel} · Auto` : transferType.shortLabel,
@@ -103,7 +106,14 @@ function TransactionRowComponent({
   const iconBg = hexToRgba(iconColor, 0.18)
 
   return (
-    <Pressable onPress={() => onPress?.(item)} className="flex-row items-center gap-3 py-3">
+    <Pressable
+      onPress={() => onPress?.(item)}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      className="flex-row items-center gap-3 py-3"
+    >
+      {/* Wider than the row, into the card's padding, so the tint clears the icon and the amount. */}
+      {selected ? <View className="absolute -inset-x-2 inset-y-1 rounded-lg" style={{ backgroundColor: SELECTED_ROW }} /> : null}
       <View className="h-10 w-10 items-center justify-center rounded-full" style={{ backgroundColor: iconBg }}>
         {transferType ? (
           <Ionicons name={transferType.icon} size={18} color={iconColor} />

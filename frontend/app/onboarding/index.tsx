@@ -6,7 +6,7 @@ const STEP_ROUTES = {
   'needs-credentials': '/onboarding/plaid-setup',
   'needs-link': '/onboarding/link-account',
   'needs-seeding': '/onboarding/seeding',
-  ready: '/(tabs)',
+  ready: '/(tabs)/home',
 } as const
 
 export default function OnboardingIndex() {

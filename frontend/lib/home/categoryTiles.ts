@@ -37,20 +37,20 @@ export function arrangeTiles<T extends TileInput>(tiles: T[], monthTotal: number
 }
 
 /**
- * Packs tiles into rows three columns wide. A wide tile that won't fit the row's last column waits
+ * Packs tiles into rows of `columns`. A wide tile that won't fit the row's last column waits
  * for the next row, and the next small tile after it backfills the gap, so rows only come up short
  * at the very end. Wide tiles alternate sides row to row, which keeps the grid from reading as two
  * columns of big tiles and one of small ones.
  */
-export function packRows<T extends { wide: boolean }>(tiles: T[]): T[][] {
+export function packRows<T extends { wide: boolean }>(tiles: T[], columns = 3): T[][] {
   const queue = [...tiles]
   const rows: T[][] = []
   let wideOnLeft = true
   while (queue.length > 0) {
     const row: T[] = []
     let used = 0
-    while (used < 3 && queue.length > 0) {
-      const space = 3 - used
+    while (used < columns && queue.length > 0) {
+      const space = columns - used
       const index = queue.findIndex((t) => !t.wide || space >= 2)
       if (index === -1) break
       const [tile] = queue.splice(index, 1)

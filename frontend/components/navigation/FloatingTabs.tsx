@@ -1,5 +1,5 @@
-import type { ComponentProps } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import type { ComponentProps, Ref } from 'react'
+import { Pressable, StyleSheet, Text, View, type ViewInstance } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { BlurView } from 'expo-blur'
 import { TabList, TabSlot, TabTrigger, Tabs, type TabTriggerSlotProps } from 'expo-router/ui'
@@ -43,9 +43,9 @@ export function TabBarSpacer() {
 }
 
 export interface FloatingTab {
-  /** The route's name under (tabs), e.g. "(home)" or "calendar". */
+  /** The route's name under (tabs), e.g. "home" or "accounts". */
   name: string
-  href: '/' | '/calendar' | '/net-worth' | '/settings'
+  href: '/home' | '/accounts' | '/details' | '/budgets' | '/settings'
   label: string
   icon: ComponentProps<typeof Ionicons>['name']
   /** Tapped again while already showing — Home uses it to go back to its top. */
@@ -111,12 +111,15 @@ function TabButton({
   onReselect,
   isFocused,
   onPress,
+  ref,
   ...props
 }: TabTriggerSlotProps & { label: string; icon: FloatingTab['icon']; onReselect?: () => void }) {
   const ink = isFocused ? colors.primary : colors.textPrimary
   return (
     <Pressable
       {...props}
+      // The router still types this ref as the View component; what it receives is the instance.
+      ref={ref as Ref<ViewInstance>}
       onPress={(e) => {
         if (isFocused) onReselect?.()
         else haptics.select()

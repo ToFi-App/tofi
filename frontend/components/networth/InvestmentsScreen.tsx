@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { router } from 'expo-router'
+import { router, Stack } from 'expo-router'
 import { borderRadius, colors, flowColors, pageBackdrop, shadow } from '@/constants/theme'
 import { useTransactionFeed } from '@/hooks/useTransactionFeed'
 import { usePullToRefresh } from '@/hooks/usePullToRefresh'
@@ -17,10 +17,9 @@ import { AccountList, AssetAllocation, type AccountSummaryRow } from '@/componen
 import { FreshnessInfo } from '@/components/investments/FreshnessInfo'
 import { InvestmentHistoryChart } from '@/components/accounts/InvestmentHistoryChart'
 import { HoldingsHeatMap } from '@/components/accounts/HoldingsHeatMap'
-import { AccountsFilterDropdown } from '@/components/ui/AccountsFilterDropdown'
+import { useAccountFilterButton } from '@/components/layout/useAccountFilterButton'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { IconSwitch, type IconSwitchOption } from '@/components/ui/IconSwitch'
-import { NetWorthHeader } from '@/components/networth/NetWorthHeader'
 import { BalanceHeadline } from '@/components/networth/BalanceHeadline'
 import { ChangeLabel } from '@/components/networth/ChangeLabel'
 import { SectionTitle } from '@/components/networth/ListCard'
@@ -66,9 +65,8 @@ type Mover = { holding: Holding; change: HoldingChange & { pct: number } }
 /**
  * How the investments are doing: the portfolio line, which holdings moved it, and what's held.
  *
- * One screen for every account and for each one alone. Opened from the switcher it shows whatever
- * was last picked; Net Worth's investment rows set the picker to their account before switching
- * here, so tapping an account lands straight on its performance with nothing in between.
+ * One screen for every account and for each one alone, pushed over Accounts. Its header button there
+ * opens all of them; an investment account opens it filtered to that account.
  */
 export function InvestmentsScreen() {
   const [filterId, setFilterId] = useInvestmentAccountFilter()
@@ -95,8 +93,6 @@ export function InvestmentsScreen() {
   const shownItemIds = useMemo(() => [...new Set(shownAccounts.map((a) => a.itemId))], [shownAccounts])
 
   const [view, setView] = useState<InvestmentView>('trend')
-  // Whether the page has scrolled under the pinned tabs, which fade it out only then.
-  const [isScrolled, setIsScrolled] = useState(false)
   // The latest days of transfers first, the rest one tap away, like a position's trades.
   const [showAllTransfers, setShowAllTransfers] = useState(false)
   const isTrend = view === 'trend'
@@ -105,7 +101,7 @@ export function InvestmentsScreen() {
   // held in two accounts shows only that account's shares and trades; otherwise the security merged
   // into one position.
   const openHolding = (securityId: string, accountId = selectedAccount?.account_id ?? '') =>
-    router.push({ pathname: '/(tabs)/net-worth/holding', params: { securityId, accountId } })
+    router.push({ pathname: '/(tabs)/accounts/holding', params: { securityId, accountId } })
 
   const history = investmentHistory.history
   const trendPoints = useMemo(
@@ -234,64 +230,34 @@ export function InvestmentsScreen() {
     return (holding: Holding) => (total > 0 ? Math.max(0, holding.institutionValue ?? 0) / total : 0)
   }, [holdings])
 
+  const accountFilter = useAccountFilterButton(investmentAccounts, selectedAccount?.account_id ?? null, setFilterId)
   const days = useMemo(() => groupByDay(items), [items])
   const shownDays = showAllTransfers ? days : days.slice(0, TRANSFER_DAY_LIMIT)
   const hasHiddenTransfers = shownDays.length < days.length
 
-  const header = (
-    <NetWorthHeader
-      isScrolled={isScrolled}
-      actions={
-        investmentAccounts.length > 0 ? (
-          <View className="items-center justify-center" style={{ width: 44, height: 44 }}>
-            <View
-              className="items-center justify-center rounded-full"
-              style={{ width: 36, height: 36, borderWidth: 1, borderColor: colors.borderCard }}
-            >
-              <AccountsFilterDropdown
-                accounts={investmentAccounts}
-                selectedAccountId={selectedAccount?.account_id ?? null}
-                onSelect={setFilterId}
-                variant="icon"
-              />
-            </View>
-          </View>
-        ) : null
-      }
-    />
-  )
-
   if (!portfolio.accounts.isLoading && investmentAccounts.length === 0) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: pageBackdrop.stops[0] }} edges={['top']}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: pageBackdrop.stops[0] }} edges={['left', 'right']}>
         <PageBackdrop />
-        {/* The tabs stay reachable with nothing to show, or the view would strand you here. */}
-        <View className="pt-3">{header}</View>
         <EmptyState message="Link a brokerage or retirement account to see your investments here." />
       </SafeAreaView>
     )
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: pageBackdrop.stops[0] }} edges={['top']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: pageBackdrop.stops[0] }} edges={['left', 'right']}>
+      <Stack.Toolbar placement="right">{accountFilter.button}</Stack.Toolbar>
       <PageBackdrop />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="pb-10 pt-3"
         refreshControl={refreshControl}
-        // The view tabs stay at the top as the page scrolls.
-        stickyHeaderIndices={[0]}
-        onScroll={(e) => setIsScrolled(e.nativeEvent.contentOffset.y > 0)}
-        scrollEventThrottle={16}
       >
-        {header}
-
         <View className="px-5">
           <TransactionEditorErrorBanner />
         </View>
 
-        {/* 8pt under the tabs, as on the Overview. */}
-        <View className="mt-2">
+        <View>
           <BalanceHeadline
             label={selectedAccount?.name}
             value={isTrend && reading ? reading.value : balance}
@@ -426,6 +392,7 @@ export function InvestmentsScreen() {
         ) : null}
         <TabBarSpacer />
       </ScrollView>
+      {accountFilter.sheet}
     </SafeAreaView>
   )
 }

@@ -1,4 +1,4 @@
-import { Children, useEffect, useRef, type ReactNode } from 'react'
+import { Children, useEffect, useRef, useState, type ReactNode } from 'react'
 import { View, useWindowDimensions } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated'
@@ -30,13 +30,15 @@ interface SwipeViewsProps {
 }
 
 /**
- * A screen whose views sit side by side in a switch at the top (Home's Summary and Charts, Net Worth's
- * Overview and Investments): swiped between as well as tapped, the pages gliding with the finger. Only
+ * A screen whose views sit side by side in a switch at the top (Charts' by category and Cash Flow): swiped between as well as tapped, the pages gliding with the finger. Only
  * a clearly sideways drag counts: a vertical one is the page's scroll, and a short sideways one on a
  * chart is the chart's own.
  */
 export function SwipeViews({ index, onIndexChange, enabled = true, children }: SwipeViewsProps) {
-  const { width } = useWindowDimensions()
+  // The room it's given rather than the window's: a side bar or notch takes some of that. The window's
+  // until it's measured.
+  const { width: windowWidth } = useWindowDimensions()
+  const [width, setWidth] = useState(windowWidth)
   const pages = Children.toArray(children)
   const count = pages.length
   const offset = useSharedValue(-index * width)
@@ -60,7 +62,7 @@ export function SwipeViews({ index, onIndexChange, enabled = true, children }: S
   }
 
   // Only claims a drag toward a page there is, and lets go of one the other way: on its first page a
-  // drag right is left for a pager around it (Charts' first page swipes on back to Home's Summary).
+  // drag right is left for a pager around it.
   const canBack = index > 0
   const canForward = index < count - 1
   const pan = Gesture.Pan()
@@ -92,7 +94,7 @@ export function SwipeViews({ index, onIndexChange, enabled = true, children }: S
 
   return (
     <GestureDetector gesture={pan}>
-      <View style={{ flex: 1, overflow: 'hidden' }}>
+      <View style={{ flex: 1, overflow: 'hidden' }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         <Animated.View style={[{ flex: 1, flexDirection: 'row', width: width * count }, rowStyle]}>
           {pages.map((page, i) => (
             <View key={i} style={{ width, flex: 0 }}>

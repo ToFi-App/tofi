@@ -6,7 +6,7 @@ import { colors, shadow } from '@/constants/theme'
 import { groupByDay } from '@/lib/transactions/groupByDay'
 import type { FeedItem } from '@/lib/transactions/resolveFeed'
 
-/** How a row should present its category. Resolved by the caller, since the Transactions tab looks
+/** How a row should present its category. Resolved by the caller, since the Calendar looks
  *  each row's category up while the category sheet already knows they all share one. */
 export interface RowCategory {
   name: string
@@ -28,7 +28,7 @@ interface DayGroupedTransactionsProps {
   /** The category a reimbursement income leg paid back into, shown on that row. Defaults to none. */
   reimbursementCategoryNameFor?: (item: FeedItem) => string | null
   onItemPress: (item: FeedItem) => void
-  /** The Transactions tab measures each day card to scroll its calendar to a tapped date. */
+  /** The Calendar measures each day card to scroll its calendar to a tapped date. */
   onDayLayout?: (date: string, y: number, height: number) => void
   /**
    * Overrides the day card's own classes. Exists for onDayLayout's sake: onLayout reports y
@@ -36,9 +36,11 @@ interface DayGroupedTransactionsProps {
    * coordinates cannot wrap this in a padding View and must inset the cards themselves.
    */
   cardClassName?: string
-  /** The group pill for a row, or null for none. Absent everywhere but the Calendar tab. */
+  /** The group pill for a row, or null for none. Only the Calendar and Details show it. */
   groupFor?: (item: FeedItem) => RowGroup | null
   onGroupPress?: (groupId: string) => void
+  /** The row whose detail is showing beside the list. */
+  selectedId?: string | null
 }
 
 /**
@@ -62,6 +64,7 @@ function DayGroupedTransactionsComponent({
   cardClassName = 'mb-3 rounded-xl bg-surface px-4',
   groupFor,
   onGroupPress,
+  selectedId = null,
 }: DayGroupedTransactionsProps) {
   return (
     <>
@@ -89,6 +92,7 @@ function DayGroupedTransactionsComponent({
                   groupName={group?.name ?? null}
                   groupColor={group?.color ?? null}
                   onGroupPress={onGroupPress}
+                  selected={item.id === selectedId}
                 />
               </View>
             )
