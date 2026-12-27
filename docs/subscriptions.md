@@ -77,7 +77,8 @@ Store" instead.
 3. **App.** Raise `version` in `app.json`, then build and submit. The purchase SDK is native code, so it
    can't go out as an over-the-air update. Submit the subscription for review with the build, and turn
    the flag on for the review account so App Review can see the plan.
-4. **Try it.** With the flag on for your own email, on TestFlight: start a trial, connect a bank and an
+4. **Try it.** Use an account that has never saved Plaid keys, since one with its own keys never sees the
+   plan, and add its email to the flag. On TestFlight: start a trial, connect a bank and an
    investment account, reach a limit, unlink one, cancel, let it run out (sandbox time is
    sped up), subscribe, restore, and delete the account.
 5. **Own-keys list.** Add anyone who saved Plaid keys since the migration, by running this in Supabase:
