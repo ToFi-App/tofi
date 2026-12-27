@@ -701,7 +701,7 @@ key                              Plaid Developer Account settings entry
 - **Loading**: skeleton placeholders matching the exact shape of the real content (card grid skeletons, row skeletons) — not a spinner
 - **No transactions**: "No transactions this month" with a small receipt illustration, muted
 - **No budget set**: category card shows a dashed ring and "Set budget" label instead of a solid ring
-- **A page with nothing on it yet** (`EmptyPreview`): the page's own layout in outline, never a lone line of grey text. Real labels, icons and category colours, with rounded bars (`Bone`) where figures and names will be, fading to the page colour above a title, one sentence and one primary button. It doesn't shimmer, which would read as loading. Used by Home, Net Worth, Investments and Linked Institutions
+- **A page with nothing on it yet** (`EmptyPreview`): the page's own layout in outline, never a lone line of grey text. Real labels, icons and category colours, with rounded bars (`Bone`) where figures and names will be, fading to the page colour above a white card with a left-aligned title, one sentence and one primary button. It doesn't shimmer, which would read as loading. Used by Home, Net Worth, Investments and Linked Institutions
 - **Error**: inline error banner at top of screen, rose background, dismiss button — not a modal
 
 ---

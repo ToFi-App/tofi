@@ -297,7 +297,7 @@ export function InvestmentsScreen() {
         <EmptyPreview
           preview={<BalanceOutline listTitle="Your holdings" />}
           title="Track your investments"
-          message="Link a brokerage or retirement account to see what you own and how it’s doing."
+          message="Link a brokerage or retirement account to start."
           action={access !== 'own-keys' ? <ConnectInvestmentsButton /> : null}
         />
       </SafeAreaView>

@@ -34,7 +34,7 @@ export function HomeEmpty() {
       <EmptyPreview
         preview={<HomeOutline topInset={insets.top} />}
         title="See where your money goes"
-        message="Link an account and ToFi sorts your spending into categories."
+        message="Link an account to sort your spending by category."
         action={{
           label: access === 'none' ? 'See the Plan' : 'Link Account',
           onPress: flow.connectFirstAccount,

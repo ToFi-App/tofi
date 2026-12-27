@@ -175,7 +175,7 @@ export default function InstitutionsScreen() {
         {/* No banks to choose between, so straight to Link, as Net Worth's empty state does. */}
         <EmptyPreview
           preview={<InstitutionsOutline />}
-          title="Nothing linked yet"
+          title="No accounts linked yet"
           message={
             access === 'none'
               ? 'A plan connects your banks and investments, so everything updates on its own.'

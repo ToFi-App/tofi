@@ -4,7 +4,8 @@ import { LinearGradient } from 'expo-linear-gradient'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { TabBarSpacer } from '@/components/navigation/FloatingTabs'
 import { Button } from '@/components/ui/Button'
-import { colors, hexToRgba, pageBackdrop } from '@/constants/theme'
+import { Card } from '@/components/ui/Card'
+import { borderRadius, colors, hexToRgba, pageBackdrop } from '@/constants/theme'
 
 const PAGE = pageBackdrop.stops[0]
 
@@ -18,8 +19,8 @@ interface EmptyPreviewProps {
 }
 
 /**
- * A page with nothing on it yet: a still outline of what will be there, fading out above what to do
- * about it. Still on purpose: a shimmer would say it's loading. The outline is hidden from
+ * A page with nothing on it yet: a still outline of what will be there, fading out above a card
+ * that says what to do about it. Still on purpose: a shimmer would say it's loading. The outline is hidden from
  * VoiceOver, which goes straight to the message.
  */
 export function EmptyPreview({ preview, title, message, action }: EmptyPreviewProps) {
@@ -31,14 +32,17 @@ export function EmptyPreview({ preview, title, message, action }: EmptyPreviewPr
         <LinearGradient colors={[hexToRgba(PAGE, 0), PAGE]} style={styles.fade} />
       </View>
       <SafeAreaView edges={['bottom']}>
-        <View className="gap-5 px-5 pb-6 pt-2">
-          <View className="gap-1.5">
-            <Text className="text-center font-display text-lg text-textPrimary" accessibilityRole="header">
-              {title}
-            </Text>
-            <Text className="text-center font-sans text-base leading-6 text-textPrimary">{message}</Text>
-          </View>
-          {isAction(action) ? <Button label={action.label} onPress={action.onPress} loading={action.loading} /> : action}
+        {/* A card like the ones in the outline, so the message is part of the page and not a banner under it. */}
+        <View className="px-5 pb-4">
+          <Card radius={borderRadius.xl} style={{ padding: 16, gap: 16 }}>
+            <View className="gap-1">
+              <Text className="font-sansSemi text-md text-textPrimary" accessibilityRole="header">
+                {title}
+              </Text>
+              <Text className="font-sans text-sm leading-5 text-textPrimary">{message}</Text>
+            </View>
+            {isAction(action) ? <Button label={action.label} onPress={action.onPress} loading={action.loading} /> : action}
+          </Card>
         </View>
         <TabBarSpacer />
       </SafeAreaView>
