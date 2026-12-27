@@ -63,17 +63,24 @@ function start() {
   )
 
   const port = hosted.PORT || '3000'
+  const previous = readEnv(BACKEND_ENV)
   writeEnv(BACKEND_ENV, {
     DATABASE_URL: local.DB_URL,
     SUPABASE_URL: local.API_URL,
     SUPABASE_ANON_KEY: local.PUBLISHABLE_KEY,
     SUPABASE_SERVICE_ROLE_KEY: local.SECRET_KEY,
     // Kept across runs: Plaid tokens already saved locally can only be read with the same key.
-    ACCESS_TOKEN_ENCRYPTION_KEY: readEnv(BACKEND_ENV).ACCESS_TOKEN_ENCRYPTION_KEY || randomBytes(32).toString('hex'),
+    ACCESS_TOKEN_ENCRYPTION_KEY: previous.ACCESS_TOKEN_ENCRYPTION_KEY || randomBytes(32).toString('hex'),
     PORT: port,
     PLAID_REDIRECT_URI: hosted.PLAID_REDIRECT_URI,
     ALPACA_KEY_ID: hosted.ALPACA_KEY_ID,
     ALPACA_SECRET_KEY: hosted.ALPACA_SECRET_KEY,
+    // Filled in by hand here, with the sandbox secret, to try a trial or paid account.
+    TOFI_PLAID_CLIENT_ID: previous.TOFI_PLAID_CLIENT_ID,
+    TOFI_PLAID_SECRET: previous.TOFI_PLAID_SECRET,
+    // The app's own project, so a flag turned on for you is on in both.
+    POSTHOG_KEY: app.EXPO_PUBLIC_POSTHOG_KEY,
+    POSTHOG_HOST: app.EXPO_PUBLIC_POSTHOG_HOST,
   })
   // Expo reads this over frontend/.env in development only, so release builds are unaffected.
   writeEnv(APP_ENV, {

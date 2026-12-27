@@ -2,6 +2,21 @@ import { and, eq, isNull } from 'drizzle-orm'
 import { db } from '../lib/db/client.js'
 import { plaidItems } from '../lib/db/schema.js'
 import { decrypt, encrypt } from '../lib/crypto/aes.js'
+import type { ConnectionKind } from '../lib/subscriptions/limits.js'
+
+/** A connection with its token decrypted. */
+export interface LinkedItem {
+  itemId: string
+  accessToken: string
+  institutionName: string
+  institutionId: string
+  institutionLogo: string | null
+  /** Made with ToFi's Plaid key rather than the user's own. */
+  usesTofiKey: boolean
+  /** Null on a user's own key, where one connection covers both. */
+  kind: ConnectionKind | null
+  createdAt: Date
+}
 
 export const plaidItemRepository = {
   async create(input: {
@@ -11,6 +26,8 @@ export const plaidItemRepository = {
     accessToken: string
     itemId: string
     institutionLogo?: string | null
+    /** Set for a connection on ToFi's key; absent on the user's own. */
+    tofiKind?: ConnectionKind
   }): Promise<void> {
     await db.insert(plaidItems).values({
       userId: input.userId,
@@ -19,6 +36,8 @@ export const plaidItemRepository = {
       encryptedAccessToken: encrypt(input.accessToken),
       itemId: input.itemId,
       institutionLogo: input.institutionLogo ?? null,
+      usesTofiKey: input.tofiKind !== undefined,
+      kind: input.tofiKind ?? null,
     })
   },
 
@@ -26,9 +45,7 @@ export const plaidItemRepository = {
   // relink replacement) should skip disconnected institutions, so the filter lives here rather
   // than at each call site. Reaching a disconnected item is deliberate and goes through
   // getDecryptedToken.
-  async listDecryptedTokens(
-    userId: string,
-  ): Promise<Array<{ itemId: string; accessToken: string; institutionName: string; institutionId: string; institutionLogo: string | null }>> {
+  async listDecryptedTokens(userId: string): Promise<LinkedItem[]> {
     const rows = await db
       .select()
       .from(plaidItems)
@@ -39,6 +56,9 @@ export const plaidItemRepository = {
       institutionName: row.institutionName,
       institutionId: row.institutionId,
       institutionLogo: row.institutionLogo,
+      usesTofiKey: row.usesTofiKey,
+      kind: row.kind as ConnectionKind | null,
+      createdAt: row.createdAt,
     }))
   },
 
@@ -47,7 +67,7 @@ export const plaidItemRepository = {
   async getDecryptedToken(
     userId: string,
     itemId: string,
-  ): Promise<{ itemId: string; accessToken: string; institutionName: string; institutionId: string; disabled: boolean } | null> {
+  ): Promise<{ itemId: string; accessToken: string; institutionName: string; institutionId: string; disabled: boolean; usesTofiKey: boolean } | null> {
     const rows = await db
       .select()
       .from(plaidItems)
@@ -60,6 +80,7 @@ export const plaidItemRepository = {
       institutionName: row.institutionName,
       institutionId: row.institutionId,
       disabled: row.disabledAt !== null,
+      usesTofiKey: row.usesTofiKey,
     }
   },
 
@@ -100,8 +121,19 @@ export const plaidItemRepository = {
   // every Item the user ever linked, and a disconnected one is still live at Plaid — that is
   // the whole point of the soft disconnect. Missing them would leave tokens valid for data
   // the user asked us to erase.
-  async listAllDecryptedTokens(userId: string): Promise<Array<{ itemId: string; accessToken: string }>> {
+  async listAllDecryptedTokens(
+    userId: string,
+  ): Promise<Array<{ itemId: string; accessToken: string; usesTofiKey: boolean }>> {
     const rows = await db.select().from(plaidItems).where(eq(plaidItems.userId, userId))
-    return rows.map((row) => ({ itemId: row.itemId, accessToken: decrypt(row.encryptedAccessToken) }))
+    return rows.map((row) => ({
+      itemId: row.itemId,
+      accessToken: decrypt(row.encryptedAccessToken),
+      usesTofiKey: row.usesTofiKey,
+    }))
+  },
+
+  /** Connections ToFi is paying for right now. */
+  async countOnTofiKey(userId: string): Promise<number> {
+    return db.$count(plaidItems, and(eq(plaidItems.userId, userId), eq(plaidItems.usesTofiKey, true)))
   },
 }

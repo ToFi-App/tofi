@@ -32,8 +32,30 @@ The hook returns `false` until PostHog says otherwise. That covers no project ke
 brand-new install, and a flag key that doesn't exist yet, so new code should always treat "off"
 as the safe, existing behaviour.
 
-Flags only hide things in the app. Anything the backend must refuse still needs its own check
-there.
+The app's flags only hide things. Anything the backend must refuse needs its own check there,
+against the same flag:
+
+```ts
+import { isFeatureEnabled, SUBSCRIPTION_MODEL_FLAG } from '../lib/featureFlags.js'
+
+if (await isFeatureEnabled(SUBSCRIPTION_MODEL_FLAG, { userId, email })) { … }
+```
+
+That asks PostHog each time and counts as a flag request, so use it on rare actions such as linking
+a bank, never on something every screen loads. It also reads as off when PostHog is unreachable, so
+don't let it guard anything that must keep working once started.
+
+## `subscription-model`
+
+Checked in both the app and the backend. Off, the app works as it did before subscriptions.
+
+| Where | What it turns on |
+| --- | --- |
+| Backend | Starting a connection on ToFi's Plaid key, and requiring the own-keys list (`byok_emails`) to add your own keys. |
+| App | Asking again while a new brokerage loads, the messages about missing holdings and trades, leaving an account without holdings out of the chart, reloading investments on pull to refresh, and asking once more for two years of deposits. |
+
+Connections already on ToFi's key are read, repaired and removed whatever the flag says, so turning
+it off never strands one that is being billed.
 
 ## How it's wired
 
@@ -45,6 +67,8 @@ there.
   sign-in it identifies the user to PostHog by their Supabase user id, with their lowercased email
   as a person property, and sends the email with flag requests so targeting works on the very
   first fetch. On sign-out it resets, so the next account on the device starts with no flags.
+- `backend/src/lib/featureFlags.ts` asks PostHog's `/flags` endpoint directly, with the user id
+  and lowercased email from the verified sign-in token, and gives up after two seconds.
 - What reaches PostHog: the user id and email on sign-in, and the flag requests themselves.
   Nothing about transactions or accounts.
 
@@ -66,5 +90,10 @@ that builds one:
 - **expo.dev → project → Environment variables:** add both to the `production` environment, for
   App Store builds made with `eas build`.
 - **Locally:** `frontend/.env` (see `.env.example`).
+
+The backend reads the same two values as `POSTHOG_KEY` and `POSTHOG_HOST`:
+
+- **Vercel → project → Environment variables:** add both to Production.
+- **Locally:** `npm run db:start` copies them from `frontend/.env`.
 
 Leaving the key unset is safe: every flag reads as off and nothing is sent.

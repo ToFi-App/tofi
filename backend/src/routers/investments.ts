@@ -1,11 +1,9 @@
 import { z } from 'zod'
 import { protectedProcedure, router } from '../trpc/trpc.js'
-import { plaidCredentialRepository } from '../repositories/plaidCredentialRepository.js'
-import { plaidItemRepository } from '../repositories/plaidItemRepository.js'
-import { createPlaidClient } from '../lib/plaid/client.js'
+import { plaidAccessService } from '../services/plaidAccessService.js'
 import { investmentRepository } from '../repositories/investmentRepository.js'
 import { investmentTransactionService } from '../services/investmentTransactionService.js'
-import { notFoundError, preconditionError } from '../trpc/errors.js'
+import { notFoundError } from '../trpc/errors.js'
 import { AlpacaRateLimitError, alpacaClientFromEnv } from '../lib/alpaca/client.js'
 import { TRPCError } from '@trpc/server'
 import { reportEmptyHoldings } from '../lib/observability/emptyHoldingsDiagnostic.js'
@@ -24,15 +22,18 @@ const alpacaSymbol = z.string().regex(/^[A-Z][A-Z0-9.]{0,9}$/, 'Not an Alpaca eq
 
 /** The user's Plaid client and one of their items' tokens; rejects an item that isn't theirs. */
 async function resolveItem(userId: string, itemId: string) {
-  const creds = await plaidCredentialRepository.getDecrypted(userId)
-  if (!creds) throw preconditionError('No Plaid credentials saved for this user.')
-  const client = createPlaidClient(creds.clientId, creds.secret, creds.environment)
-
-  const items = await plaidItemRepository.listDecryptedTokens(userId)
+  const items = await plaidAccessService.linkedItems(userId)
   const item = items.find((i) => i.itemId === itemId)
   if (!item) throw notFoundError('This account is not linked to your profile.')
 
-  return { client, accessToken: item.accessToken, institutionName: item.institutionName }
+  return {
+    client: item.client,
+    accessToken: item.accessToken,
+    institutionName: item.institutionName,
+    // A bank on ToFi's key (only those have a kind) can still list an investment account. Asking
+    // Plaid about its investments can add that product to the connection, billed every month.
+    skipInvestments: item.kind === 'bank',
+  }
 }
 
 export const investmentsRouter = router({
@@ -42,7 +43,8 @@ export const investmentsRouter = router({
   holdings: protectedProcedure
     .input(z.object({ itemId: z.string().min(1), accountId: z.string().min(1) }))
     .query(async ({ ctx, input }) => {
-      const { client, accessToken, institutionName } = await resolveItem(ctx.userId, input.itemId)
+      const { client, accessToken, institutionName, skipInvestments } = await resolveItem(ctx.userId, input.itemId)
+      if (skipInvestments) return []
       const profile = new DataProfile('investments.holdings')
       const holdings = await investmentRepository.getHoldings(client, accessToken, input.accountId, profile)
       // Once a day per account (see accountDataProfile); shapes and counts only.
@@ -88,7 +90,8 @@ export const investmentsRouter = router({
   activity: protectedProcedure
     .input(z.object({ itemId: z.string().min(1), accountId: z.string().min(1), startDate: isoDate, endDate: isoDate }))
     .query(async ({ ctx, input }) => {
-      const { client, accessToken, institutionName } = await resolveItem(ctx.userId, input.itemId)
+      const { client, accessToken, institutionName, skipInvestments } = await resolveItem(ctx.userId, input.itemId)
+      if (skipInvestments) return { transactions: [], securities: [] }
       const profile = new DataProfile('investments.activity')
       const activity = await investmentRepository.getAccountActivity(
         client,

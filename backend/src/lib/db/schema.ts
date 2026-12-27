@@ -39,6 +39,15 @@ export const devEmails = pgTable('dev_emails', {
   lowercase: check('dev_emails_lowercase', sql`${table.email} = lower(${table.email})`),
 }))
 
+// Who may save their own Plaid keys once subscriptions are on. Seeded with everyone who already had
+// keys, then added to by hand via SQL. Same shape and reasoning as dev_emails.
+export const byokEmails = pgTable('byok_emails', {
+  email: text('email').primaryKey(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  lowercase: check('byok_emails_lowercase', sql`${table.email} = lower(${table.email})`),
+}))
+
 export const plaidCredentials = pgTable('plaid_credentials', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id').notNull().references(() => authUsers.id).unique(),
@@ -64,9 +73,35 @@ export const plaidItems = pgTable('plaid_items', {
   // an account may ever create and /item/remove does not refund one, which makes revoking a
   // one-way door — hence a reversible default with permanent deletion as a separate action.
   disabledAt: timestamp('disabled_at', { withTimezone: true }),
+  // Whose Plaid key created this Item. Only that key can use or remove it, and only Items on ToFi's
+  // key cost ToFi money, so limits and the expiry cleanup look at nothing else.
+  usesTofiKey: boolean('uses_tofi_key').notNull().default(false),
+  // 'bank' | 'brokerage' on ToFi's key, where the two are linked and priced separately. NULL on a
+  // user's own key: one connection covers both.
+  kind: text('kind'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-})
+}, (table) => ({
+  kindValid: check('plaid_item_kind_valid', sql`${table.kind} IN ('bank', 'brokerage')`),
+  tofiKeyHasKind: check('plaid_item_tofi_key_has_kind', sql`NOT ${table.usesTofiKey} OR ${table.kind} IS NOT NULL`),
+}))
 
+// One row per user who has ever started a trial or paid. The App Store is the authority on it; the
+// backend copies its answer here. Access ends at `expires_at`, so a missed update can't extend it.
+//
+// The trial counts only ever go up. Plaid bills for a connection made and dropped the same day, so
+// unlinking doesn't return one, and counting live plaid_items rows would.
+export const subscriptions = pgTable('subscriptions', {
+  userId: uuid('user_id').primaryKey().references(() => authUsers.id, { onDelete: 'cascade' }),
+  period: text('period').notNull(), // 'trial' | 'paid'
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  willRenew: boolean('will_renew').notNull(),
+  trialBanksUsed: integer('trial_banks_used').notNull().default(0),
+  trialBrokeragesUsed: integer('trial_brokerages_used').notNull().default(0),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  periodValid: check('subscription_period_valid', sql`${table.period} IN ('trial', 'paid')`),
+}))
 
 export const categories = pgTable('categories', {
   id: uuid('id').primaryKey().defaultRandom(),

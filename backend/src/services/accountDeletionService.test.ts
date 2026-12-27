@@ -86,13 +86,26 @@ describe('accountDeletionService.deleteAccount', () => {
 
   it('deletes an account that never connected Plaid', async () => {
     credentialRepoMock.getDecrypted.mockResolvedValue(null)
+    itemRepoMock.listAllDecryptedTokens.mockResolvedValue([])
     const { accountDeletionService } = await import('./accountDeletionService.js')
 
     await expect(accountDeletionService.deleteAccount('user-1')).resolves.toEqual({ deleted: true })
 
-    expect(itemRepoMock.listAllDecryptedTokens).not.toHaveBeenCalled()
     expect(itemRemove).not.toHaveBeenCalled()
     expect(deleteUser).toHaveBeenCalledWith('user-1')
+  })
+
+  it("revokes connections on ToFi's key, which has no saved credentials", async () => {
+    vi.stubEnv('TOFI_PLAID_CLIENT_ID', 'tofi-id')
+    vi.stubEnv('TOFI_PLAID_SECRET', 'tofi-secret')
+    credentialRepoMock.getDecrypted.mockResolvedValue(null)
+    itemRepoMock.listAllDecryptedTokens.mockResolvedValue([{ itemId: 'item-1', accessToken: 'access-1', usesTofiKey: true }])
+    const { accountDeletionService } = await import('./accountDeletionService.js')
+
+    await accountDeletionService.deleteAccount('user-1')
+    vi.unstubAllEnvs()
+
+    expect(itemRemove).toHaveBeenCalledWith({ access_token: 'access-1' })
   })
 
   // A surfaced failure lets the user retry; swallowing it would report success over an account

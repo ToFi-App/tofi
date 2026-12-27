@@ -1,5 +1,7 @@
 import { devEmailRepository } from '../repositories/devEmailRepository.js'
 import { plaidCredentialRepository } from '../repositories/plaidCredentialRepository.js'
+import { byokEmailRepository } from '../repositories/byokEmailRepository.js'
+import { isFeatureEnabled, SUBSCRIPTION_MODEL_FLAG } from '../lib/featureFlags.js'
 import { createPlaidClient } from '../lib/plaid/client.js'
 
 type Environment = 'sandbox' | 'production'
@@ -48,6 +50,17 @@ function environmentNotAllowed(allowed: Environment[]): TestResult {
   }
 }
 
+const OWN_KEYS_NOT_ALLOWED: TestResult = {
+  ok: false,
+  errorCode: 'OWN_KEYS_NOT_ALLOWED',
+  message: "This account can't use its own Plaid keys. Banks connect through a ToFi plan instead.",
+}
+
+/** With subscriptions on for someone, they need to be on the own-keys list to start using their own. */
+async function mayAddOwnKeys(userId: string, email: string | null): Promise<boolean> {
+  return !(await isFeatureEnabled(SUBSCRIPTION_MODEL_FLAG, { userId, email })) || (await byokEmailRepository.isAllowed(email))
+}
+
 export const plaidCredentialService = {
   allowedEnvironments: resolveAllowedEnvironments,
 
@@ -68,6 +81,7 @@ export const plaidCredentialService = {
     // With no row yet, the environment is the caller's to propose, so it is gated exactly as
     // save() gates it. Probing writes nothing, but refusing here keeps the two endpoints
     // telling the same story rather than one accepting what the other rejects.
+    if (!(await mayAddOwnKeys(userId, email))) return OWN_KEYS_NOT_ALLOWED
     const allowed = await resolveAllowedEnvironments(email)
     if (!allowed.includes(input.environment)) return environmentNotAllowed(allowed)
 
@@ -95,6 +109,7 @@ export const plaidCredentialService = {
         }
       }
     } else {
+      if (!(await mayAddOwnKeys(userId, email))) return OWN_KEYS_NOT_ALLOWED
       const allowed = await resolveAllowedEnvironments(email)
       if (!allowed.includes(input.environment)) return environmentNotAllowed(allowed)
     }

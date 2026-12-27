@@ -1,9 +1,6 @@
-import { plaidCredentialRepository } from '../repositories/plaidCredentialRepository.js'
-import { plaidItemRepository } from '../repositories/plaidItemRepository.js'
-import { createPlaidClient } from '../lib/plaid/client.js'
+import { plaidAccessService } from './plaidAccessService.js'
 import { plaidItemErrorDetail } from '../lib/plaid/errors.js'
 import { investmentRepository, type InvestmentTransaction } from '../repositories/investmentRepository.js'
-import { preconditionError } from '../trpc/errors.js'
 import {
   emptyInvestmentFetchStats,
   reportInvestmentFetchAnomaly,
@@ -31,15 +28,14 @@ export interface InvestmentTransactionResult {
 
 export const investmentTransactionService = {
   async fetch(userId: string, startDate: string, endDate: string): Promise<InvestmentTransactionResult> {
-    const creds = await plaidCredentialRepository.getDecrypted(userId)
-    if (!creds) throw preconditionError('No Plaid credentials saved for this user.')
-    const client = createPlaidClient(creds.clientId, creds.secret, creds.environment)
-    const items = await plaidItemRepository.listDecryptedTokens(userId)
+    // A bank on ToFi's key was linked without the investments product.
+    const items = (await plaidAccessService.linkedItems(userId)).filter((item) => item.kind !== 'bank')
 
     const byItem: Record<string, InvestmentTransaction[]> = {}
     const itemErrors: InvestmentTransactionItemError[] = []
 
     for (const item of items) {
+      const { client } = item
       const ctx = { userId, itemId: item.itemId, institutionName: item.institutionName }
       try {
         const stats = emptyInvestmentFetchStats()
