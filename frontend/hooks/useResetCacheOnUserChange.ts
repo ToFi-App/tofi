@@ -4,6 +4,7 @@ import { resetOptimisticWrites } from '@/lib/api/optimistic'
 import { shouldResetCache } from '@/lib/auth/shouldResetCache'
 import { clearTransactionCache } from '@/lib/storage/mmkv'
 import { clearPersistedQueryCache } from '@/lib/storage/queryPersister'
+import { cancelTrialReminder } from '@/lib/subscription/trialReminder'
 import { syncDriver } from '@/lib/transactions/syncDriver'
 import { supabaseAuth } from '@/lib/supabase/auth'
 
@@ -41,6 +42,8 @@ export function useResetCacheOnUserChange(queryClient: QueryClient): void {
         // any session. Left alone, the returning user's first sync would be suppressed as a
         // duplicate of one run for the user who just signed out.
         syncDriver.reset()
+        // About the plan of whoever just left; the next person's is scheduled once theirs loads.
+        void cancelTrialReminder()
       }
       cachedUserId.current = nextUserId
     })

@@ -7,6 +7,7 @@ import { demo } from '@/lib/demo'
 import { useSession } from '@/lib/supabase/auth'
 import { useBudgetAlerts } from '@/hooks/useBudgetAlerts'
 import { usePushTokenRegistration } from '@/hooks/usePushTokenRegistration'
+import { useTrialReminder } from '@/hooks/useTrialReminder'
 import { TransactionFeedProvider } from '@/components/transactions/TransactionFeedProvider'
 import { AccountMarksProvider } from '@/hooks/useAccountMarks'
 import { TransactionEditorProvider } from '@/components/transactions/TransactionEditorProvider'
@@ -27,6 +28,11 @@ const DemoScene =
 // Rendered (not called) inside the authed layout so its data hooks never run logged-out.
 function BudgetAlertWatcher() {
   useBudgetAlerts()
+  return null
+}
+
+function TrialReminderWatcher() {
+  useTrialReminder()
   return null
 }
 
@@ -114,6 +120,7 @@ export default function TabsLayout() {
     <AccountMarksProvider>
     <TransactionFeedProvider>
       {demo ? null : <BudgetAlertWatcher />}
+      {demo ? null : <TrialReminderWatcher />}
       {demo ? null : <PushTokenWatcher userId={session.user.id} />}
       <WhatsNewSheet />
       <AuthedShell>

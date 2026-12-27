@@ -60,8 +60,8 @@ describe('loadPlanOffers', () => {
 
   it("has Apple's own price, and the free days for someone who can have them", async () => {
     await expect(loadPlanOffers('user-1')).resolves.toEqual([
-      { cycle: 'monthly', package: monthly, price: '$4.99', pricePerMonth: null, savings: null, trialDays: 14 },
       { cycle: 'annual', package: annual, price: '$49.99', pricePerMonth: '$4.16', savings: 16, trialDays: 14 },
+      { cycle: 'monthly', package: monthly, price: '$4.99', pricePerMonth: null, savings: null, trialDays: 14 },
     ])
   })
 
@@ -70,7 +70,7 @@ describe('loadPlanOffers', () => {
     await expect(loadPlanOffers('user-1')).resolves.toMatchObject([{ cycle: 'annual', savings: null }])
     const dear = { ...annual, product: { ...annual.product, price: 59.88 } }
     sdk.getOfferings.mockResolvedValue({ current: { monthly, annual: dear } })
-    await expect(loadPlanOffers('user-1')).resolves.toMatchObject([{ cycle: 'monthly' }, { cycle: 'annual', savings: null }])
+    await expect(loadPlanOffers('user-1')).resolves.toMatchObject([{ cycle: 'annual', savings: null }, { cycle: 'monthly' }])
   })
 
   it('offers no trial to someone who already had one', async () => {

@@ -36,6 +36,10 @@ How ToFi's plan works, how to set it up, and the order to launch it in. Everythi
    ended plan, then removes its connections. **It only counts them until `REMOVE_ENDED_CONNECTIONS` is
    `true`.** It never touches connections on a user's own keys.
 
+Two days before a trial's first charge the phone shows a reminder, scheduled on the phone itself
+(`frontend/lib/subscription/trialReminder.ts`) and taken back if the trial is cancelled. Sandbox trials last
+minutes, so it never shows in TestFlight.
+
 App versions built before the purchase SDK was added can't buy. They show "Update ToFi from the App
 Store" instead.
 

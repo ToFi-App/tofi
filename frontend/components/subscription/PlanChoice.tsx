@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { colors } from '@/constants/theme'
+import { borderRadius, colors, shadow } from '@/constants/theme'
 import { perCycle, type PlanCycle, type PlanOffer } from '@/lib/subscription/purchases'
 import { haptics } from '@/lib/ui/haptics'
 
@@ -13,14 +13,13 @@ interface PlanChoiceProps {
   disabled?: boolean
 }
 
-/** Monthly or annual. What Apple charges is the largest price on each, as App Review requires. */
+/** Annual or monthly. What Apple charges is the largest price on each, as App Review requires. */
 export function PlanChoice({ offers, selected, onSelect, disabled }: PlanChoiceProps) {
   return (
     <View className="gap-3" accessibilityRole="radiogroup">
       {offers.map((offer) => {
         const { cycle, savings, pricePerMonth } = offer
         const isSelected = cycle === selected
-        const details = [pricePerMonth && `${pricePerMonth} a month`, savings && `Save ${savings}%`].filter(Boolean).join(' · ')
         return (
           <Pressable
             key={cycle}
@@ -31,18 +30,40 @@ export function PlanChoice({ offers, selected, onSelect, disabled }: PlanChoiceP
             disabled={disabled}
             accessibilityRole="radio"
             accessibilityState={{ checked: isSelected, disabled }}
-            accessibilityLabel={[NAMES[cycle], perCycle(offer), details].filter(Boolean).join(', ')}
-            className={`flex-row items-center gap-3 rounded-lg border-2 bg-surface px-4 py-3 ${isSelected ? 'border-primary' : 'border-border'}`}
+            accessibilityLabel={[
+              NAMES[cycle],
+              perCycle(offer),
+              pricePerMonth && `${pricePerMonth} a month`,
+              savings && `Save ${savings}%`,
+            ]
+              .filter(Boolean)
+              .join(', ')}
+            className="flex-row items-center gap-3 border-2 px-4 py-3"
+            style={[
+              { borderRadius: borderRadius.lg },
+              isSelected
+                ? { borderColor: colors.primary, backgroundColor: colors.surface, ...shadow.card }
+                : { borderColor: colors.frostCardBorder, backgroundColor: colors.frostCard },
+            ]}
           >
             <Ionicons
               name={isSelected ? 'checkmark-circle' : 'ellipse-outline'}
-              size={22}
+              size={24}
               color={isSelected ? colors.primary : colors.borderStrong}
             />
-            <Text className="flex-1 font-sansSemi text-base text-textPrimary">{NAMES[cycle]}</Text>
-            <View className="items-end">
-              <Text className="font-sansSemi text-base text-textPrimary">{perCycle(offer)}</Text>
-              {details ? <Text className="font-sans text-sm text-textPrimary">{details}</Text> : null}
+            <View className="flex-1 gap-0.5">
+              <View className="flex-row items-center gap-2">
+                <Text className="font-sansSemi text-md text-textPrimary">{NAMES[cycle]}</Text>
+                {savings ? (
+                  <View className="rounded-full bg-primary px-2 py-0.5">
+                    <Text className="font-sansSemi text-xs text-textInverse">Save {savings}%</Text>
+                  </View>
+                ) : null}
+              </View>
+              <View className="flex-row items-baseline justify-between gap-3">
+                <Text className="font-sansMed text-base text-textPrimary">{perCycle(offer)}</Text>
+                {pricePerMonth ? <Text className="font-sans text-base text-textPrimary">{pricePerMonth} / mo</Text> : null}
+              </View>
             </View>
           </Pressable>
         )
