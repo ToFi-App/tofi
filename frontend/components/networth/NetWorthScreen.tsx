@@ -23,6 +23,7 @@ import { setInvestmentAccountFilter } from '@/hooks/useInvestmentAccountFilter'
 import { setNetWorthScope } from '@/hooks/useNetWorthScope'
 import { LazyImageScope, useLazyScope } from '@/components/ui/LazyImage'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
+import { LoadErrorBanner } from '@/components/ui/LoadErrorBanner'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { computeNetWorthTotals, isInvestmentAccount, isLiabilityAccount } from '@/lib/accounts/netWorth'
 import { CASH_ON_HAND_KEY } from '@/lib/accounts/composition'
@@ -170,6 +171,7 @@ export function NetWorthScreen() {
         </View>
 
         {error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
+        <LoadErrorBanner />
 
         {/* A failed reorder has already been rolled back to the server's order in the cache,
             so this explains a move the user watched snap back rather than announcing a

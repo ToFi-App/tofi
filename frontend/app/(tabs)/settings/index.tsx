@@ -1,7 +1,8 @@
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { Linking, ScrollView } from 'react-native'
+import { Alert, Linking, ScrollView } from 'react-native'
 import { signOut } from '@/lib/supabase/auth'
+import { outboxes } from '@/lib/outbox/outbox'
 import { SettingsRow } from '@/components/ui/SettingsRow'
 import { SettingsGroup } from '@/components/settings/SettingsBlocks'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
@@ -15,7 +16,22 @@ export default function SettingsIndexScreen() {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const lock = useLockAvailability()
 
-  async function handleSignOut() {
+  function handleSignOut() {
+    if (!outboxes.hasUnsaved()) {
+      void endSession()
+      return
+    }
+    Alert.alert(
+      'Sign out and lose unsaved changes?',
+      "Some of your changes haven't synced yet. Signing out deletes them.",
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Sign Out', style: 'destructive', onPress: () => void endSession() },
+      ],
+    )
+  }
+
+  async function endSession() {
     try {
       await signOut()
     } catch (err) {

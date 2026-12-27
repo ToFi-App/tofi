@@ -4,7 +4,7 @@
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server'
 import type { AppRouter } from './backend'
 
-type RouterOutputs = inferRouterOutputs<AppRouter>
+export type RouterOutputs = inferRouterOutputs<AppRouter>
 type RouterInputs = inferRouterInputs<AppRouter>
 
 export type Category = RouterOutputs['categories']['list'][number]

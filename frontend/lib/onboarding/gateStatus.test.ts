@@ -3,11 +3,14 @@ import { onboardingGateStatus, type OnboardingGateInput } from './gateStatus'
 
 const ready: OnboardingGateInput = {
   credentialsLoading: false,
+  credentialsFailed: false,
   hasCredentials: true,
   accountsLoading: false,
+  accountsFailed: false,
   accountCount: 3,
   itemErrorCount: 0,
   categoriesLoading: false,
+  categoriesFailed: false,
   categoryCount: 12,
 }
 
@@ -20,6 +23,12 @@ describe('onboardingGateStatus', () => {
     expect(onboardingGateStatus({ ...ready, credentialsLoading: true })).toBe('loading')
     expect(onboardingGateStatus({ ...ready, accountsLoading: true })).toBe('loading')
     expect(onboardingGateStatus({ ...ready, categoriesLoading: true })).toBe('loading')
+  })
+
+  it('never sends someone back through setup because a request failed', () => {
+    expect(onboardingGateStatus({ ...ready, hasCredentials: false, credentialsFailed: true })).toBe('unreachable')
+    expect(onboardingGateStatus({ ...ready, accountCount: 0, accountsFailed: true })).toBe('unreachable')
+    expect(onboardingGateStatus({ ...ready, categoryCount: 0, categoriesFailed: true })).toBe('unreachable')
   })
 
   it('routes a user with no saved Plaid credentials to the BYOK form first', () => {

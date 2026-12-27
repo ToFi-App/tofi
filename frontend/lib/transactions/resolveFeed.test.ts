@@ -768,3 +768,12 @@ describe('applyTransfers — one income split across expenses', () => {
     expect(find(result, 'venmo').netAmount).toBe(0)
   })
 })
+
+it('says when a bank transaction has an edit that has not synced', () => {
+  const txn = { transaction_id: 't1', name: 'Cafe', merchant_name: 'Cafe', amount: 5, date: '2026-06-01', account_id: 'a', pending: false }
+  const edit = { id: 'o1', plaidTransactionId: 't1', categoryId: 'food', subcategoryId: null, note: 'Lunch' }
+  const [waiting] = mergeFeed([txn] as never, [], [{ ...edit, unsaved: 'waiting' }], [])
+  expect(waiting).toMatchObject({ categoryId: 'food', note: 'Lunch', unsaved: 'waiting' })
+  const [saved] = mergeFeed([txn] as never, [], [edit], [])
+  expect(saved.unsaved).toBeUndefined()
+})

@@ -1,12 +1,13 @@
 import { useMemo } from 'react'
 import { api } from '@/lib/api/client'
+import { ACCOUNTS_INPUT, withInstitutionLogos } from '@/lib/accounts/logos'
 import { sortAccountsByPreference } from '@/lib/accounts/order'
 import { useAccountOrder } from '@/hooks/useAccountOrder'
 import { useFinanceKit } from '@/hooks/useFinanceKit'
 import { mergeFinanceKitIntoAccounts } from '@/lib/financekit/mergeAccounts'
 
 export function useAccounts() {
-  const accounts = api.accounts.list.useQuery()
+  const accounts = api.accounts.list.useQuery(ACCOUNTS_INPUT)
   const { positionByAccountId } = useAccountOrder()
   const financeKit = useFinanceKit()
 
@@ -16,7 +17,7 @@ export function useAccounts() {
   const merged = useMemo(
     () =>
       accounts.data
-        ? mergeFinanceKitIntoAccounts(accounts.data, financeKit.snapshot.status
+        ? mergeFinanceKitIntoAccounts(withInstitutionLogos(accounts.data), financeKit.snapshot.status
             ? { status: financeKit.snapshot.status, accounts: financeKit.snapshot.accounts }
             : null)
         : { accounts: undefined, itemErrors: [] },
@@ -40,6 +41,8 @@ export function useAccounts() {
     // `error` rather than blanking the screen.
     itemErrors: merged.itemErrors,
     isLoading: accounts.isLoading,
+    /** When the balances last came from the server, in ms; 0 if never. */
+    savedAt: accounts.dataUpdatedAt,
     error: accounts.error,
     /** FinanceKit transactions, ready for the feed. Empty unless Wallet access is authorized. */
     financeKitTransactions: financeKit.snapshot.transactions,

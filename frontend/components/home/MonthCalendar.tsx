@@ -20,6 +20,7 @@ import { TransferSuggestionsBanner, TransferSuggestionsSheet } from '@/component
 import { useTransferDismissals } from '@/hooks/useTransferDismissals'
 import { LazyImageScope, useLazyScope } from '@/components/ui/LazyImage'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
+import { LoadErrorBanner } from '@/components/ui/LoadErrorBanner'
 import { formatMaskableAmount } from '@/lib/format/money'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { useCalendarShade } from '@/hooks/useCalendarShade'
@@ -114,7 +115,7 @@ function MonthCalendarContent({
   // under the header slides with it, while the header stays and its month pill updates.
   const { gesture: monthSwipe, slideStyle: monthSlideStyle } = useMonthSwipe(month, onMonthChange)
 
-  const { feed, categoryById, transferSuggestions, pendingTransferPreviews, isLoading, error, dismissError, refresh } = feedState
+  const { feed, categoryById, transferSuggestions, pendingTransferPreviews, isLoading, refresh } = feedState
   const refreshControl = usePullToRefresh(refresh)
   // Only the two callbacks a list needs, and both are stable — so none of the edit sheets' state
   // reaches this component, and opening one no longer re-renders the month behind it.
@@ -332,7 +333,7 @@ function MonthCalendarContent({
             >
               <View className="gap-5 px-5 pb-4 pt-4">
                 {renderHeader(availableMonths)}
-                {error ? <ErrorBanner message="Something went wrong loading your transactions." onDismiss={dismissError} isLoadError /> : null}
+                <LoadErrorBanner message="Something went wrong loading your transactions." />
                 {suggestionError ? <ErrorBanner message={suggestionError} onDismiss={() => setSuggestionError(null)} /> : null}
               </View>
 

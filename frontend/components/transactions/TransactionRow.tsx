@@ -155,7 +155,19 @@ function TransactionRowComponent({
               like the reference tracker. */}
           <AccountMarkChip mark={accountMark} ringColor={amountColor} size={17} />
         </View>
-        {badge === PENDING_BADGE ? (
+        {item.unsaved ? (
+          // Ahead of any other badge: until this is dealt with, no other device has the change.
+          <View className="flex-row items-center gap-1">
+            <Ionicons
+              name={item.unsaved === 'refused' ? 'alert-circle-outline' : 'cloud-offline-outline'}
+              size={12}
+              color={item.unsaved === 'refused' ? colors.expense : colors.textMuted}
+            />
+            <Text className={`font-sans text-xs ${item.unsaved === 'refused' ? 'text-expense' : 'text-textMuted'}`}>
+              {item.unsaved === 'refused' ? 'Not saved' : 'Waiting to sync'}
+            </Text>
+          </View>
+        ) : badge === PENDING_BADGE ? (
           // Pending is a state, not a link the user made, so it drops the pill: a day of
           // unsettled charges stacked three grey capsules down the right edge and made the rows
           // look heavier than the settled ones. A small clock and muted text say the same thing.

@@ -5,6 +5,7 @@ import { Backdrop, spread } from '@/components/yearWrap/motion'
 import { snowfall } from '@/constants/theme'
 import { useFeatureFlag } from '@/lib/featureFlags/useFeatureFlag'
 import { isWinter } from '@/lib/seasonal/winter'
+import { useSession } from '@/lib/supabase/auth'
 
 /** PostHog flag that turns the snow on (docs/feature-flags.md). */
 export const WINTER_UI_FLAG = 'winter-ui'
@@ -16,7 +17,7 @@ const OFFSCREEN = 30
 const MAX_STEP = 50
 
 /**
- * Snow falling slowly over the whole app through the winter months. It sits above the screens, whose
+ * Snow falling slowly over the app through the winter months, once signed in: the login page has none. It sits above the screens, whose
  * backgrounds are opaque, so it is few, small and faint enough to read figures through, and it never
  * takes a touch or a VoiceOver stop. With Reduce Motion on there is none (Backdrop).
  *
@@ -24,7 +25,8 @@ const MAX_STEP = 50
  */
 export function Snowfall() {
   const enabled = useFeatureFlag(WINTER_UI_FLAG)
-  if (!enabled || !isWinter(new Date())) return null
+  const { session } = useSession()
+  if (!enabled || !session || !isWinter(new Date())) return null
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Backdrop>

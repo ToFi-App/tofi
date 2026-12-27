@@ -10,7 +10,10 @@ import { resolveInstitutionLogo } from '../lib/plaid/fallbackLogos.js'
 import { reportPlaidItemError } from '../lib/observability/plaidItemEvents.js'
 
 export const accountsRouter = router({
-  list: protectedProcedure.query(async ({ ctx }) => {
+  // logosByItem sends each bank's logo once, in `institutionLogos`, instead of on every account at
+  // that bank. Opt-in because app versions that don't ask for it read the logo off the account.
+  list: protectedProcedure.input(z.object({ logosByItem: z.boolean() }).optional()).query(async ({ ctx, input }) => {
+    const logosByItem = input?.logosByItem ?? false
     const creds = await plaidCredentialRepository.getDecrypted(ctx.userId)
     if (!creds) throw preconditionError('No Plaid credentials saved for this user.')
     const client = createPlaidClient(creds.clientId, creds.secret, creds.environment)
@@ -46,17 +49,19 @@ export const accountsRouter = router({
         // so throwing here blanks the dashboard, transactions and net worth at once. Mirrors the
         // per-item isolation transactionSyncService already applies.
         try {
+          const logo = resolveInstitutionLogo(item.institutionId, institutionLogo)
           const itemAccounts = (await accountRepository.get(client, item.accessToken)).map((account) => ({
             ...account,
             itemId: item.itemId,
             institutionName: item.institutionName,
-            institutionLogo: resolveInstitutionLogo(item.institutionId, institutionLogo),
+            institutionLogo: logosByItem ? null : logo,
           }))
-          return { itemAccounts, itemError: null }
+          return { itemAccounts, itemLogo: logo ? { [item.itemId]: logo } : {}, itemError: null }
         } catch (err) {
           await reportPlaidItemError({ userId: ctx.userId, itemId: item.itemId, institutionName: item.institutionName, operation: 'accounts.list', err })
           return {
             itemAccounts: [],
+            itemLogo: {},
             itemError: {
               itemId: item.itemId,
               institutionName: item.institutionName,
@@ -69,7 +74,9 @@ export const accountsRouter = router({
 
     const accounts = results.flatMap((r) => r.itemAccounts)
     const itemErrors = results.flatMap((r) => (r.itemError ? [r.itemError] : []))
-    return { accounts, itemErrors }
+    if (!logosByItem) return { accounts, itemErrors }
+    const institutionLogos: Record<string, string> = Object.assign({}, ...results.map((r) => r.itemLogo))
+    return { accounts, itemErrors, institutionLogos }
   }),
 
   listInstitutions: protectedProcedure.query(async ({ ctx }) => {

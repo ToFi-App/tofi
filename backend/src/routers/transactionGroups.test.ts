@@ -9,6 +9,7 @@ const repoMock = {
   delete: vi.fn(),
   addMembers: vi.fn(),
   removeMembers: vi.fn(),
+  setGroup: vi.fn(),
 }
 vi.mock('../repositories/transactionGroupRepository.js', () => ({
   transactionGroupRepository: repoMock,
@@ -39,6 +40,12 @@ describe('transactionGroups router', () => {
     await (await caller()).create({ name: '  Tahoe ski trip ', color: '#8B5CF6', icon: null })
 
     expect(repoMock.create).toHaveBeenCalledWith('jwt-1', 'user-1', { name: 'Tahoe ski trip', color: '#8B5CF6', icon: null })
+  })
+
+  it('create keeps the id the app picked', async () => {
+    const input = { id: GROUP_ID, name: 'Trip', color: '#8B5CF6', icon: null }
+    await (await caller()).create(input)
+    expect(repoMock.create).toHaveBeenCalledWith('jwt-1', 'user-1', input)
   })
 
   it('create rejects a blank name and a non-hex colour', async () => {
@@ -111,5 +118,26 @@ describe('transactionGroups router', () => {
     await (await caller()).removeMembers({ groupId: GROUP_ID, memberIds: [memberId] })
 
     expect(repoMock.removeMembers).toHaveBeenCalledWith('jwt-1', GROUP_ID, [memberId])
+  })
+
+  it('update takes the resolved time, and says when the group is gone', async () => {
+    const input = { id: GROUP_ID, name: 'Trip', color: '#8B5CF6', icon: null, resolvedAt: '2026-06-20T10:00:00.123456+00:00' }
+    repoMock.update.mockResolvedValueOnce({ id: GROUP_ID }).mockResolvedValueOnce(null)
+    await (await caller()).update(input)
+    const { id, ...patch } = input
+    expect(repoMock.update).toHaveBeenCalledWith('jwt-1', id, patch)
+    await expect((await caller()).update(input)).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  })
+
+  it('setGroup only accepts a group and transaction of the caller', async () => {
+    const member = { plaidTransactionId: null, manualTransactionId: MANUAL_ID }
+    await (await caller()).setGroup({ groupId: GROUP_ID, member })
+    expect(assertOwnedRefsMock).toHaveBeenCalledWith('jwt-1', { manualTransactionIds: [MANUAL_ID] })
+    expect(repoMock.setGroup).toHaveBeenCalledWith('jwt-1', 'user-1', member, GROUP_ID)
+
+    repoMock.setGroup.mockClear()
+    repoMock.findById.mockResolvedValue(null)
+    await expect((await caller()).setGroup({ groupId: GROUP_ID, member })).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    expect(repoMock.setGroup).not.toHaveBeenCalled()
   })
 })

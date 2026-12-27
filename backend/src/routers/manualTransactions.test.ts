@@ -34,6 +34,13 @@ describe('manualTransactions router', () => {
     })
   })
 
+  it('create keeps the id the app picked', async () => {
+    const input = { id: categoryId, amount: '5.00', type: 'expense' as const, categoryId: null, subcategoryId: null, date: '2026-06-21', note: null }
+    const { manualTransactionsRouter } = await import('./manualTransactions.js')
+    await manualTransactionsRouter.createCaller({ userId: 'user-1', email: null, jwt: 'jwt-1' }).create(input)
+    expect(repoMock.create).toHaveBeenCalledWith('jwt-1', 'user-1', input)
+  })
+
   it('rejects a negative amount at the input-validation layer', async () => {
     const { manualTransactionsRouter } = await import('./manualTransactions.js')
     const caller = manualTransactionsRouter.createCaller({ userId: 'user-1', email: null, jwt: 'jwt-1' })
@@ -41,5 +48,12 @@ describe('manualTransactions router', () => {
     await expect(
       caller.create({ amount: '-5.00', type: 'expense', categoryId, subcategoryId: null, date: '2026-06-21', note: null }),
     ).rejects.toThrow()
+  })
+
+  it('says a transaction is gone when there is nothing to update, so the app stops retrying', async () => {
+    repoMock.update.mockResolvedValue(null)
+    const { manualTransactionsRouter } = await import('./manualTransactions.js')
+    const caller = manualTransactionsRouter.createCaller({ userId: 'user-1', email: null, jwt: 'jwt-1' })
+    await expect(caller.update({ id: categoryId, amount: '5.00' })).rejects.toMatchObject({ code: 'NOT_FOUND' })
   })
 })

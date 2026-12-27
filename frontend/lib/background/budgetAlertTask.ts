@@ -1,6 +1,7 @@
 import * as BackgroundTask from 'expo-background-task'
 import * as TaskManager from 'expo-task-manager'
 import { createHeadlessApiClient } from '@/lib/api/client'
+import { ACCOUNTS_INPUT } from '@/lib/accounts/logos'
 import { supabaseAuth } from '@/lib/supabase/auth'
 import { getCachedInvestmentTransactions, getCachedTransactions } from '@/lib/storage/mmkv'
 import { syncDriver } from '@/lib/transactions/syncDriver'
@@ -55,7 +56,7 @@ export async function runBudgetAlertCheck(): Promise<'delivered' | 'no-alerts' |
 
   const [accountsResult, categories, manualTransactions, overrides, vendorMappings, plaidCategoryMappings, transfers] =
     await Promise.all([
-      client.accounts.list.query(),
+      client.accounts.list.query(ACCOUNTS_INPUT),
       client.categories.list.query(),
       client.manualTransactions.list.query(),
       client.transactionOverrides.list.query(),

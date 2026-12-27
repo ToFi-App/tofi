@@ -1,8 +1,10 @@
 import { createTRPCReact } from '@trpc/react-query'
-import { createTRPCProxyClient, httpBatchLink } from '@trpc/client'
+import { createTRPCProxyClient } from '@trpc/client'
 import type { AppRouter } from '@/types/backend'
+import { networkLink } from '@/lib/api/networkLink'
+import { newRowsLink } from '@/lib/api/newRowsLink'
 import { demo } from '@/lib/demo'
-import { supabaseAuth } from '@/lib/supabase/auth'
+import { getAccessToken } from '@/lib/supabase/auth'
 
 export const api = createTRPCReact<AppRouter>()
 
@@ -20,13 +22,13 @@ function resolveApiUrl(): string {
 }
 
 function authedLinks() {
-  if (demo) return [demo.link]
+  if (demo) return [newRowsLink(), demo.link]
   return [
-    httpBatchLink({
+    newRowsLink(),
+    networkLink({
       url: `${resolveApiUrl()}/trpc`,
       headers: async () => {
-        const { data } = await supabaseAuth.auth.getSession()
-        const token = data.session?.access_token
+        const token = await getAccessToken()
         return token ? { Authorization: `Bearer ${token}` } : {}
       },
     }),
@@ -39,7 +41,7 @@ export function createApiClient() {
 
 /**
  * Imperative client for code that runs outside the React tree — the background alert task has
- * no provider to hang the react-query client on. Same URL, same auth header, same batching.
+ * no provider to hang the react-query client on. Same links, so same URL, auth header and batching.
  */
 export function createHeadlessApiClient() {
   return createTRPCProxyClient<AppRouter>({ links: authedLinks() })

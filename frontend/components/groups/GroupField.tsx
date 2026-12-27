@@ -58,8 +58,8 @@ export function GroupField({ itemId, memberRef }: { itemId: string; memberRef: M
     haptics.select()
     setError(null)
     try {
-      if (groupId) await groups.addMembers({ groupId, members: [memberRef] }, storedMember)
-      else if (storedMember) await groups.removeMembers({ groupId: storedMember.groupId, memberIds: [storedMember.id] })
+      if (groupId) await groups.addMembers({ groupId, members: [memberRef] })
+      else if (storedMember) await groups.removeMember(storedMember)
     } catch (err) {
       reportError('group-field', err)
       // Shown as plain text rather than an ErrorBanner, so it buzzes here itself.
@@ -72,7 +72,7 @@ export function GroupField({ itemId, memberRef }: { itemId: string; memberRef: M
     <View className="gap-2">
       <Text className="font-sansMed text-sm text-textSecondary">Group</Text>
       <View className="flex-row flex-wrap gap-2">
-        <Chip label="None" selected={currentGroupId === null} color={colors.primary} onPress={() => void choose(null)} disabled={groups.isSaving} />
+        <Chip label="None" selected={currentGroupId === null} color={colors.primary} onPress={() => void choose(null)} />
         {options.map((group) => (
           <Chip
             key={group.id}
@@ -80,7 +80,6 @@ export function GroupField({ itemId, memberRef }: { itemId: string; memberRef: M
             selected={group.id === currentGroupId}
             color={group.color}
             onPress={() => void choose(group.id)}
-            disabled={groups.isSaving}
           />
         ))}
       </View>
@@ -89,13 +88,12 @@ export function GroupField({ itemId, memberRef }: { itemId: string; memberRef: M
   )
 }
 
-function Chip({ label, selected, color, onPress, disabled }: { label: string; selected: boolean; color: string; onPress: () => void; disabled: boolean }) {
+function Chip({ label, selected, color, onPress }: { label: string; selected: boolean; color: string; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
-      disabled={disabled}
       accessibilityRole="radio"
-      accessibilityState={{ selected, disabled }}
+      accessibilityState={{ selected }}
       className="rounded-full border px-3 py-2"
       style={{
         borderColor: selected ? color : colors.border,

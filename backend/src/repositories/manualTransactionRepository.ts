@@ -57,16 +57,18 @@ export const manualTransactionRepository = {
     return rows.map(fromRow)
   },
 
+  /** Given an id the caller already has, returns that row: the retry of a create whose answer was lost. */
   async create(
     jwt: string,
     userId: string,
-    input: { amount: string; type: 'expense' | 'income'; categoryId: string | null; subcategoryId: string | null; date: string; note: string | null },
+    input: { id?: string; amount: string; type: 'expense' | 'income'; categoryId: string | null; subcategoryId: string | null; date: string; note: string | null },
   ): Promise<ManualTransaction> {
     const client = getScopedClient(jwt)
     const { data, error } = await client
       .from('manual_transactions')
       .insert({
         user_id: userId,
+        ...(input.id ? { id: input.id } : {}),
         amount: input.amount,
         type: input.type,
         category_id: input.categoryId,
@@ -76,15 +78,20 @@ export const manualTransactionRepository = {
       })
       .select(COLUMNS)
       .single()
+    if (error?.code === '23505' && input.id) {
+      const existing = await manualTransactionRepository.findById(jwt, input.id)
+      if (existing) return existing
+    }
     if (error) throw error
     return fromRow(data)
   },
 
+  /** Null when it is gone, or was never the caller's. */
   async update(
     jwt: string,
     id: string,
     input: Partial<{ amount: string; type: 'expense' | 'income'; categoryId: string | null; subcategoryId: string | null; date: string; note: string | null }>,
-  ): Promise<ManualTransaction> {
+  ): Promise<ManualTransaction | null> {
     const client = getScopedClient(jwt)
     const patch: Record<string, unknown> = { updated_at: new Date().toISOString() }
     if (input.amount !== undefined) patch.amount = input.amount
@@ -94,9 +101,9 @@ export const manualTransactionRepository = {
     if (input.date !== undefined) patch.date = input.date
     if (input.note !== undefined) patch.note = input.note
 
-    const { data, error } = await client.from('manual_transactions').update(patch).eq('id', id).select(COLUMNS).single()
+    const { data, error } = await client.from('manual_transactions').update(patch).eq('id', id).select(COLUMNS).maybeSingle()
     if (error) throw error
-    return fromRow(data)
+    return data ? fromRow(data) : null
   },
 
   async delete(jwt: string, id: string): Promise<void> {

@@ -220,6 +220,22 @@ describe('saving', () => {
     expect(Alert.alert).toHaveBeenCalledWith("Couldn't save this transaction", 'No connection', expect.anything())
   })
 
+  it('blames only the link when the edit is safe on the phone but the link needs a connection', async () => {
+    const { Alert } = await import('react-native')
+    vi.mocked(Alert.alert).mockClear()
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {})
+    noopMutations.create.mockRejectedValueOnce(new Error('No connection'))
+    const expense = feedItem()
+    const income = feedItem({ id: 'checking-income', amount: -42, accountId: 'acc-checking' })
+    const harness = mountEditor([expense, income])
+    act(() => harness.editor.openTransaction(expense))
+    act(() => harness.editor.openTransfer('reimbursement'))
+    act(() => harness.editor.confirmTransfer({ kind: 'reimbursement', counterpartIds: [income.id] }))
+    await act(async () => harness.editor.saveCategory(edit))
+
+    expect(vi.mocked(Alert.alert).mock.calls.map(([title]) => title)).toEqual(["Couldn't link these transactions"])
+  })
+
   it('unlinks everything a transaction is linked to', async () => {
     const link = (recordId: string) => ({ recordId, kind: 'reimbursement' as const, itemId: null, merchantName: 'x', date: null, accountId: null, amount: 1, counterpartAmount: 1 })
     const expense = feedItem({ links: [link('r1'), link('r2')] as FeedItem['links'] })
@@ -242,9 +258,9 @@ describe('saving', () => {
     expect(noopMutations.unmark).not.toHaveBeenCalled()
   })
 
-  it("doesn't open a transaction the server hasn't confirmed yet", () => {
+  it('opens a transaction that is still waiting to be saved', () => {
     const harness = mountEditor([])
-    act(() => harness.editor.openTransaction(feedItem({ id: 'optimistic-1', source: 'manual' })))
-    expect(harness.active).toBeNull()
+    act(() => harness.editor.openTransaction(feedItem({ id: 'new', source: 'manual', unsaved: 'waiting' })))
+    expect(harness.active).toBe('manual')
   })
 })

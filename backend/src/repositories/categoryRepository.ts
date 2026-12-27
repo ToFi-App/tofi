@@ -28,10 +28,11 @@ export const categoryRepository = {
     return data
   },
 
+  /** Given an id the caller already has, returns that row: the retry of a create whose answer was lost. */
   async create(
     jwt: string,
     userId: string,
-    input: { name: string; color: string; icon: string; isDefault?: boolean },
+    input: { id?: string; name: string; color: string; icon: string; isDefault?: boolean },
   ): Promise<Category> {
     const client = getScopedClient(jwt)
     const { isDefault, ...rest } = input
@@ -40,6 +41,10 @@ export const categoryRepository = {
       .insert({ user_id: userId, ...rest, ...(isDefault === undefined ? {} : { is_default: isDefault }) })
       .select(COLUMNS)
       .single()
+    if (error?.code === '23505' && input.id) {
+      const existing = await categoryRepository.findById(jwt, input.id)
+      if (existing) return existing
+    }
     if (error) throw error
     return data
   },
@@ -60,9 +65,10 @@ export const categoryRepository = {
     return data
   },
 
-  async update(jwt: string, id: string, input: Partial<{ name: string; color: string; icon: string }>): Promise<Category> {
+  /** Null when it is gone, or was never the caller's. */
+  async update(jwt: string, id: string, input: Partial<{ name: string; color: string; icon: string }>): Promise<Category | null> {
     const client = getScopedClient(jwt)
-    const { data, error } = await client.from('categories').update(input).eq('id', id).select(COLUMNS).single()
+    const { data, error } = await client.from('categories').update(input).eq('id', id).select(COLUMNS).maybeSingle()
     if (error) throw error
     return data
   },

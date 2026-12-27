@@ -4,7 +4,10 @@ import { createClient, type Session } from '@supabase/supabase-js'
 import * as SecureStore from 'expo-secure-store'
 import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
+import { OfflineError } from '@/lib/api/offline'
+import { parseStoredSession, watchSession } from '@/lib/auth/sessionChanges'
 import { demo } from '@/lib/demo'
+import { outboxes } from '@/lib/outbox/outbox'
 import { forgetPushToken, unregisterPushToken } from '@/lib/notifications/pushToken'
 
 // Auth only: sign in, session, refresh — no data queries (see architecture.md).
@@ -142,7 +145,9 @@ export async function signOut() {
   await unregisterPushToken()
   if (!demo) await GoogleSignin.signOut()
   const { error } = await supabaseAuth.auth.signOut()
-  if (error) throw error
+  // Offline it reports an error either way, having ended the session here or not.
+  if (error && (await hasStoredSession())) throw new Error("Can't sign out without a connection. Try again when you're online.")
+  outboxes.clear()
 }
 
 /**
@@ -161,23 +166,53 @@ export async function clearLocalSession() {
   forgetPushToken()
   if (!demo) await GoogleSignin.signOut()
   await supabaseAuth.auth.signOut({ scope: 'local' })
+  outboxes.clear()
 }
 
 /**
- * Whether a session is stored on this device, whether or not it has refreshed yet.
+ * The session stored on this device, whether or not it has refreshed yet.
  *
- * Not the same as `getSession()` returning one: with an expired access token and no network,
- * getSession reports null while the refresh token stays stored, and the session comes back on its
- * own once the network does. The app lock keys off this instead, so going offline can't pass for
- * signing out and drop the lock just before the session returns.
+ * Not the same as what `getSession()` returns: with an expired access token and no network, that
+ * reports null while the refresh token stays stored, and the session comes back on its own once the
+ * network does.
  */
+async function readStoredSession(): Promise<Session | null> {
+  if (demo) return (await supabaseAuth.auth.getSession()).data.session
+  return parseStoredSession(await SecureStoreAdapter.getItem(storageKey()))
+}
+
+/** Element access: the client keeps its storage key protected, and we need the exact key it writes under. */
+function storageKey(): string {
+  return supabaseAuth.auth['storageKey']
+}
+
+/** Whether anyone is signed in on this device, online or not. */
 export async function hasStoredSession(): Promise<boolean> {
-  if (demo) return (await supabaseAuth.auth.getSession()).data.session !== null
-  // Element access: the client keeps its storage key protected, and we need the exact key it
-  // writes under rather than a copy of supabase's naming rule.
-  const key = supabaseAuth.auth['storageKey']
-  if (Platform.OS === 'web') return globalThis.localStorage?.getItem(key) != null
-  return (await SecureStore.getItemAsync(key)) != null
+  return (await readStoredSession()) !== null
+}
+
+/**
+ * Erases the stored session without asking anyone. For a fresh install only: signing out normally
+ * leaves it in place when the server can't be reached.
+ */
+export async function eraseStoredSession(): Promise<void> {
+  if (!demo) await SecureStoreAdapter.removeItem(storageKey())
+}
+
+/** Calls back with who is signed in, now and whenever that changes. Offline counts as signed in. */
+export function onSessionChange(listener: (session: Session | null) => void): () => void {
+  return watchSession(supabaseAuth.auth, readStoredSession, listener)
+}
+
+/**
+ * The access token for a request, or null when signed out. Throws when signed in but offline with an
+ * expired token: sent without one, the request would be refused as if the user had signed out.
+ */
+export async function getAccessToken(): Promise<string | null> {
+  const { data } = await supabaseAuth.auth.getSession()
+  if (data.session) return data.session.access_token
+  if (await hasStoredSession()) throw new OfflineError()
+  return null
 }
 
 interface SessionState {
@@ -185,20 +220,9 @@ interface SessionState {
   isLoading: boolean
 }
 
+/** Who is signed in. Its access token may have expired; requests get theirs from getAccessToken. */
 export function useSession(): SessionState {
   const [state, setState] = useState<SessionState>({ session: null, isLoading: true })
-
-  useEffect(() => {
-    supabaseAuth.auth.getSession().then(({ data }) => {
-      setState({ session: data.session, isLoading: false })
-    })
-
-    const { data: listener } = supabaseAuth.auth.onAuthStateChange((_event, session) => {
-      setState({ session, isLoading: false })
-    })
-
-    return () => listener.subscription.unsubscribe()
-  }, [])
-
+  useEffect(() => onSessionChange((session) => setState({ session, isLoading: false })), [])
   return state
 }

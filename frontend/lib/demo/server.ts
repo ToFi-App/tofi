@@ -76,9 +76,15 @@ export function createDemoServer(data: SampleData): DemoServer {
     },
 
     accounts: {
-      list: () => {
+      list: (input) => {
         const items = new Set(connected())
-        return { accounts: data.accounts.filter((a) => items.has(a.itemId)), itemErrors: [] }
+        const accounts = data.accounts.filter((a) => items.has(a.itemId))
+        if (!input?.logosByItem) return { accounts, itemErrors: [] }
+        return {
+          accounts: accounts.map((a) => ({ ...a, institutionLogo: null })),
+          itemErrors: [],
+          institutionLogos: Object.fromEntries(accounts.flatMap((a) => (a.institutionLogo ? [[a.itemId, a.institutionLogo]] : []))),
+        }
       },
       listInstitutions: () => data.institutions,
       disconnectInstitution: ({ itemId }) => setDisabled(itemId, true),
@@ -212,6 +218,12 @@ export function createDemoServer(data: SampleData): DemoServer {
       },
       resolve: ({ id }) => patch(data.groups, { id, resolvedAt: new Date().toISOString() }),
       reopen: ({ id }) => patch(data.groups, { id, resolvedAt: null }),
+      setGroup: ({ groupId, member }) => {
+        const isSame = (m: typeof member) =>
+          m.plaidTransactionId === member.plaidTransactionId && m.manualTransactionId === member.manualTransactionId
+        remove(data.members, isSame)
+        return groupId ? insert(data.members, { groupId, ...member }) : null
+      },
       addMembers: ({ groupId, members }) => members.map((member) => insert(data.members, { groupId, ...member })),
       removeMembers: ({ memberIds }) => remove(data.members, (m) => memberIds.includes(m.id)),
     },

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { demo } from '@/lib/demo'
 import { hasInstallMarker, setInstallMarker } from '@/lib/storage/install'
-import { supabaseAuth } from '@/lib/supabase/auth'
+import { eraseStoredSession, supabaseAuth } from '@/lib/supabase/auth'
 
 /**
  * Ends any session that outlived an uninstall, so deleting the app signs the user out.
@@ -33,6 +33,9 @@ export function usePurgeSessionOnFreshInstall(): boolean {
         // A genuine first install has no session to end, and supabase-js reports that as an
         // error. Either way the goal — no session — is met, so fall through to the marker.
       }
+      // With no connection, signing out leaves the old session stored, and a stored session is enough
+      // to open the app.
+      await eraseStoredSession()
       // Written after the sign-out attempt so a crash mid-purge simply retries next launch.
       setInstallMarker()
       if (!cancelled) setIsPurging(false)

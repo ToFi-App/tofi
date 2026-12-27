@@ -53,6 +53,26 @@ describe('accounts router', () => {
     })
   })
 
+  it('sends each logo once when asked to, and on every account otherwise', async () => {
+    itemRepoMock.listDecryptedTokens.mockResolvedValue([
+      { itemId: 'item-1', accessToken: 'access-1', institutionName: 'Chase', institutionLogo: 'CHASE' },
+      { itemId: 'item-2', accessToken: 'access-2', institutionName: 'Plain', institutionLogo: '' },
+    ])
+    accountsGet.mockImplementation(async ({ access_token }: { access_token: string }) => ({
+      data: { accounts: [{ account_id: `${access_token}-a` }, { account_id: `${access_token}-b` }] },
+    }))
+    const { accountsRouter } = await import('./accounts.js')
+    const caller = accountsRouter.createCaller(ctx)
+
+    const once = await caller.list({ logosByItem: true })
+    expect(once.accounts.map((a) => a.institutionLogo)).toEqual([null, null, null, null])
+    expect(once).toMatchObject({ institutionLogos: { 'item-1': 'CHASE' } })
+
+    const onEach = await caller.list()
+    expect(onEach.accounts.map((a) => a.institutionLogo)).toEqual(['CHASE', 'CHASE', null, null])
+    expect(onEach).not.toHaveProperty('institutionLogos')
+  })
+
   it('returns the surviving accounts when one item fails, instead of throwing', async () => {
     itemRepoMock.listDecryptedTokens.mockResolvedValue([
       { itemId: 'item-broken', accessToken: 'access-broken', institutionName: 'Old Bank' },

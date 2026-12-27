@@ -12,6 +12,7 @@ import {
 import { JetBrainsMono_400Regular, useFonts as useMonoFonts } from '@expo-google-fonts/jetbrains-mono'
 import { QueryClient } from '@tanstack/react-query'
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
+import { hasAnswer } from '@/lib/storage/keepAnswers'
 import { queryPersister } from '@/lib/storage/queryPersister'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
@@ -38,6 +39,12 @@ import '@/lib/whatsNew/seen'
 
 SplashScreen.preventAutoHideAsync()
 
+/**
+ * How long saved data lasts since the app was last open. Long enough for a week's trip without a
+ * connection; the screens say how old it is (LoadErrorBanner).
+ */
+const SAVED_DATA_MS = 7 * 24 * 60 * 60 * 1000
+
 export default function RootLayout() {
   const [dmSansLoaded] = useDMSansFonts({ DMSans_700Bold })
   const [interLoaded] = useInterFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold })
@@ -53,7 +60,7 @@ export default function RootLayout() {
             // older than a minute refetches in the background. cacheTime must outlive maxAge
             // below, or restored queries would be garbage-collected on arrival.
             staleTime: 60 * 1000,
-            cacheTime: 24 * 60 * 60 * 1000,
+            cacheTime: SAVED_DATA_MS,
           },
         },
       }),
@@ -110,7 +117,11 @@ export default function RootLayout() {
       <SafeAreaProvider>
       <PersistQueryClientProvider
         client={queryClient}
-        persistOptions={{ persister: queryPersister, maxAge: 24 * 60 * 60 * 1000 }}
+        persistOptions={{
+          persister: queryPersister,
+          maxAge: SAVED_DATA_MS,
+          dehydrateOptions: { shouldDehydrateQuery: hasAnswer },
+        }}
         onSuccess={() => setIsCacheRestored(true)}
       >
         <api.Provider client={trpcClient} queryClient={queryClient}>
