@@ -5,6 +5,7 @@ import { plaidAccessService } from '../services/plaidAccessService.js'
 import { plaidRemovalService } from '../services/plaidRemovalService.js'
 import { plaidItemErrorDetail } from '../lib/plaid/errors.js'
 import { accountRepository } from '../repositories/accountRepository.js'
+import { dropSharedTwice } from '../lib/plaid/overlap.js'
 import { resolveInstitutionLogo } from '../lib/plaid/fallbackLogos.js'
 import { reportPlaidItemError } from '../lib/observability/plaidItemEvents.js'
 
@@ -50,6 +51,8 @@ export const accountsRouter = router({
             // Just after connecting, a brokerage's holdings and trades can still be on their way.
             // Null only on accounts the app adds itself, which share this type.
             connectedAt: item.createdAt.toISOString() as string | null,
+            /** Set on ToFi's key only, where a bank connection can't read an investment account's holdings. */
+            connectionKind: item.kind ?? null,
             institutionLogo: resolveInstitutionLogo(item.institutionId, institutionLogo),
           }))
           return { itemAccounts, itemError: null }
@@ -67,7 +70,9 @@ export const accountsRouter = router({
       }),
     )
 
-    const accounts = results.flatMap((r) => r.itemAccounts)
+    const accounts = dropSharedTwice(
+      results.map((r, i) => ({ kind: items[i].kind ?? null, institutionId: items[i].institutionId, accounts: r.itemAccounts })),
+    ).flat()
     const itemErrors = results.flatMap((r) => (r.itemError ? [r.itemError] : []))
     return { accounts, itemErrors }
   }),

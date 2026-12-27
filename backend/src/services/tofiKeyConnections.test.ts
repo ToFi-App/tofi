@@ -28,6 +28,7 @@ const plaid = {
   itemRemove: vi.fn(),
   investmentsHoldingsGet: vi.fn(),
   investmentsTransactionsGet: vi.fn(),
+  accountsGet: vi.fn(),
 }
 const createPlaidClient = vi.fn((..._args: unknown[]) => plaid)
 vi.mock('../lib/plaid/client.js', () => ({ createPlaidClient }))
@@ -39,6 +40,7 @@ const EMAIL = 'user@example.com'
 
 const { plaidLinkService } = await import('./plaidLinkService.js')
 const { plaidAccessService } = await import('./plaidAccessService.js')
+const { transactionSyncService } = await import('./transactionSyncService.js')
 const { accountsRouter } = await import('../routers/accounts.js')
 const { investmentsRouter } = await import('../routers/investments.js')
 const investments = investmentsRouter.createCaller({ userId: 'user-1', email: null, jwt: 'jwt-1' })
@@ -233,6 +235,33 @@ describe('an existing connection', () => {
 
     subs.getActive.mockResolvedValue(null)
     await expect(plaidLinkService.createUpdateLinkToken('user-1', 'item-old')).rejects.toThrow(/plan has ended/)
+  })
+})
+
+describe('someone using ToFi without a bank', () => {
+  it('gets empty lists rather than errors, with no key and no plan', async () => {
+    subs.getActive.mockResolvedValue(null)
+    await expect(accounts.list()).resolves.toEqual({ accounts: [], itemErrors: [] })
+    await expect(transactionSyncService.sync('user-1', {})).resolves.toMatchObject({ added: [], itemErrors: [] })
+  })
+})
+
+describe('an institution linked as both a bank and a brokerage', () => {
+  it('lists each account once, and says which kind of connection it came through', async () => {
+    const brokerage = { ...tofiItem, itemId: 'item-inv', accessToken: 'access-inv', kind: 'brokerage' }
+    items.listDecryptedTokens.mockResolvedValue([tofiItem, brokerage].map((item) => ({ ...item, createdAt: new Date() })))
+    const shared = [
+      { account_id: 'checking', type: 'depository', mask: '1', name: 'Checking' },
+      { account_id: 'ira', type: 'investment', mask: '2', name: 'IRA' },
+    ]
+    plaid.accountsGet.mockResolvedValue({ data: { accounts: shared } })
+
+    const { accounts: listed } = await accounts.list()
+
+    expect(listed.map((a) => [a.account_id, a.itemId, a.connectionKind])).toEqual([
+      ['checking', 'item-old', 'bank'],
+      ['ira', 'item-inv', 'brokerage'],
+    ])
   })
 })
 

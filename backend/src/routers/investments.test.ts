@@ -62,7 +62,7 @@ describe('investments router', () => {
   it('holdings rejects when no Plaid credentials exist', async () => {
     credRepoMock.getDecrypted.mockResolvedValue(null)
 
-    await expect((await caller()).holdings({ itemId: 'item-1', accountId: 'acc-1' })).rejects.toThrow(/credentials/i)
+    await expect((await caller()).holdings({ itemId: 'item-1', accountId: 'acc-1' })).rejects.toThrow(/not linked/i)
   })
 
   it('activity fetches one account\'s full activity with that item\'s token', async () => {

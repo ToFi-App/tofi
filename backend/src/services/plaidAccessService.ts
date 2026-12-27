@@ -49,11 +49,11 @@ async function accessForNew(userId: string): Promise<NewLinkAccess> {
 export const plaidAccessService = {
   /**
    * The user's live connections, each with the client that can read it. Ones on ToFi's key are left
-   * out once the subscription ends. Throws when the user has no way to use Plaid at all.
+   * out once the subscription ends. Empty for someone using ToFi without a bank.
    */
   async linkedItems(userId: string): Promise<Array<LinkedItem & { client: PlaidApi }>> {
     const [own, subscribed] = await Promise.all([ownClient(userId), subscribedAccess(userId)])
-    if (!own && !subscribed) throw preconditionError('No Plaid credentials saved for this user.')
+    if (!own && !subscribed) return []
 
     const items = await plaidItemRepository.listDecryptedTokens(userId)
     return items.flatMap((item) => {

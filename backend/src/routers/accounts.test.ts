@@ -45,6 +45,7 @@ describe('accounts router', () => {
           institutionName: 'Chase',
           itemId: 'item-1',
           connectedAt: '2026-08-01T12:00:00.000Z',
+          connectionKind: null,
           // Explicit rather than absent: the field is always present in the response, and this
           // institution has neither a Plaid logo nor a bundled one.
           institutionLogo: null,
@@ -81,7 +82,7 @@ describe('accounts router', () => {
     const result = await caller.list()
 
     expect(result.accounts).toEqual([
-      { account_id: 'acc-1', name: 'Sapphire', institutionName: 'Chase', itemId: 'item-ok', connectedAt: '2026-08-01T12:00:00.000Z', institutionLogo: null },
+      { account_id: 'acc-1', name: 'Sapphire', institutionName: 'Chase', itemId: 'item-ok', connectedAt: '2026-08-01T12:00:00.000Z', connectionKind: null, institutionLogo: null },
     ])
     expect(result.itemErrors).toEqual([
       {
@@ -109,13 +110,13 @@ describe('accounts router', () => {
     expect(result.itemErrors.map((e) => e.itemId)).toEqual(['item-a', 'item-b'])
   })
 
-  it('still throws when the user has no credentials at all', async () => {
+  it('is empty for a user with no credentials, who can use the app without a bank', async () => {
     credRepoMock.getDecrypted.mockResolvedValue(null)
 
     const { accountsRouter } = await import('./accounts.js')
     const caller = accountsRouter.createCaller(ctx)
 
-    await expect(caller.list()).rejects.toThrow()
+    await expect(caller.list()).resolves.toEqual({ accounts: [], itemErrors: [] })
   })
 
   describe('disconnecting an institution', () => {

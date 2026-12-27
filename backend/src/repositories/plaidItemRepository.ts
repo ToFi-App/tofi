@@ -102,7 +102,17 @@ export const plaidItemRepository = {
 
   // Unlike listDecryptedTokens this keeps disconnected items: the Settings list is where a
   // disconnected institution is reconnected from, so hiding it would strand the connection.
-  async list(userId: string): Promise<Array<{ id: string; itemId: string; institutionId: string; institutionName: string; disabled: boolean }>> {
+  async list(userId: string): Promise<
+    Array<{
+      id: string
+      itemId: string
+      institutionId: string
+      institutionName: string
+      disabled: boolean
+      usesTofiKey: boolean
+      kind: ConnectionKind | null
+    }>
+  > {
     const rows = await db.select().from(plaidItems).where(eq(plaidItems.userId, userId))
     return rows.map((row) => ({
       id: row.id,
@@ -110,6 +120,8 @@ export const plaidItemRepository = {
       institutionId: row.institutionId,
       institutionName: row.institutionName,
       disabled: row.disabledAt !== null,
+      usesTofiKey: row.usesTofiKey,
+      kind: row.kind as ConnectionKind | null,
     }))
   },
 
