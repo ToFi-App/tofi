@@ -58,8 +58,13 @@ const SCREEN_PADDING = 20
 /** How far the sheet of tiles rides up over the bottom of the top section. */
 const SHEET_OVERLAP = 24
 const SHEET_RADIUS = 28
-/** With new-tabs on, the open sky and hills between the month's figures and the sheet. */
-const HILLS_HEIGHT = 74
+/**
+ * With new-tabs on, the room over the month's figures and under them, down to the sheet: the same, so they're centred
+ * between it and the header. The hills stand in the lower part, behind the figures' foot.
+ */
+const AROUND_FIGURES = 49
+/** Between the header, an error if there is one, and the figures. */
+const HERO_GAP = 20
 /** Cast upward, onto the top section: the sheet reads as lying over it rather than beside it. */
 const SHEET_SHADOW = {
   shadowColor: '#000',
@@ -247,14 +252,16 @@ export default function DashboardScreen() {
               {hills ? <HillsBackdrop {...hills} covered={SHEET_OVERLAP} isLow /> : <HeroBackground />}
               <Animated.View
                 style={[
-                  { paddingHorizontal: SCREEN_PADDING, paddingTop: 16, paddingBottom: SHEET_OVERLAP + (isNew ? HILLS_HEIGHT : 32), gap: isNew ? 24 : 28 },
+                  { paddingHorizontal: SCREEN_PADDING, paddingTop: 16, paddingBottom: SHEET_OVERLAP + (isNew ? AROUND_FIGURES : 32), gap: isNew ? HERO_GAP : 28 },
                   heroStyle,
                 ]}
               >
                 {summaryHeader}
                 {errorBanner}
                 {isNew ? (
-                  <HillsHeadline totalExpense={totalExpense} totalIncome={totalIncome} />
+                  <View style={{ marginTop: AROUND_FIGURES - HERO_GAP }}>
+                    <HillsHeadline totalExpense={totalExpense} totalIncome={totalIncome} />
+                  </View>
                 ) : (
                   <MonthHeadline totalExpense={totalExpense} totalIncome={totalIncome} />
                 )}
