@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Text, View } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
-import { TABULAR } from '@/components/widgets/Widget'
+import { TABULAR, Widget, WidgetRow } from '@/components/widgets/Widget'
 import { colors, hexToRgba, newTabsType } from '@/constants/theme'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { totalThrough, type MonthComparison } from '@/lib/budgets/monthComparison'
@@ -24,7 +24,7 @@ interface MonthGlanceProps {
   comparison: MonthComparison
 }
 
-/** Two quiet facts under the budget, each with a small picture: how much was kept, and spending against last month. */
+/** Two quiet facts under the budget, a card each with a small picture: how much was kept, and spending against last month. */
 export function MonthGlance({ month, income, expense, comparison }: MonthGlanceProps) {
   const { isMasked } = useAmountsMasked()
   const rate = savingsRate(income, expense)
@@ -41,7 +41,7 @@ export function MonthGlance({ month, income, expense, comparison }: MonthGlanceP
   const highest = Math.max(spent, before, 1)
 
   return (
-    <View className="flex-row gap-3">
+    <WidgetRow>
       <Glance
         label={rate == null ? 'No income yet' : isShort ? 'overspent' : 'saved'}
         value={rate == null ? '—' : isShort ? wholeDollars(expense - income, isMasked) : formatSavingsRate(rate)}
@@ -69,7 +69,7 @@ export function MonthGlance({ month, income, expense, comparison }: MonthGlanceP
           <Column share={spent / highest} color={colors.primary} />
         </View>
       </Glance>
-    </View>
+    </WidgetRow>
   )
 }
 
@@ -79,9 +79,9 @@ function Column({ share, color }: { share: number; color: string }) {
 
 function Glance({ value, label, accessibilityLabel, children }: { value: string; label: string; accessibilityLabel: string; children: ReactNode }) {
   return (
-    <View accessible accessibilityLabel={accessibilityLabel} className="flex-1 flex-row items-center gap-3">
+    <Widget grow accessibilityLabel={accessibilityLabel}>
       {children}
-      <View className="flex-1">
+      <View className="mt-3">
         <Text style={[newTabsType.small, TABULAR, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
           {value}
         </Text>
@@ -89,6 +89,6 @@ function Glance({ value, label, accessibilityLabel, children }: { value: string;
           {label}
         </Text>
       </View>
-    </View>
+    </Widget>
   )
 }

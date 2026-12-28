@@ -4,7 +4,8 @@ import { CategorySection } from '@/components/home/sheet/CategorySection'
 import { MonthGlance } from '@/components/home/sheet/MonthGlance'
 import type { GridTile } from '@/components/home/TileRows'
 import { YearWrapBanner, useYearWrapShown } from '@/components/home/YearWrapBanner'
-import { Button } from '@/components/ui/Button'
+import { SectionTitle } from '@/components/home/sheet/SectionTitle'
+import { Widget } from '@/components/widgets/Widget'
 import type { MonthComparison } from '@/lib/budgets/monthComparison'
 import type { YearMonth } from '@/lib/transactions/filterByMonth'
 
@@ -22,7 +23,7 @@ interface HomeSheetProps {
   onCashFlow: () => void
 }
 
-/** What's on Home's sheet with new-tabs on: sections straight on the white, the budget largest. */
+/** What's on Home's sheet with new-tabs on: a card for each thing, the budget largest. */
 export function HomeSheet({ month, comparison, budget, totalIncome, totalExpense, expenseTiles, incomeTiles, onBudgets, onExpenses, onIncome, onCashFlow }: HomeSheetProps) {
   const showsYear = useYearWrapShown()
   // Starts its bar over with each month, as the figures change under it.
@@ -35,7 +36,9 @@ export function HomeSheet({ month, comparison, budget, totalIncome, totalExpense
       <CategorySection title="Expenses" total={totalExpense} categories={expenseTiles} onSeeAll={onExpenses} />
       <CategorySection title="Income" total={totalIncome} categories={incomeTiles} onSeeAll={onIncome} />
       {/* After the two it connects: how the one became the other. */}
-      <Button label="See cash flow" variant="secondary" onPress={onCashFlow} />
+      <Widget>
+        <SectionTitle title="Cash flow" onPress={onCashFlow} />
+      </Widget>
     </>
   )
 }

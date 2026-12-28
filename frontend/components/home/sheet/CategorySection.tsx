@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { CategoryIcon } from '@/components/categories/CategoryIcon'
 import { SectionTitle } from '@/components/home/sheet/SectionTitle'
 import type { GridTile } from '@/components/home/TileRows'
-import { TABULAR } from '@/components/widgets/Widget'
+import { TABULAR, Widget } from '@/components/widgets/Widget'
 import { colors, hexToRgba } from '@/constants/theme'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { wholeDollars } from '@/lib/format/money'
@@ -26,7 +26,7 @@ export function CategorySection({ title, total, categories, onSeeAll }: { title:
   const biggest = Math.max(...shares.map((s) => s.amount), 1)
 
   return (
-    <View>
+    <Widget>
       <SectionTitle title={title} value={wholeDollars(total, isMasked)} onPress={onSeeAll} accessibilityLabel={`${title}, ${wholeDollars(total, isMasked)}. See all categories`} />
       <View className="mt-3 gap-1.5">
         {shares.length === 0 ? <Text className="font-sansMed text-base text-textSecondary">{title === 'Expenses' ? 'Nothing spent yet' : 'Nothing in yet'}</Text> : null}
@@ -54,6 +54,6 @@ export function CategorySection({ title, total, categories, onSeeAll }: { title:
           </Pressable>
         ))}
       </View>
-    </View>
+    </Widget>
   )
 }

@@ -11,14 +11,14 @@ interface SectionTitleProps {
   onPress: () => void
 }
 
-/** A section's name on Home's sheet, with the arrow to its page. */
+/** A section's name on Home's sheet, at the head of its card, with the arrow to its page. */
 export function SectionTitle({ title, value, accessibilityLabel, onPress }: SectionTitleProps) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
-      hitSlop={10}
+      hitSlop={16}
       className="flex-row items-center gap-1.5 active:opacity-60"
       style={{ minHeight: 32 }}
     >

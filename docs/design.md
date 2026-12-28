@@ -691,16 +691,16 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
 
 - **Home** alone has a sheet. Behind the month's net stand hills (`HillsBackdrop`): the front range is the month's
   spending day by day, the two behind it the months before, all to one scale set by the biggest day. The
-  sheet is white and has no cards: sections (`components/home/sheet`) sit straight on it, 32 apart.
+  sheet is a shade off white, with a white card (`Widget`) for each thing on it, 12 apart:
   - **The year in review** at the top, while it's on.
   - **Budget** (`BudgetProgress`), the largest: what's left, over a bar of what's spent, with how that stands
     against an even pace in words.
-  - **Savings and spending** (`MonthGlance`), small: a ring of what was kept, and two columns for last month to the same
+  - **Savings and spending** (`MonthGlance`), two small cards: a ring of what was kept, and two columns for last month to the same
     day and this one.
   - **Expenses, then Income** (`CategorySection`), one design for both: a row a category, filled across in its colour
     against the biggest. The fill is never narrower than the icon, so the smallest rows are filled further than their
     share.
-  - **Cash flow**, a button after the two it connects.
+  - **Cash flow**, a card that only opens its page, after the two it connects.
 - **Charts are flat colour**, one per thing; no gradients across a donut or a gauge.
 - **Calendar, Net Worth and Settings** sit on a page tinted at the top and nearly white below (`PageTint`). Net Worth's
   tint follows its chart: green up, peach down.

@@ -4,7 +4,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 import type { MonthBudget } from '@/components/home/BudgetLine'
 import { statusColor } from '@/components/budgets/statusColor'
 import { SectionTitle } from '@/components/home/sheet/SectionTitle'
-import { TABULAR } from '@/components/widgets/Widget'
+import { TABULAR, Widget } from '@/components/widgets/Widget'
 import { colors, newTabsType } from '@/constants/theme'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { wholeDollars } from '@/lib/format/money'
@@ -34,7 +34,7 @@ export function BudgetProgress({ budget, onPress }: BudgetProgressProps) {
   const context = `${isOver ? 'over' : 'left of'} ${wholeDollars(total, isMasked)}`
 
   return (
-    <View>
+    <Widget>
       <SectionTitle title="Budget" onPress={onPress} accessibilityLabel={budget ? 'Budget' : 'Set a monthly budget'} />
       <Pressable
         onPress={onPress}
@@ -64,7 +64,7 @@ export function BudgetProgress({ budget, onPress }: BudgetProgressProps) {
           </Text>
         ) : null}
       </Pressable>
-    </View>
+    </Widget>
   )
 }
 
