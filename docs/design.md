@@ -337,6 +337,12 @@ Three layers of glass over a full-colour aurora (`AuroraBackdrop tone="glass"`, 
 2. **Content pane** (`GlassPane`): the trial's timeline, or what a plan gives, on a frosted system material.
 3. **Dock** (`GlassPane layer="floating"`): the tour link, both plans side by side, the button, Not Now and the legal links. Content scrolls beneath it. Liquid Glass from iOS 26, the frosted material before.
 
+**Type.** One typeface, Bricolage Grotesque, used only here, in four steps (`paywallType`): display 40/48, price 24/32, title 16/24, caption 12/16. Never Inter or DM Sans beside it.
+
+**Grid.** Sizes, gaps and line heights are multiples of 8: 16 at the screen's edges and inside every pane, 24 between groups, 32pt icons, a 56pt capsule button. Pane corners are 32 and the plans' 16, so the curves are concentric.
+
+**Copy.** One line a point and no descriptions under them; a trial's steps carry only their dates.
+
 Only the floating layer is Liquid Glass, and controls on it take plain translucent fills, never glass on glass. The price Apple charges is the largest text on each plan, and the trial's terms sit right under its button. No countdowns, invented reviews or guilt copy, and Not Now is never hidden.
 
 ### SecretInput

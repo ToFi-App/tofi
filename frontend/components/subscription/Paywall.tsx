@@ -2,7 +2,7 @@ import { useEffect, useState, type ComponentProps, type ReactNode } from 'react'
 import { router } from 'expo-router'
 import { ActivityIndicator, Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { colors, glassPane, spacing } from '@/constants/theme'
+import { colors, glassPane, paywallType, spacing } from '@/constants/theme'
 import { PRIVACY_POLICY_URL, TERMS_URL } from '@/constants/links'
 import { AuroraBackdrop } from '@/components/subscription/AuroraBackdrop'
 import { GlassBadge } from '@/components/subscription/GlassBadge'
@@ -18,46 +18,46 @@ import { perCycle, type PlanCycle } from '@/lib/subscription/purchases'
 import { trialReminderDate } from '@/lib/subscription/trialReminder'
 
 const DAY_MS = 24 * 60 * 60 * 1000
-const ICON_SIZE = 40
+const ICON_SIZE = 32
 /** Shorter screens, such as an iPhone SE's, give the badge's room to the points. */
 const SHORT_SCREEN = 700
 
 interface Point {
   icon: ComponentProps<typeof Ionicons>['name']
   title: string
-  text: string
+  /** When it happens, for a trial's steps. */
+  date?: string
 }
 
 const BENEFITS: Point[] = [
-  { icon: 'wallet', title: 'Every account together', text: 'Banks, cards and investments add up to one number.' },
-  { icon: 'refresh', title: 'Always up to date', text: 'Balances and spending update on their own.' },
-  { icon: 'checkmark-circle', title: 'Cancel any time', text: 'Change or stop your plan in your Apple account.' },
+  { icon: 'wallet', title: 'Every account together' },
+  { icon: 'refresh', title: 'Always up to date' },
+  { icon: 'checkmark-circle', title: 'Cancel any time' },
 ]
 
-/** The points down the page. A trial's are joined by a line, since they happen in that order. */
+/** The points down the page, one line each. A trial's are joined by a line, since they happen in that order. */
 function Points({ points, isTimeline }: { points: Point[]; isTimeline: boolean }) {
   return (
-    <GlassPane style={{ padding: spacing[4] }}>
-      {points.map(({ icon, title, text }, i) => {
-        const isLast = i === points.length - 1
+    <GlassPane radius={glassPane.radius.pane} style={{ padding: spacing[4] }}>
+      {points.map(({ icon, title, date }, i) => {
         // The first step of a trial is happening now, the rest are still to come.
         const isFilled = isTimeline && i === 0
         return (
-          <View key={title} className="flex-row gap-3">
-            <View className="items-center">
+          <View key={title}>
+            {i > 0 ? (
+              <View className="h-4 items-center" style={{ width: ICON_SIZE }}>
+                {isTimeline ? <View className="w-0.5 flex-1" style={{ backgroundColor: colors.primary, opacity: 0.4 }} /> : null}
+              </View>
+            ) : null}
+            <View className="flex-row items-center gap-4" accessible>
               <View
                 className="items-center justify-center rounded-full"
                 style={{ width: ICON_SIZE, height: ICON_SIZE, backgroundColor: isFilled ? colors.primary : glassPane.rim }}
               >
-                <Ionicons name={icon} size={20} color={isFilled ? colors.textInverse : colors.primary} />
+                <Ionicons name={icon} size={16} color={isFilled ? colors.textInverse : colors.primary} />
               </View>
-              {isTimeline && !isLast ? (
-                <View className="my-1 w-[3px] flex-1 rounded-full" style={{ backgroundColor: isFilled ? colors.primary : glassPane.rim }} />
-              ) : null}
-            </View>
-            <View className={`flex-1 gap-0.5 ${isLast ? '' : 'pb-3'}`}>
-              <Text className="font-sansSemi text-md text-textPrimary">{title}</Text>
-              <Text className="font-sans text-base leading-5 text-textPrimary">{text}</Text>
+              <Text className="flex-1 text-textPrimary" style={paywallType.title}>{title}</Text>
+              {date ? <Text className="text-textPrimary" style={paywallType.title}>{date}</Text> : null}
             </View>
           </View>
         )
@@ -69,7 +69,7 @@ function Points({ points, isTimeline }: { points: Point[]; isTimeline: boolean }
 function FooterLink({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
   return (
     <Pressable onPress={onPress} disabled={disabled} hitSlop={12} accessibilityRole="button">
-      <Text className="font-sansMed text-sm text-textPrimary">{label}</Text>
+      <Text className="text-textPrimary" style={paywallType.caption}>{label}</Text>
     </Pressable>
   )
 }
@@ -112,13 +112,14 @@ export function Paywall({ onActive, onNotNow, endedPlan, insets, children }: Pay
 
   const trialEnds = offer?.trialDays ? new Date(Date.now() + offer.trialDays * DAY_MS) : null
   const points: Point[] =
-    trialEnds && offer
+    trialEnds
       ? [
-          { icon: 'lock-open', title: 'Today', text: 'Connect up to 3 banks and 1 investment account for free.' },
+          { icon: 'lock-open', title: 'Connect up to 3 banks', date: 'Today' },
+          // Apple needs a cancellation at least a day ahead.
           canRemind
-            ? { icon: 'notifications', title: planDate(trialReminderDate(trialEnds)), text: 'We’ll remind you that your trial is ending. Cancel any time.' }
-            : { icon: 'calendar', title: `Before ${planDate(trialEnds)}`, text: 'Cancel at least a day before and you won’t be charged.' },
-          { icon: 'card', title: planDate(trialEnds), text: `Your plan starts at ${perCycle(offer)}, and you can connect more.` },
+            ? { icon: 'notifications', title: 'We’ll remind you', date: planDate(trialReminderDate(trialEnds)) }
+            : { icon: 'calendar', title: 'Cancel before', date: planDate(new Date(trialEnds.getTime() - DAY_MS)) },
+          { icon: 'card', title: 'Your plan starts', date: planDate(trialEnds) },
         ]
       : BENEFITS
 
@@ -129,28 +130,29 @@ export function Paywall({ onActive, onNotNow, endedPlan, insets, children }: Pay
       <AuroraBackdrop tone="glass" />
       <View className="flex-1" style={{ paddingTop: insets.top }}>
         <ScrollView
-          contentContainerStyle={{ flexGrow: 1, paddingBottom: dockHeight + spacing[4] }}
-          contentContainerClassName="justify-center gap-4 px-5 pt-2"
+          contentContainerStyle={{ flexGrow: 1, paddingBottom: dockHeight + spacing[2] }}
+          contentContainerClassName="justify-center gap-6 px-4 pt-2"
           scrollIndicatorInsets={{ bottom: dockHeight }}
           alwaysBounceVertical={false}
         >
           <View className="items-center gap-4">
             {isShort ? null : <GlassBadge kind={trialEnds || endedPlan?.period === 'trial' ? 'trial' : 'paid'} />}
-            <View className="gap-1 self-stretch">
+            <View className="gap-2 self-stretch">
               <Text
                 accessibilityRole="header"
-                numberOfLines={1}
+                numberOfLines={2}
                 adjustsFontSizeToFit
-                className="text-center font-display text-xl text-textPrimary"
+                className="text-center text-textPrimary"
+                style={paywallType.display}
               >
                 {trialLength
-                  ? `Try ToFi free for ${trialLength}`
+                  ? `Try ToFi\nfree for ${trialLength}`
                   : endedPlan
                     ? `Your ${endedPlan.period === 'trial' ? 'trial' : 'plan'} ended`
-                    : 'Your money in one place'}
+                    : 'Your money\nin one place'}
               </Text>
               {endedPlan?.connectionsRemovedAt ? (
-                <Text className="text-center font-sansMed text-base text-textPrimary">{accountsBackBy(endedPlan.connectionsRemovedAt)}</Text>
+                <Text className="text-center text-textPrimary" style={paywallType.title}>{accountsBackBy(endedPlan.connectionsRemovedAt)}</Text>
               ) : null}
             </View>
           </View>
@@ -161,25 +163,25 @@ export function Paywall({ onActive, onNotNow, endedPlan, insets, children }: Pay
 
       {/* Pinned with the button, so nobody can buy without seeing which plan is chosen. */}
       <View
-        className="absolute inset-x-0 bottom-0 px-3"
-        style={{ paddingBottom: Math.max(insets.bottom, spacing[3]) }}
+        className="absolute inset-x-0 bottom-0 px-4"
+        style={{ paddingBottom: Math.max(insets.bottom, spacing[4]) }}
         onLayout={(e) => setDockHeight(e.nativeEvent.layout.height)}
         pointerEvents="box-none"
       >
-        <GlassPane layer="floating">
-          <View className="gap-3 p-4">
+        <GlassPane layer="floating" radius={glassPane.radius.pane}>
+          <View className="gap-4 p-4">
             {/* A message takes the tour's spot while it's up. Pinned, so a small screen doesn't hide it behind the plans. */}
             {error ? (
-              <ErrorBanner message={error} onDismiss={dismissError} />
+              <ErrorBanner message={error} onDismiss={dismissError} messageStyle={paywallType.title} />
             ) : (
-              <TourLink onPress={() => router.push('/tour')} />
+              <TourLink onPress={() => router.push('/tour')} labelStyle={paywallType.title} />
             )}
             {!isAvailable ? (
-              <Text className="py-4 text-center font-sansMed text-base text-textPrimary">Update ToFi from the App Store to start a plan.</Text>
+              <Text className="py-4 text-center text-textPrimary" style={paywallType.title}>Update ToFi from the App Store to start a plan.</Text>
             ) : loadFailed && !offers ? (
               <>
-                <Text className="text-center font-sansMed text-base text-textPrimary">Couldn’t reach the App Store.</Text>
-                <Button label="Try Again" onPress={retry} />
+                <Text className="text-center text-textPrimary" style={paywallType.title}>Couldn’t reach the App Store.</Text>
+                <Button size="large" labelStyle={paywallType.title} label="Try Again" onPress={retry} />
               </>
             ) : !offers || !offer ? (
               <View className="py-8">
@@ -189,21 +191,23 @@ export function Paywall({ onActive, onNotNow, endedPlan, insets, children }: Pay
               <>
                 <PlanChoice offers={offers} selected={offer.cycle} onSelect={setCycle} disabled={busy !== null} />
                 <Button
+                  size="large"
+                  labelStyle={paywallType.title}
                   label={trialEnds ? 'Start Free Trial' : `Subscribe for ${perCycle(offer)}`}
                   onPress={() => void buy(offer)}
                   loading={busy === 'buying'}
                   disabled={busy !== null}
                 />
                 {trialLength ? (
-                  <Text className="text-center font-sansMed text-sm text-textPrimary">
-                    Free for {trialLength}, then {perCycle(offer)}
+                  <Text className="-mt-2 text-center text-textPrimary" style={paywallType.caption}>
+                    Free for {trialLength}, then {perCycle(offer)}. Cancel any time.
                   </Text>
                 ) : null}
               </>
             )}
             {onNotNow ? (
-              <Pressable onPress={onNotNow} disabled={busy !== null} hitSlop={8} accessibilityRole="button" className="items-center py-1">
-                <Text className="font-sansSemi text-base text-textPrimary">Not Now</Text>
+              <Pressable onPress={onNotNow} disabled={busy !== null} hitSlop={8} accessibilityRole="button" className="items-center">
+                <Text className="text-textPrimary" style={paywallType.title}>Not Now</Text>
               </Pressable>
             ) : null}
             <View className="flex-row justify-between">
@@ -212,7 +216,7 @@ export function Paywall({ onActive, onNotNow, endedPlan, insets, children }: Pay
               ) : (
                 <View />
               )}
-              <View className="flex-row gap-5">
+              <View className="flex-row gap-4">
                 <FooterLink label="Terms" onPress={() => Linking.openURL(TERMS_URL)} />
                 <FooterLink label="Privacy" onPress={() => Linking.openURL(PRIVACY_POLICY_URL)} />
               </View>

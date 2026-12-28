@@ -1,4 +1,4 @@
-import { ActivityIndicator, Pressable, Text } from 'react-native'
+import { ActivityIndicator, Pressable, Text, type StyleProp, type TextStyle } from 'react-native'
 import { colors } from '@/constants/theme'
 import { haptics } from '@/lib/ui/haptics'
 
@@ -8,9 +8,13 @@ interface ButtonProps {
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
   disabled?: boolean
   loading?: boolean
+  /** 'large' is a 56pt capsule, for the one action a whole screen leads to. */
+  size?: 'regular' | 'large'
+  /** The label's type, on a screen with its own type scale. */
+  labelStyle?: StyleProp<TextStyle>
 }
 
-export function Button({ label, onPress, variant = 'primary', disabled, loading }: ButtonProps) {
+export function Button({ label, onPress, variant = 'primary', disabled, loading, size = 'regular', labelStyle }: ButtonProps) {
   const isDisabled = disabled || loading
 
   // Secondary is iOS's neutral fill: a grey outline vanished on the app's white cards, and a teal
@@ -38,7 +42,7 @@ export function Button({ label, onPress, variant = 'primary', disabled, loading 
       disabled={isDisabled}
       accessibilityRole="button"
       accessibilityState={{ disabled: isDisabled }}
-      className={`h-[52px] flex-row items-center justify-center rounded-lg px-5 active:opacity-80 ${containerClass} ${
+      className={`${size === 'large' ? 'h-[56px] rounded-full' : 'h-[52px] rounded-lg'} flex-row items-center justify-center px-5 active:opacity-80 ${containerClass} ${
         isDisabled ? 'opacity-40' : ''
       }`}
     >
@@ -47,7 +51,7 @@ export function Button({ label, onPress, variant = 'primary', disabled, loading 
           color={variant === 'primary' || variant === 'danger' ? colors.textInverse : colors.primary}
         />
       ) : (
-        <Text className={`font-sansSemi text-base ${textClass}`}>{label}</Text>
+        <Text className={`font-sansSemi text-base ${textClass}`} style={labelStyle}>{label}</Text>
       )}
     </Pressable>
   )

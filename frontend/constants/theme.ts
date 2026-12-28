@@ -135,6 +135,8 @@ export const glassPane = {
   sheen: ['rgba(255,255,255,0.62)', 'rgba(255,255,255,0.28)'],
   /** Whiter on the floating pane, so what scrolls beneath doesn't muddy its text. */
   floatingSheen: ['rgba(255,255,255,0.6)', 'rgba(255,255,255,0.3)'],
+  /** Corners on the 8pt grid. A control 16 in from the dock's edge shares its centre of curvature. */
+  radius: { pane: 32, inset: 16 },
   rim: 'rgba(255,255,255,0.85)',
   /** A white cast in Liquid Glass, so small dark text on it stays easy to read. */
   liquidTint: 'rgba(255,255,255,0.45)',
@@ -269,6 +271,20 @@ export const fontFamily = {
   sansMed: 'Inter_500Medium',
   sansSemi: 'Inter_600SemiBold',
   mono: 'JetBrainsMono_400Regular',
+  // The paywall's own voice (paywallType).
+  brand: 'BricolageGrotesque_600SemiBold',
+  brandMed: 'BricolageGrotesque_500Medium',
+} as const
+
+/**
+ * The paywall's type scale: four steps in one typeface, every line height on the 8pt grid. Large type is
+ * set tighter, as it reads looser the bigger it gets.
+ */
+export const paywallType = {
+  display: { fontFamily: fontFamily.brand, fontSize: 40, lineHeight: 48, letterSpacing: -1 },
+  price: { fontFamily: fontFamily.brand, fontSize: 24, lineHeight: 32, letterSpacing: -0.5 },
+  title: { fontFamily: fontFamily.brand, fontSize: 16, lineHeight: 24 },
+  caption: { fontFamily: fontFamily.brandMed, fontSize: 12, lineHeight: 16 },
 } as const
 
 export const fontSize = {

@@ -2,11 +2,12 @@ import { View } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 import { PlanBadge, type PlanBadgeKind } from '@/components/subscription/PlanBadge'
 import { GlassPane } from '@/components/ui/GlassPane'
-import { borderRadius, glassPane } from '@/constants/theme'
+import { glassPane } from '@/constants/theme'
 
-const PANE = 76
+const PANE = 80
 /** Room at each side for the tilted panes to fan out. */
-const FAN = 28
+const FAN = 32
+const RADIUS = 24
 
 /** The paywall's emblem: the plan's badge on a pane of glass, with two tinted panes fanned out behind it. */
 export function GlassBadge({ kind }: { kind: PlanBadgeKind }) {
@@ -26,16 +27,16 @@ export function GlassBadge({ kind }: { kind: PlanBadgeKind }) {
             left,
             width: PANE,
             height: PANE - 8,
-            borderRadius: borderRadius.lg,
+            borderRadius: RADIUS,
             borderWidth: 1,
             borderColor: glassPane.rim,
             transform: [{ rotate }],
           }}
         />
       ))}
-      <GlassPane radius={borderRadius.lg} style={{ position: 'absolute', left: FAN, width: PANE, height: PANE }}>
+      <GlassPane radius={RADIUS} style={{ position: 'absolute', left: FAN, width: PANE, height: PANE }}>
         <View className="flex-1 items-center justify-center">
-          <PlanBadge kind={kind} size={68} isBare />
+          <PlanBadge kind={kind} size={72} isBare />
         </View>
       </GlassPane>
     </View>
