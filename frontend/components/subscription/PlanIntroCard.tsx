@@ -9,8 +9,8 @@ export function PlanIntroCard({ onTour, onSeePlan }: { onTour: () => void; onSee
     <PlanCardFrame>
       <PlanCardHead badge="paid" title="ToFi plan" detail="Every account, always up to date" />
       <View className="gap-3">
-        <Button label="See the Plan" onPress={onSeePlan} />
         <TourLink onPress={onTour} />
+        <Button label="See the Plan" onPress={onSeePlan} />
       </View>
     </PlanCardFrame>
   )
