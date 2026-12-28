@@ -715,8 +715,8 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
   month's, and run out into the page under the groups and transactions.
 - **Home and Calendar are one walk through the same land in a day.** Home sets out among the hills in the early morning;
   Calendar is further along at midday. The ridges are always real: a month's spending, day by day.
-- **Net Worth** has no hills: its chart is the picture. The page opens on a light sky behind the balance, is
-  white behind the chart and eases into a pale tint under it (`ChartPageFade`), cool while the line's up and warm while it's down. Below is a card for each kind of money
+- **Net Worth** has no hills: its chart is the picture. The page is white behind it and eases into a pale tint under it
+  (`ChartPageFade`), cool while the line's up and warm while it's down. Below is a card for each kind of money
   (`GroupCard`, as in the current look but rounder), its icon, name and total on a soft band of its colour; there's no
   separate card for what's owned and owed.
 - **Settings** sits on a page tinted at the top and nearly white below (`PageTint`).

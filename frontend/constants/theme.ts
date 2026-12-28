@@ -424,7 +424,7 @@ export const newTabs = {
     near: '#6FBCAF',
     ground: '#F1F6F4',
   },
-  /** Net Worth, by which way its chart went: white behind the chart, under a light sky (tints), easing into the page below it (ChartPageFade). */
+  /** Net Worth, by which way its chart went: white behind the chart, easing into the page under it (ChartPageFade). */
   chartPage: {
     up: { top: '#FFFFFF', page: '#F1F6F4' },
     down: { top: '#FFFFFF', page: '#FAF3ED' },
@@ -435,9 +435,9 @@ export const newTabs = {
   tints: {
     // The top of its sky, for the status bar and the collapsed bar: RidgeBackdrop draws the page.
     calendar: ['#CBE8EA', '#E2F3F1', '#F6FBF8'],
-    // A light sky behind the balance, gone before the chart: ChartPageFade draws the page.
-    up: ['#DDF0EF', '#FFFFFF', '#FFFFFF'],
-    down: ['#FCE9DB', '#FFFFFF', '#FFFFFF'],
+    // Plain, so the chart is all the colour there is on its half of the page: ChartPageFade draws the rest.
+    up: ['#FFFFFF', '#FFFFFF', '#FFFFFF'],
+    down: ['#FFFFFF', '#FFFFFF', '#FFFFFF'],
     settings: ['#DDEDE9', '#EDF5F2', '#F4F7F5'],
   },
   rule: '#ECEEEA',
