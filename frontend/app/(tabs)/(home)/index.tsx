@@ -247,7 +247,7 @@ export default function DashboardScreen() {
               {hills ? <HillsBackdrop {...hills} covered={SHEET_OVERLAP} isLow /> : <HeroBackground />}
               <Animated.View
                 style={[
-                  { paddingHorizontal: SCREEN_PADDING, paddingTop: 16, paddingBottom: SHEET_OVERLAP + (isNew ? HILLS_HEIGHT : 32), gap: isNew ? 20 : 28 },
+                  { paddingHorizontal: SCREEN_PADDING, paddingTop: 16, paddingBottom: SHEET_OVERLAP + (isNew ? HILLS_HEIGHT : 32), gap: isNew ? 32 : 28 },
                   heroStyle,
                 ]}
               >
