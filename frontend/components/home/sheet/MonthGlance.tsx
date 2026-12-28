@@ -10,13 +10,13 @@ import { wholeDollars } from '@/lib/format/money'
 import { formatSavingsRate, savingsRate } from '@/lib/home/savingsRate'
 import { monthName, shiftMonth, type YearMonth } from '@/lib/transactions/filterByMonth'
 
-const RING = 100
-const STROKE = 13
-const BAR = 32
-const BAR_RADIUS = 10
-/** The category rows' tints: the row, and what fills it. */
-const TRACK = 0.07
-const FILLED = 0.26
+/** How tall each card's picture is, and how wide the ring. */
+const PICTURE = 104
+const STROKE = 14
+const COLUMN = 44
+/** A line for the month's name under its column. */
+const NAME = 16
+const COLUMN_HEIGHT = PICTURE - NAME - 4
 /** Closer than this share of last month is "about the same". */
 const ABOUT_THE_SAME = 0.02
 
@@ -47,78 +47,68 @@ function SavedTile({ income, expense }: { income: number; expense: number }) {
   const color = rate != null && rate < 0 ? colors.expense : colors.income
   const share = Math.min(1, Math.abs(rate ?? 0))
   const figure = rate == null ? '—' : formatSavingsRate(rate)
-  const caption = rate == null ? 'No income yet' : `${wholeDollars(Math.abs(income - expense), isMasked)} ${rate < 0 ? 'over' : 'kept'}`
-  const arc = (to: number) => arcPath(RING / 2, RING / 2, (RING - STROKE) / 2, -90, -90 + 360 * to)
+  const caption = rate == null ? 'No income' : `${wholeDollars(Math.abs(income - expense), isMasked)} ${rate < 0 ? 'over' : 'kept'}`
+  const arc = (to: number) => arcPath(PICTURE / 2, PICTURE / 2, (PICTURE - STROKE) / 2, -90, -90 + 360 * to)
   return (
-    <Tile title="Savings" accessibilityLabel={rate == null ? 'Savings rate. No income yet this month' : `Savings rate ${formatSavingsRate(rate, { spoken: true })} of income. ${caption}`}>
-      <View className="flex-1 items-center justify-between gap-2 pt-1">
-        <View className="items-center justify-center" style={{ width: RING, height: RING }}>
-          <Svg width={RING} height={RING} style={{ position: 'absolute' }}>
-            <Path d={arc(1)} fill="none" stroke={rate == null ? colors.surfaceRaised : hexToRgba(color, 0.15)} strokeWidth={STROKE} />
-            {share > 0 ? <Path d={arc(share)} fill="none" stroke={color} strokeWidth={STROKE} strokeLinecap="round" /> : null}
-          </Svg>
-          {/* A rate past −100% is written out longer than the ring has room for at full size. */}
-          <Text style={[newTabsType.small, TABULAR, { color: colors.textPrimary }, figure.length > 5 ? { fontSize: 15 } : null]} numberOfLines={1}>
-            {figure}
-          </Text>
-        </View>
-        <Text className="font-sansMed text-sm text-textSecondary" style={TABULAR} numberOfLines={1} adjustsFontSizeToFit>
-          {caption}
+    <Tile title="Savings" caption={caption} accessibilityLabel={rate == null ? 'Savings rate. No income yet this month' : `Savings rate ${formatSavingsRate(rate, { spoken: true })} of income. ${caption}`}>
+      <View className="items-center justify-center" style={{ width: PICTURE, height: PICTURE }}>
+        <Svg width={PICTURE} height={PICTURE} style={{ position: 'absolute' }}>
+          <Path d={arc(1)} fill="none" stroke={rate == null ? colors.surfaceRaised : hexToRgba(color, 0.15)} strokeWidth={STROKE} />
+          {share > 0 ? <Path d={arc(share)} fill="none" stroke={color} strokeWidth={STROKE} strokeLinecap="round" /> : null}
+        </Svg>
+        {/* A rate past −100% is written out longer than the ring has room for at full size. */}
+        <Text style={[newTabsType.small, TABULAR, { color: colors.textPrimary }, figure.length > 5 ? { fontSize: 15 } : null]} numberOfLines={1}>
+          {figure}
         </Text>
       </View>
     </Tile>
   )
 }
 
-/** This month's bar over last month's to the same day. Teal while it's the shorter, amber once it's the longer. */
+/** Last month to the same day, then this one, as two columns. This one is teal while it's the shorter, amber once it isn't. */
 function SpendingTile({ month, comparison }: { month: YearMonth; comparison: MonthComparison }) {
   const { isMasked } = useAmountsMasked()
   const previousName = monthName(shiftMonth(month, -1))
-  // A long name doesn't fit half a small phone.
-  const shortName = previousName.length > 5 ? previousName.slice(0, 3) : previousName
   const spent = comparison.current.at(-1)?.total ?? 0
   const before = totalThrough(comparison.previous, comparison.current.at(-1)?.day ?? 0)
   const hasBefore = (comparison.previous.at(-1)?.total ?? 0) > 0
-  // From the whole dollars on the bars, so the three figures add up as they're read.
-  const gap = Math.round(spent) - Math.round(before)
+  const gap = spent - before
   const isLevel = Math.abs(gap) <= before * ABOUT_THE_SAME
   const highest = Math.max(spent, before, 1)
-  const color = hasBefore && gap > 0 && !isLevel ? colors.warning : colors.primary
-
-  const value = !hasBefore ? wholeDollars(spent, isMasked) : isLevel ? 'Level' : wholeDollars(Math.abs(gap), isMasked)
-  const label = !hasBefore ? 'spent' : isLevel ? `with ${shortName}` : `${gap < 0 ? 'less' : 'more'} than ${shortName}`
+  const amount = wholeDollars(Math.abs(hasBefore ? gap : spent), isMasked)
+  const caption = !hasBefore ? `${amount} spent` : isLevel ? 'About the same' : `${amount} ${gap < 0 ? 'less' : 'more'}`
   return (
-    <Tile title="Spending" accessibilityLabel={hasBefore && !isLevel ? `Spent ${value} ${label}` : `Spending. ${value} ${label}`}>
-      <Text style={[newTabsType.figure, TABULAR, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-      </Text>
-      <Text className="font-sansMed text-sm text-textSecondary" numberOfLines={1} adjustsFontSizeToFit>
-        {label}
-      </Text>
-      <View className="mt-3 gap-1.5">
-        <Bar name={monthName(month).slice(0, 3)} amount={wholeDollars(spent, isMasked)} share={spent / highest} color={color} />
-        {hasBefore ? <Bar name={previousName.slice(0, 3)} amount={wholeDollars(before, isMasked)} share={before / highest} color={colors.textSecondary} /> : null}
+    <Tile title="Spending" caption={caption} accessibilityLabel={`Spending. ${caption}${!hasBefore ? '' : isLevel ? ` as ${previousName}` : ` than ${previousName} by this day`}`}>
+      <View className="flex-row items-end justify-center gap-2" style={{ height: PICTURE }}>
+        {hasBefore ? <Column name={previousName} share={before / highest} color={colors.borderStrong} /> : null}
+        <Column name={monthName(month)} share={spent / highest} color={hasBefore && gap > 0 && !isLevel ? colors.warning : colors.primary} />
       </View>
     </Tile>
   )
 }
 
-/** Drawn as the category rows are, small. */
-function Bar({ name, amount, share, color }: { name: string; amount: string; share: number; color: string }) {
+function Column({ name, share, color }: { name: string; share: number; color: string }) {
   return (
-    <View className="justify-center overflow-hidden" style={{ height: BAR, borderRadius: BAR_RADIUS, backgroundColor: hexToRgba(color, TRACK) }}>
-      <View className="absolute inset-y-0 left-0" style={{ width: `${share * 100}%`, borderRadius: BAR_RADIUS, backgroundColor: hexToRgba(color, FILLED) }} />
-      <View className="flex-row items-center justify-between px-2.5">
-        <Text className="font-sansMed text-xs text-textPrimary">{name}</Text>
-        <Text className="font-sansSemi text-xs text-textPrimary" style={TABULAR}>
-          {amount}
-        </Text>
-      </View>
+    <View className="items-center gap-1">
+      <View style={{ width: COLUMN, height: Math.max(4, share * COLUMN_HEIGHT), borderRadius: 10, backgroundColor: color }} />
+      <Text className="font-sansMed text-xs text-textPrimary" style={{ lineHeight: NAME }}>
+        {name.slice(0, 3)}
+      </Text>
     </View>
   )
 }
 
-function Tile({ title, accessibilityLabel, children }: { title: string; accessibilityLabel: string; children: ReactNode }) {
+interface TileProps {
+  title: string
+  /** The one line under the picture. */
+  caption: string
+  accessibilityLabel: string
+  /** The picture, PICTURE tall. */
+  children: ReactNode
+}
+
+/** Both cards' layout, so the two weigh the same side by side. */
+function Tile({ title, caption, accessibilityLabel, children }: TileProps) {
   return (
     <Widget grow accessibilityLabel={accessibilityLabel}>
       <View className="justify-center" style={{ minHeight: 32 }}>
@@ -126,7 +116,12 @@ function Tile({ title, accessibilityLabel, children }: { title: string; accessib
           {title}
         </Text>
       </View>
-      {children}
+      <View className="mt-2 items-center gap-3">
+        {children}
+        <Text className="font-sansSemi text-base text-textPrimary" style={TABULAR} numberOfLines={1} adjustsFontSizeToFit>
+          {caption}
+        </Text>
+      </View>
     </Widget>
   )
 }

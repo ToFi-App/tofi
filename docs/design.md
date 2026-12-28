@@ -695,10 +695,10 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
   - **The year in review** at the top, while it's on.
   - **Budget** (`BudgetProgress`), the largest: what's left, over a bar of what's spent, with how that stands
     against an even pace in words.
-  - **Savings and spending** (`MonthGlance`): two half-width cards. Savings is a ring of the share of income kept, green,
-    or rose once spending is past it. Spending is a pair of bars drawn as the category rows are, this month over last
-    month to the same day, teal while it's the shorter and amber once it's the longer. They open nothing, so they have no
-    arrow; every card that does has one.
+  - **Savings and spending** (`MonthGlance`): two half-width cards on one layout, so they weigh the same: a title, a
+    picture of one height in solid colour, a line under it. Savings is a ring of the share of income kept, green, or rose
+    once spending is past it. Spending is two columns, last month to the same day and this one, teal while it's the
+    shorter and amber once it's the longer. They open nothing, so they have no arrow; every card that does has one.
   - **Expenses, then Income** (`CategorySection`), one design for both: a row a category, filled across in its colour
     against the biggest. The fill is never narrower than the icon, so the smallest rows are filled further than their
     share.
