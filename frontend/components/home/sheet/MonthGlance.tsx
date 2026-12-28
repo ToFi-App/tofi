@@ -1,22 +1,21 @@
 import type { ReactNode } from 'react'
 import { Text, View } from 'react-native'
-import Svg, { Path } from 'react-native-svg'
 import { TABULAR, Widget, WidgetRow } from '@/components/widgets/Widget'
 import { colors, hexToRgba, newTabsType } from '@/constants/theme'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { totalThrough, type MonthComparison } from '@/lib/budgets/monthComparison'
-import { arcPath } from '@/lib/charts/arc'
 import { wholeDollars } from '@/lib/format/money'
 import { formatSavingsRate, savingsRate } from '@/lib/home/savingsRate'
 import { monthName, shiftMonth, type YearMonth } from '@/lib/transactions/filterByMonth'
 
-/** How tall each card's picture is, and how wide the ring. */
-const PICTURE = 104
-const STROKE = 14
-const COLUMN = 44
-/** A line for the month's name under its column. */
-const NAME = 16
-const COLUMN_HEIGHT = PICTURE - NAME - 4
+/** How tall each card's picture is: the rows of dots, or the two bars. */
+const PICTURE = 66
+const COLUMNS = 10
+const ROWS = 5
+const DOT_GAP = 4
+const DOT = (PICTURE - DOT_GAP * (ROWS - 1)) / ROWS
+const BAR_GAP = 6
+const BAR = (PICTURE - BAR_GAP) / 2
 /** Closer than this share of last month is "about the same". */
 const ABOUT_THE_SAME = 0.02
 
@@ -40,32 +39,40 @@ export function MonthGlance({ month, income, expense, comparison }: MonthGlanceP
   )
 }
 
-/** The share of income kept, round a ring in green; or in rose, by how far spending went past it. */
+/** The share of income kept, in green dots of 2% each; or in rose, how far spending went past it. */
 function SavedTile({ income, expense }: { income: number; expense: number }) {
   const { isMasked } = useAmountsMasked()
   const rate = savingsRate(income, expense)
   const color = rate != null && rate < 0 ? colors.expense : colors.income
   const share = Math.min(1, Math.abs(rate ?? 0))
-  const figure = rate == null ? '—' : formatSavingsRate(rate)
-  const caption = rate == null ? 'No income' : `${wholeDollars(Math.abs(income - expense), isMasked)} ${rate < 0 ? 'over' : 'kept'}`
-  const arc = (to: number) => arcPath(PICTURE / 2, PICTURE / 2, (PICTURE - STROKE) / 2, -90, -90 + 360 * to)
+  // One dot at least for anything at all, and never all of them for less than all.
+  const filled = share === 0 ? 0 : share === 1 ? COLUMNS * ROWS : Math.min(COLUMNS * ROWS - 1, Math.max(1, Math.round(share * COLUMNS * ROWS)))
+  const caption = rate == null ? 'No income yet' : `${wholeDollars(Math.abs(income - expense), isMasked)} ${rate < 0 ? 'over' : 'kept'}`
   return (
-    <Tile title="Savings" caption={caption} accessibilityLabel={rate == null ? 'Savings rate. No income yet this month' : `Savings rate ${formatSavingsRate(rate, { spoken: true })} of income. ${caption}`}>
-      <View className="items-center justify-center" style={{ width: PICTURE, height: PICTURE }}>
-        <Svg width={PICTURE} height={PICTURE} style={{ position: 'absolute' }}>
-          <Path d={arc(1)} fill="none" stroke={rate == null ? colors.surfaceRaised : hexToRgba(color, 0.15)} strokeWidth={STROKE} />
-          {share > 0 ? <Path d={arc(share)} fill="none" stroke={color} strokeWidth={STROKE} strokeLinecap="round" /> : null}
-        </Svg>
-        {/* A rate past −100% is written out longer than the ring has room for at full size. */}
-        <Text style={[newTabsType.small, TABULAR, { color: colors.textPrimary }, figure.length > 5 ? { fontSize: 15 } : null]} numberOfLines={1}>
-          {figure}
-        </Text>
+    <Tile
+      title="Savings"
+      figure={rate == null ? '—' : formatSavingsRate(rate)}
+      caption={caption}
+      accessibilityLabel={rate == null ? 'Savings rate. No income yet this month' : `Savings rate ${formatSavingsRate(rate, { spoken: true })} of income. ${caption}`}
+    >
+      <View style={{ gap: DOT_GAP }}>
+        {Array.from({ length: ROWS }, (_, row) => (
+          <View key={row} className="flex-row" style={{ gap: DOT_GAP }}>
+            {Array.from({ length: COLUMNS }, (_, column) => (
+              <View
+                key={column}
+                className="flex-1"
+                style={{ height: DOT, borderRadius: DOT / 2, backgroundColor: row * COLUMNS + column < filled ? color : rate == null ? colors.surfaceRaised : hexToRgba(color, 0.15) }}
+              />
+            ))}
+          </View>
+        ))}
       </View>
     </Tile>
   )
 }
 
-/** Last month to the same day, then this one, as two columns. This one is teal while it's the shorter, amber once it isn't. */
+/** This month over last month to the same day, as two bars. This one is teal while it's the shorter, amber once it isn't. */
 function SpendingTile({ month, comparison }: { month: YearMonth; comparison: MonthComparison }) {
   const { isMasked } = useAmountsMasked()
   const previousName = monthName(shiftMonth(month, -1))
@@ -75,40 +82,57 @@ function SpendingTile({ month, comparison }: { month: YearMonth; comparison: Mon
   const gap = spent - before
   const isLevel = Math.abs(gap) <= before * ABOUT_THE_SAME
   const highest = Math.max(spent, before, 1)
-  const amount = wholeDollars(Math.abs(hasBefore ? gap : spent), isMasked)
-  const caption = !hasBefore ? `${amount} spent` : isLevel ? 'About the same' : `${amount} ${gap < 0 ? 'less' : 'more'}`
+  const isAhead = hasBefore && gap > 0 && !isLevel
+  // A long name doesn't fit half a small phone.
+  const shortName = previousName.length > 5 ? previousName.slice(0, 3) : previousName
+  const figure = !hasBefore ? wholeDollars(spent, isMasked) : isLevel ? 'Level' : wholeDollars(Math.abs(gap), isMasked)
+  const against = isLevel ? 'with' : gap < 0 ? 'less than' : 'more than'
   return (
-    <Tile title="Spending" caption={caption} accessibilityLabel={`Spending. ${caption}${!hasBefore ? '' : isLevel ? ` as ${previousName}` : ` than ${previousName} by this day`}`}>
-      <View className="flex-row items-end justify-center gap-2" style={{ height: PICTURE }}>
-        {hasBefore ? <Column name={previousName} share={before / highest} color={colors.borderStrong} /> : null}
-        <Column name={monthName(month)} share={spent / highest} color={hasBefore && gap > 0 && !isLevel ? colors.warning : colors.primary} />
+    <Tile
+      title="Spending"
+      figure={figure}
+      caption={hasBefore ? `${against} ${shortName}` : 'spent'}
+      accessibilityLabel={`Spending. ${figure} ${hasBefore ? `${against} ${previousName} by this day` : 'spent'}`}
+    >
+      <View style={{ gap: BAR_GAP }}>
+        <Bar name={monthName(month)} share={spent / highest} color={isAhead ? colors.warning : colors.primary} ink={colors.textInverse} />
+        {hasBefore ? <Bar name={previousName} share={before / highest} color={colors.borderStrong} ink={colors.textPrimary} /> : null}
       </View>
     </Tile>
   )
 }
 
-function Column({ name, share, color }: { name: string; share: number; color: string }) {
+/** Below this share a bar is too short to hold its month's name, which then follows it. */
+const NAME_FITS = 0.4
+
+function Bar({ name, share, color, ink }: { name: string; share: number; color: string; ink: string }) {
+  const isInside = share >= NAME_FITS
+  const label = (
+    <Text className="font-sansSemi text-xs" style={{ color: isInside ? ink : colors.textPrimary }}>
+      {name.slice(0, 3)}
+    </Text>
+  )
   return (
-    <View className="items-center gap-1">
-      <View style={{ width: COLUMN, height: Math.max(4, share * COLUMN_HEIGHT), borderRadius: 10, backgroundColor: color }} />
-      <Text className="font-sansMed text-xs text-textPrimary" style={{ lineHeight: NAME }}>
-        {name.slice(0, 3)}
-      </Text>
+    <View className="flex-row items-center gap-1.5" style={{ height: BAR }}>
+      <View className="justify-center" style={{ width: `${share * 100}%`, minWidth: 4, height: BAR, borderRadius: 10, backgroundColor: color, paddingHorizontal: isInside ? 10 : 0 }}>
+        {isInside ? label : null}
+      </View>
+      {isInside ? null : label}
     </View>
   )
 }
 
 interface TileProps {
   title: string
-  /** The one line under the picture. */
+  figure: string
   caption: string
   accessibilityLabel: string
-  /** The picture, PICTURE tall. */
+  /** The picture, as wide as the card and PICTURE tall. */
   children: ReactNode
 }
 
-/** Both cards' layout, so the two weigh the same side by side. */
-function Tile({ title, caption, accessibilityLabel, children }: TileProps) {
+/** Both cards' layout, everything from the title's edge, so the two weigh the same side by side. */
+function Tile({ title, figure, caption, accessibilityLabel, children }: TileProps) {
   return (
     <Widget grow accessibilityLabel={accessibilityLabel}>
       <View className="justify-center" style={{ minHeight: 32 }}>
@@ -116,11 +140,14 @@ function Tile({ title, caption, accessibilityLabel, children }: TileProps) {
           {title}
         </Text>
       </View>
-      <View className="mt-2 items-center gap-3">
+      <Text style={[newTabsType.figure, TABULAR, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
+        {figure}
+      </Text>
+      <Text className="font-sansMed text-sm text-textSecondary" style={TABULAR} numberOfLines={1} adjustsFontSizeToFit>
+        {caption}
+      </Text>
+      <View className="mt-3" style={{ height: PICTURE }}>
         {children}
-        <Text className="font-sansSemi text-base text-textPrimary" style={TABULAR} numberOfLines={1} adjustsFontSizeToFit>
-          {caption}
-        </Text>
       </View>
     </Widget>
   )
