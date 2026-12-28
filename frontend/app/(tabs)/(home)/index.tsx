@@ -59,7 +59,7 @@ const SCREEN_PADDING = 20
 const SHEET_OVERLAP = 24
 const SHEET_RADIUS = 28
 /** With new-tabs on, the open sky and hills between the month's figures and the sheet. */
-const HILLS_HEIGHT = 86
+const HILLS_HEIGHT = 78
 /** Cast upward, onto the top section: the sheet reads as lying over it rather than beside it. */
 const SHEET_SHADOW = {
   shadowColor: '#000',
@@ -244,10 +244,10 @@ export default function DashboardScreen() {
                 with the section and stays at full strength while only the contents fade, so the section
                 never washes out as it collapses. */}
             <View onLayout={(e) => setHeroHeight(e.nativeEvent.layout.height)}>
-              {hills ? <HillsBackdrop {...hills} covered={SHEET_OVERLAP} isLow /> : <HeroBackground />}
+              {hills ? <HillsBackdrop {...hills} covered={SHEET_OVERLAP} isLow hasForeground /> : <HeroBackground />}
               <Animated.View
                 style={[
-                  { paddingHorizontal: SCREEN_PADDING, paddingTop: 16, paddingBottom: SHEET_OVERLAP + (isNew ? HILLS_HEIGHT : 32), gap: isNew ? 32 : 28 },
+                  { paddingHorizontal: SCREEN_PADDING, paddingTop: 16, paddingBottom: SHEET_OVERLAP + (isNew ? HILLS_HEIGHT : 32), gap: 28 },
                   heroStyle,
                 ]}
               >
@@ -277,6 +277,8 @@ export default function DashboardScreen() {
                   gap: isNew ? 12 : 24,
                 },
                 SHEET_SHADOW,
+                // Fainter over the hills, which a black shadow turns grey.
+                isNew ? { shadowOpacity: 0.05 } : null,
                 sheetCornerStyle,
               ]}
             >
