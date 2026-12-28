@@ -117,12 +117,12 @@ export const skyBackdrop = {
 /** The paywall's glass over its photo (GlassPane). */
 export const glassPane = {
   /** Light falling across a pane from its top left. White enough that the photo never muddies small text. */
-  sheen: ['rgba(255,255,255,0.8)', 'rgba(255,255,255,0.6)'],
+  frosted: { sheen: ['rgba(255,255,255,0.8)', 'rgba(255,255,255,0.6)'], liquidTint: 'rgba(255,255,255,0.6)', blur: 100 },
   rim: 'rgba(255,255,255,0.9)',
-  /** The same white cast in Liquid Glass. */
-  liquidTint: 'rgba(255,255,255,0.6)',
   /** Clearer, over a drawn page plain enough that text keeps its contrast without so much white. */
-  clear: { sheen: ['rgba(255,255,255,0.62)', 'rgba(255,255,255,0.28)'], liquidTint: 'rgba(255,255,255,0.3)' },
+  clear: { sheen: ['rgba(255,255,255,0.62)', 'rgba(255,255,255,0.28)'], liquidTint: 'rgba(255,255,255,0.3)', blur: 100 },
+  /** Thinner still, and blurred less, so the shape of the hills behind it shows and not just their colour. */
+  thin: { sheen: ['rgba(255,255,255,0.64)', 'rgba(255,255,255,0.56)'], liquidTint: 'rgba(255,255,255,0.45)', blur: 35 },
 } as const
 
 /** The artwork of the plan badges (PlanBadge): the gift of a free trial, the gem of a paid plan. */

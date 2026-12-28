@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Pressable, ScrollView, Text, View, type PressableProps, type StyleProp, type TextStyle, type ViewStyle } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
+import { useIsOnGlass } from '@/components/ui/OnGlass'
 import { colors } from '@/constants/theme'
 
 const FADE_WIDTH = 28
@@ -22,6 +23,29 @@ function EdgeFade({ side, color }: { side: 'left' | 'right'; color: string }) {
       </Svg>
     </View>
   )
+}
+
+/** How many letters a fade takes. */
+const FADED = 4
+
+/**
+ * `text` with its letters fading out towards whichever end of what's showing has more to see. `from` and `to` are that
+ * part, as shares of the whole; letters are taken as one width, near enough for a fade.
+ */
+function FadedLetters({ text, from, to }: { text: string; from: number; to: number }) {
+  const letters = [...text]
+  const first = from * letters.length
+  const last = to * letters.length
+  const opacityOf = (i: number) => {
+    const right = to < 0.995 ? (last - i - 0.6) / FADED : 1
+    const left = from > 0.005 ? (i - first + 0.4) / FADED : 1
+    return Math.max(0, Math.min(1, right, left))
+  }
+  return letters.map((letter, i) => (
+    <Text key={i} style={{ opacity: opacityOf(i) }}>
+      {letter}
+    </Text>
+  ))
 }
 
 interface ScrollingTextProps {
@@ -49,7 +73,6 @@ interface ScrollingTextProps {
  * mover tiles, sheet titles. Where text can outgrow its space, use this rather than an ellipsis
  * (numberOfLines), so long names read the same everywhere.
  *
-
  * The fade is an overlay painted in `fadeColor`, not a mask: masking the text would need a native
  * module, which means a new build and App Store review rather than an over-the-air update.
  *
@@ -66,6 +89,8 @@ export function ScrollingText({
   fadeColor = colors.surface,
   align = 'start',
 }: ScrollingTextProps) {
+  // Glass has no one colour behind the text to paint a fade in, so there the letters fade themselves.
+  const isOnGlass = useIsOnGlass()
   const [viewWidth, setViewWidth] = useState(0)
   const [contentWidth, setContentWidth] = useState(0)
   const [offset, setOffset] = useState(0)
@@ -96,12 +121,16 @@ export function ScrollingText({
           {/* flexShrink 0: left to shrink, the text is squeezed to the scroll view's width and
               truncated, and there is nothing left to scroll. */}
           <Text className={className} numberOfLines={1} style={[{ flexShrink: 0 }, textStyle]}>
-            {children}
+            {isOnGlass && overflows ? (
+              <FadedLetters text={children} from={offset / contentWidth} to={(offset + viewWidth) / contentWidth} />
+            ) : (
+              children
+            )}
           </Text>
         </Pressable>
       </ScrollView>
-      {moreLeft ? <EdgeFade side="left" color={fadeColor} /> : null}
-      {moreRight ? <EdgeFade side="right" color={fadeColor} /> : null}
+      {moreLeft && !isOnGlass ? <EdgeFade side="left" color={fadeColor} /> : null}
+      {moreRight && !isOnGlass ? <EdgeFade side="right" color={fadeColor} /> : null}
     </View>
   )
 }

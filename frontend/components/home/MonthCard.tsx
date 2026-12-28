@@ -112,7 +112,7 @@ export function MonthCard({
   if (isNew) {
     return (
       <View className="mx-5 mb-4" onLayout={onLayout}>
-        <GlassPane isClear radius={newTabs.widgetRadius} style={{ padding: 12 }}>
+        <GlassPane look="clear" radius={newTabs.widgetRadius} style={{ padding: 12 }}>
           {contents}
         </GlassPane>
       </View>

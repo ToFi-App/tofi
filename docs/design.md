@@ -720,7 +720,10 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
   behind the chart, only just off the page's white, so its line and fill are still the only colour there; they gain
   theirs as they come down past it to the cards. Their light follows the line: day while it's up, golden hour while it's
   down. Under the chart is the Accounts card, whose groups carry the totals; there's no separate card for what's owned
-  and owed.
+  and owed. That card, and Investments' movers and accounts, are the thinnest glass (`GlassPane look="thin"`), so the
+  ridges carry on through them.
+- **On glass** (`useIsOnGlass`) a row has no background of its own, hairlines and empty tracks are `newTabs.glassRule`,
+  and a long name fades letter by letter (`ScrollingText`), as there's no one colour to paint a fade in.
 - **Settings** sits on a page tinted at the top and nearly white below (`PageTint`).
 - **Colour still means health.** The budget bar is teal, amber or rose as everywhere else. Ordinary spending is written
   in the text colour, not red, on Calendar's rows; its days and the month's total keep red, and money in stays green.

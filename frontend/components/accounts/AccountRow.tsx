@@ -1,7 +1,8 @@
 import { Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { LazyImage } from '@/components/ui/LazyImage'
-import { colors } from '@/constants/theme'
+import { useIsOnGlass } from '@/components/ui/OnGlass'
+import { colors, newTabs } from '@/constants/theme'
 import { FINANCEKIT_ITEM_ID } from '@/lib/financekit/mergeAccounts'
 import { formatAmount, formatMaskableAmount } from '@/lib/format/money'
 import { LIST_MARK_SIZE, ListCard, ListCardValue } from '@/components/networth/ListCard'
@@ -103,11 +104,12 @@ const HIGH_UTILIZATION = 0.3
 const ICON_SIZE = 28
 
 function UtilizationLine({ balance, limit, isMasked }: { balance: number; limit: number; isMasked: boolean }) {
+  const isOnGlass = useIsOnGlass()
   const used = Math.max(0, balance) / limit
   const fill = used >= HIGH_UTILIZATION ? colors.expense : colors.primary
   return (
     <View className="flex-row items-center gap-1.5">
-      <View className="h-1 w-12 overflow-hidden rounded-full bg-surfaceRaised">
+      <View className="h-1 w-12 overflow-hidden rounded-full bg-surfaceRaised" style={isOnGlass ? { backgroundColor: newTabs.glassRule } : undefined}>
         {/* A sliver even at 0%, so an empty track still reads as a gauge. */}
         <View className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(used * 100, 3))}%`, backgroundColor: fill }} />
       </View>

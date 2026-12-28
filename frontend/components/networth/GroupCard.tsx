@@ -1,7 +1,9 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
 import type { Ionicons } from '@expo/vector-icons'
-import { blendOver, borderRadius, colors, shadow } from '@/constants/theme'
+import { blendOver, borderRadius, colors, hexToRgba, shadow } from '@/constants/theme'
+import { GlassPane } from '@/components/ui/GlassPane'
+import { usePageTint } from '@/components/widgets/PageTint'
 import { TintedIcon } from '@/components/ui/TintedIcon'
 import { ScrollingText } from '@/components/ui/ScrollingText'
 import { DETAIL_LINE_HEIGHT, LIST_MARK_SIZE, ListCardInset } from '@/components/networth/ListCard'
@@ -54,7 +56,9 @@ export function GroupCard({
 }) {
   // The header's own colour, so it reads as the card's label rather than one more row. Solid rather
   // than see-through, so a long title's fade can be painted in exactly it.
-  const band = blendOver(color, bandOpacity, colors.surface)
+  // With new-tabs on the card is glass, over the page's hills, and the band a tint on it.
+  const isGlass = usePageTint() != null
+  const band = isGlass ? hexToRgba(color, bandOpacity) : blendOver(color, bandOpacity, colors.surface)
   const header = (
     <>
       {mark ?? (icon ? <TintedIcon name={icon} color={color} size={LIST_MARK_SIZE} background={colors.surface} /> : null)}
@@ -88,28 +92,42 @@ export function GroupCard({
       {right}
     </>
   )
+  const contents = (
+    <>
+      {onPress ? (
+        <Pressable
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={accessibilityLabel}
+          accessibilityState={accessibilityState}
+          className="flex-row items-center gap-2.5 px-4 py-2.5"
+          style={{ backgroundColor: band }}
+        >
+          {header}
+        </Pressable>
+      ) : (
+        <View className="flex-row items-center gap-2.5 px-4 py-2.5" style={{ backgroundColor: band }}>
+          {header}
+        </View>
+      )}
+      {children ? <ListCardInset.Provider value>{children}</ListCardInset.Provider> : null}
+    </>
+  )
+  if (isGlass) {
+    return (
+      <GlassPane look="thin" radius={borderRadius.lg}>
+        <View className="overflow-hidden" style={{ borderRadius: borderRadius.lg }}>
+          {contents}
+        </View>
+      </GlassPane>
+    )
+  }
   return (
     // The shadow sits on its own wrapper: iOS drops the shadow of a view that clips, and the inner
     // view clips so a pressed row's tint follows the card's rounded corners.
     <View style={[shadow.sm, { borderRadius: borderRadius.md, backgroundColor: colors.surface }]}>
       <View className="overflow-hidden bg-surface" style={{ borderRadius: borderRadius.md }}>
-        {onPress ? (
-          <Pressable
-            onPress={onPress}
-            accessibilityRole="button"
-            accessibilityLabel={accessibilityLabel}
-            accessibilityState={accessibilityState}
-            className="flex-row items-center gap-2.5 px-4 py-2.5"
-            style={{ backgroundColor: band }}
-          >
-            {header}
-          </Pressable>
-        ) : (
-          <View className="flex-row items-center gap-2.5 px-4 py-2.5" style={{ backgroundColor: band }}>
-            {header}
-          </View>
-        )}
-        {children ? <ListCardInset.Provider value>{children}</ListCardInset.Provider> : null}
+        {contents}
       </View>
     </View>
   )
