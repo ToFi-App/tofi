@@ -1,10 +1,11 @@
 import { useMemo } from 'react'
-import { Text, View, type LayoutChangeEvent } from 'react-native'
+import { Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native'
 import { CalendarCell } from '@/components/transactions/CalendarCell'
 import { GlassPane } from '@/components/ui/GlassPane'
 import { usePageTint } from '@/components/widgets/PageTint'
 import { colors, newTabs, newTabsType, shadow } from '@/constants/theme'
-import { formatMaskableAmount } from '@/lib/format/money'
+import { formatMaskableAmount, shortDollars } from '@/lib/format/money'
+import { figureWidth } from '@/lib/home/fitScale'
 import type { MonthAggregate } from '@/lib/transactions/aggregateMonth'
 import type { CalendarShade, DayActivity, DayHeat, DaySquare } from '@/lib/transactions/daySquares'
 import type { YearMonth } from '@/lib/transactions/filterByMonth'
@@ -12,6 +13,12 @@ import type { YearMonth } from '@/lib/transactions/filterByMonth'
 /** Shared empty values, so a quiet day passes the same objects every render. */
 const NO_SQUARES: DaySquare[] = []
 const NO_HEAT: DayHeat = { tone: 'expense', intensity: 0 }
+
+/** A day's margins and border, either side of its amount. */
+const DAY_EDGES = 5
+const CENTS_SIZE = 13
+/** Between a total and the line before it. */
+const TOTAL_INSET = 12
 
 /** A month's days, first to last. */
 export function daysOf({ year, month }: YearMonth): Array<{ day: number; dateKey: string }> {
@@ -54,6 +61,8 @@ export function MonthCard({
   onLayout,
 }: MonthCardProps) {
   const isNew = usePageTint() != null
+  // Inside the card, past the page's sides and its own.
+  const inside = useWindowDimensions().width - 20 * 2 - 12 * 2
   const days = useMemo(() => daysOf(month), [month])
   const firstWeekday = new Date(month.year, month.month - 1, 1).getDay()
 
@@ -83,6 +92,7 @@ export function MonthCard({
               squares={dayActivity.get(dateKey)?.squares ?? NO_SQUARES}
               heat={dayActivity.get(dateKey)?.heat ?? NO_HEAT}
               shadeMode={shadeMode}
+              amountRoom={isNew ? inside / 7 - DAY_EDGES : undefined}
               isMasked={isMasked}
             />
           </View>
@@ -91,7 +101,7 @@ export function MonthCard({
 
       <View className={isNew ? 'mx-1 mb-1 mt-3 border-t pt-4' : 'mt-3 border-t px-2 pt-3'} style={{ borderColor: isNew ? newTabs.glassRule : colors.border }}>
         {isNew ? (
-          <MonthTotals income={totalIncome} expenses={totalExpense} isMasked={isMasked} />
+          <MonthTotals income={totalIncome} expenses={totalExpense} width={inside - 8} isMasked={isMasked} />
         ) : (
           <TotalsRow income={totalIncome} expenses={totalExpense} isMasked={isMasked} />
         )}
@@ -115,30 +125,39 @@ export function MonthCard({
   )
 }
 
-/** The redesign's totals under the month: side by side, dollars large and cents small. */
-function MonthTotals({ income, expenses, isMasked }: { income: number; expenses: number; isMasked: boolean }) {
+/**
+ * The redesign's totals under the month: side by side, dollars large and cents small. All three shorten together where
+ * one of them wouldn't fit, so they still compare.
+ */
+function MonthTotals({ income, expenses, width, isMasked }: { income: number; expenses: number; width: number; isMasked: boolean }) {
   const totals = [
     { label: 'Income', amount: income, color: colors.income },
     { label: 'Expenses', amount: expenses, color: colors.expense },
     { label: 'Balance', amount: income - expenses, color: colors.textPrimary },
   ]
+  const room = width / totals.length - TOTAL_INSET
+  const isShort = totals.some(({ amount }) => {
+    const text = formatMaskableAmount(amount, false)
+    return figureWidth(text.slice(0, -3), newTabsType.small.fontSize) + figureWidth(text.slice(-3), CENTS_SIZE) > room
+  })
   return (
     <View className="flex-row">
       {totals.map(({ label, amount, color }, i) => {
         const text = formatMaskableAmount(amount, isMasked)
-        const cents = isMasked ? '' : text.slice(-3)
+        const cents = isMasked || isShort ? '' : text.slice(-3)
+        const dollars = isShort ? shortDollars(amount, isMasked) : cents ? text.slice(0, -3) : text
         return (
           <View
             key={label}
             className="gap-1"
-            style={{ flex: 1, paddingLeft: i > 0 ? 12 : 4, borderLeftWidth: i > 0 ? 1 : 0, borderColor: newTabs.glassRule }}
+            style={{ flex: 1, paddingLeft: i > 0 ? TOTAL_INSET : 4, borderLeftWidth: i > 0 ? 1 : 0, borderColor: newTabs.glassRule }}
             accessible
             accessibilityLabel={`${label} ${text}`}
           >
             <Text className="font-sansMed text-sm text-textSecondary">{label}</Text>
             <Text style={[newTabsType.small, { color, fontVariant: ['tabular-nums'] }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-              {cents ? text.slice(0, -3) : text}
-              {cents ? <Text style={{ fontSize: 13, letterSpacing: 0 }}>{cents}</Text> : null}
+              {dollars}
+              {cents ? <Text style={{ fontSize: CENTS_SIZE, letterSpacing: 0 }}>{cents}</Text> : null}
             </Text>
           </View>
         )
