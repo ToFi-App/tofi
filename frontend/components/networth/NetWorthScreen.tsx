@@ -272,7 +272,7 @@ export function NetWorthScreen() {
 
   return (
     <PageTintContext.Provider value={tint}>
-    <SafeAreaView style={{ flex: 1, backgroundColor: tint ? newTabs.tints[tint][0] : pageBackdrop.stops[0] }} edges={['top']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: tint ? newTabs.tints[tint] : pageBackdrop.stops[0] }} edges={['top']}>
       {tint ? null : <PageBackdrop />}
       <LazyImageScope scope={lazyImages}>
       <ScrollView

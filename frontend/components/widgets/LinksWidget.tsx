@@ -3,11 +3,10 @@ import { Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { IconTile } from '@/components/widgets/IconTile'
 import { TABULAR, Widget } from '@/components/widgets/Widget'
-import { colors, newTabs, type NewTabsGradient } from '@/constants/theme'
+import { colors, newTabs } from '@/constants/theme'
 
 export interface WidgetLink {
   icon: ComponentProps<typeof Ionicons>['name']
-  gradient: NewTabsGradient
   label: string
   /** What it's set to, or adds up to. */
   value?: string
@@ -16,13 +15,13 @@ export interface WidgetLink {
   onPress: () => void
 }
 
-/** Ways to other pages, a line each, with a bright icon. */
+/** Ways to other pages, a line each, with its icon. */
 export function LinksWidget({ links }: { links: WidgetLink[] }) {
   return (
     <Widget isFlush style={{ paddingVertical: 4 }}>
-      {links.map(({ icon, gradient, label, value, isDanger, onPress }, i) => (
+      {links.map(({ icon, label, value, isDanger, onPress }, i) => (
         <Pressable key={label} onPress={onPress} accessibilityRole="button" className="flex-row items-center gap-3 pl-4 active:opacity-60">
-          <IconTile icon={icon} gradient={gradient} />
+          <IconTile icon={icon} isDanger={isDanger} />
           <View
             className="flex-1 flex-row items-center gap-2 pr-4"
             style={{ minHeight: 52, borderBottomWidth: i < links.length - 1 ? 1 : 0, borderColor: newTabs.rule }}

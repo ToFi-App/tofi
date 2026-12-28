@@ -62,7 +62,7 @@ export default function CalendarTab() {
 
   return (
     <PageTintContext.Provider value={isNew ? 'calendar' : null}>
-    <SafeAreaView style={{ flex: 1, backgroundColor: isNew ? newTabs.tints.calendar[0] : pageBackdrop.stops[0] }} edges={['top']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: isNew ? newTabs.tints.calendar : pageBackdrop.stops[0] }} edges={['top']}>
       {isNew ? null : <PageBackdrop />}
       <MonthCalendar
         month={month}

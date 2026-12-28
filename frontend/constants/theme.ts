@@ -431,27 +431,20 @@ export const newTabs = {
   },
   /** The same land in green, behind Income. */
   incomeHills: { far: '#D3EFDC', middle: '#AFE0C2', near: '#6CC797' },
-  /** Each page's tint, top to bottom. Net Worth's follows its chart. */
+  /** The colour at the top of each page, for the status bar and what's pinned under it. Net Worth's follows its chart. */
   tints: {
-    // The top of its sky, for the status bar and the collapsed bar: RidgeBackdrop draws the page.
-    calendar: ['#CBE8EA', '#E2F3F1', '#F6FBF8'],
+    // The top of its sky: RidgeBackdrop draws the page.
+    calendar: '#CBE8EA',
     // Plain, so the chart is all the colour there is on its half of the page: ChartPageFade draws the rest.
-    up: ['#FFFFFF', '#FFFFFF', '#FFFFFF'],
-    down: ['#FFFFFF', '#FFFFFF', '#FFFFFF'],
-    settings: ['#DDEDE9', '#EDF5F2', '#F4F7F5'],
+    up: '#FFFFFF',
+    down: '#FFFFFF',
+    // The whole page, as Home's sheet.
+    settings: '#F1F6F4',
   },
   rule: '#ECEEEA',
-  /** Light to deep, for rings, bars and icon tiles. */
+  /** Light to deep, for the trial's ring. */
   gradients: {
     teal: ['#5CCDB9', '#0F766E'],
-    amber: ['#FFC14D', '#D97706'],
-    rose: ['#FF7BA5', '#E11D48'],
-    green: ['#5BD6A0', '#0B8A5A'],
-    blue: ['#6AA5FF', '#2464DB'],
-    violet: ['#8E7BFF', '#5B3FE0'],
-    orange: ['#FF9A5C', '#F2590F'],
-    slate: ['#A9B2BF', '#6B7683'],
-    ink: ['#5A5A60', '#1C1C1E'],
   },
   /** The way into the year in review: the year in a lighter shade of its flat card. */
   year: { card: '#0F5F58', numeral: '#1B7A71' },

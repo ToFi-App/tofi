@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { TabBarSpacer } from '@/components/navigation/FloatingTabs'
 import { SettingsPlan } from '@/components/subscription/SettingsPlan'
 import { LinksWidget, type WidgetLink } from '@/components/widgets/LinksWidget'
-import { PageTint, PageTintContext } from '@/components/widgets/PageTint'
+import { PageTintContext } from '@/components/widgets/PageTint'
 import { BanksWidget, CategoriesLinkWidget } from '@/components/widgets/SettingsWidgets'
 import { WidgetRow } from '@/components/widgets/Widget'
 import { LOGO_DEV_URL, PRIVACY_POLICY_URL, SUPPORT_URL, TERMS_URL } from '@/constants/links'
@@ -32,28 +32,26 @@ export function SettingsWidgetsPage({ banner, onSignOut, onDeleteAccount }: Sett
   const preferences: WidgetLink[] = [
     {
       icon: 'notifications',
-      gradient: 'rose',
       label: 'Notifications',
       value: notifications.status === 'loading' ? undefined : notifications.status === 'on' ? 'On' : 'Off',
       onPress: () => router.push('/(tabs)/settings/notifications'),
     },
-    { icon: 'lock-closed', gradient: 'green', label: lock.label, value: isLockOn ? 'On' : 'Off', onPress: () => router.push('/(tabs)/settings/app-lock') },
-    { icon: 'calendar', gradient: 'orange', label: 'Calendar', onPress: () => router.push('/(tabs)/settings/calendar-display') },
-    { icon: 'card', gradient: 'ink', label: 'Apple Accounts', onPress: () => router.push('/(tabs)/settings/apple-accounts') },
+    { icon: 'lock-closed', label: lock.label, value: isLockOn ? 'On' : 'Off', onPress: () => router.push('/(tabs)/settings/app-lock') },
+    { icon: 'calendar', label: 'Calendar', onPress: () => router.push('/(tabs)/settings/calendar-display') },
+    { icon: 'card', label: 'Apple Accounts', onPress: () => router.push('/(tabs)/settings/apple-accounts') },
   ]
   const more: WidgetLink[] = []
   if (access === 'own-keys' || canAddOwnKeys) {
-    more.push({ icon: 'key', gradient: 'amber', label: 'Plaid Developer Account', onPress: () => router.push('/(tabs)/settings/plaid-account') })
+    more.push({ icon: 'key', label: 'Plaid Developer Account', onPress: () => router.push('/(tabs)/settings/plaid-account') })
   }
   // Someone who has never had a plan finds the tour on the plan's card instead.
   if (isFlagOn && (access === 'own-keys' || overview?.plan)) {
-    more.push({ icon: 'sparkles', gradient: 'violet', label: 'Take the Tour', onPress: () => router.push('/tour') })
+    more.push({ icon: 'sparkles', label: 'Take the Tour', onPress: () => router.push('/tour') })
   }
 
   return (
     <PageTintContext.Provider value="settings">
-      <SafeAreaView style={{ flex: 1, backgroundColor: newTabs.tints.settings[0] }} edges={['top']}>
-        <PageTint tint="settings" />
+      <SafeAreaView style={{ flex: 1, backgroundColor: newTabs.tints.settings }} edges={['top']}>
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24, gap: 12 }}>
           <Text accessibilityRole="header" style={[newTabsType.title, { color: colors.textPrimary, paddingHorizontal: 4 }]}>
             Settings
@@ -68,16 +66,16 @@ export function SettingsWidgetsPage({ banner, onSignOut, onDeleteAccount }: Sett
           {more.length > 0 ? <LinksWidget links={more} /> : null}
           <LinksWidget
             links={[
-              { icon: 'shield-checkmark', gradient: 'blue', label: 'Privacy Policy', onPress: () => Linking.openURL(PRIVACY_POLICY_URL) },
-              { icon: 'document-text', gradient: 'slate', label: 'Terms of Service', onPress: () => Linking.openURL(TERMS_URL) },
-              { icon: 'help-circle', gradient: 'teal', label: 'Support', onPress: () => Linking.openURL(SUPPORT_URL) },
-              { icon: 'image', gradient: 'slate', label: 'Stock logos provided by Logo.dev', onPress: () => Linking.openURL(LOGO_DEV_URL) },
+              { icon: 'shield-checkmark', label: 'Privacy Policy', onPress: () => Linking.openURL(PRIVACY_POLICY_URL) },
+              { icon: 'document-text', label: 'Terms of Service', onPress: () => Linking.openURL(TERMS_URL) },
+              { icon: 'help-circle', label: 'Support', onPress: () => Linking.openURL(SUPPORT_URL) },
+              { icon: 'image', label: 'Stock logos provided by Logo.dev', onPress: () => Linking.openURL(LOGO_DEV_URL) },
             ]}
           />
           <LinksWidget
             links={[
-              { icon: 'log-out', gradient: 'rose', label: 'Sign Out', isDanger: true, onPress: onSignOut },
-              { icon: 'trash', gradient: 'rose', label: 'Delete Account', isDanger: true, onPress: onDeleteAccount },
+              { icon: 'log-out', label: 'Sign Out', isDanger: true, onPress: onSignOut },
+              { icon: 'trash', label: 'Delete Account', isDanger: true, onPress: onDeleteAccount },
             ]}
           />
           <TabBarSpacer />

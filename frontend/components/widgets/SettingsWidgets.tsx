@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { CategoryIcon } from '@/components/categories/CategoryIcon'
 import { LazyImage } from '@/components/ui/LazyImage'
 import { Widget } from '@/components/widgets/Widget'
-import { colors, newTabs } from '@/constants/theme'
+import { colors } from '@/constants/theme'
 import { useAccounts } from '@/hooks/useAccounts'
 import { useCategories } from '@/hooks/useCategories'
 
@@ -33,7 +33,7 @@ export function BanksWidget({ onPress }: { onPress: () => void }) {
   const isBroken = itemErrors.length > 0
   const status = count === 0 ? 'Link your first' : isBroken ? 'Needs attention' : 'All up to date'
   return (
-    <Widget grow icon="link" title="Banks" color={newTabs.gradients.blue[1]} onPress={onPress} accessibilityLabel={`Linked institutions. ${count} linked. ${status}`}>
+    <Widget grow title="Banks" onPress={onPress} accessibilityLabel={`Linked institutions. ${count} linked. ${status}`}>
       <View className="my-3 flex-row" style={{ height: MARK }}>
         {count === 0 ? (
           <Mark index={0} color={colors.primaryMuted}>
@@ -41,11 +41,11 @@ export function BanksWidget({ onPress }: { onPress: () => void }) {
           </Mark>
         ) : (
           banks.slice(0, SHOWN_BANKS).map((logo, i) => (
-            <Mark key={i} index={i} color={logo ? colors.surfaceRaised : newTabs.gradients.blue[0]}>
+            <Mark key={i} index={i} color={logo ? colors.surfaceRaised : colors.primaryMuted}>
               {logo ? (
                 <LazyImage source={{ uri: `data:image/png;base64,${logo}` }} style={{ width: MARK - 14, height: MARK - 14 }} resizeMode="contain" />
               ) : (
-                <Ionicons name="business" size={18} color={colors.textInverse} />
+                <Ionicons name="business" size={18} color={colors.primary} />
               )}
             </Mark>
           ))
@@ -69,7 +69,7 @@ export function BanksWidget({ onPress }: { onPress: () => void }) {
 export function CategoriesLinkWidget({ onPress }: { onPress: () => void }) {
   const { data } = useCategories()
   return (
-    <Widget grow icon="pricetags" title="Categories" color={newTabs.gradients.orange[1]} onPress={onPress} accessibilityLabel="Categories. Customize names, icons and colors">
+    <Widget grow title="Categories" onPress={onPress} accessibilityLabel="Categories. Customize names, icons and colors">
       <View className="my-3 flex-row" style={{ height: MARK }}>
         {(data ?? []).slice(0, SHOWN_CATEGORIES).map((category, i) => (
           <Mark key={category.id} index={i} color={category.color}>
