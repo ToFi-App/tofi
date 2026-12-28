@@ -333,7 +333,7 @@ The subscription sits at the top of Settings as a card, not behind a row: the pl
 
 A photo for the feeling, the app's own controls for everything you touch. No colour gradient: it made the screen look generated.
 
-- **Photo** (`assets/paywall/clouds.jpg`): a peak above the clouds by Dominik Schröder on [Unsplash](https://unsplash.com/photos/FIKD9t5_5zQ), with the lower clouds stretched to fill a tall screen, which the card mostly hides. To swap it, choose something pale all over, keep the top 40% plain for the headline, and put the horizon just above the card.
+- **Photo** (`assets/paywall/clouds.jpg`): clouds at dusk by Dominik Schröder on [Unsplash](https://unsplash.com/photos/FIKD9t5_5zQ), cropped to the left half's lower part and exported at 1320×2860, a Pro Max's own pixels. To swap it, choose something pale all over, keep the top 40% plain for the headline, and put the horizon just above the card.
 - **On the photo:** the app's icon and the headline. The icon goes where there's no room for it (iPhone SE).
 - **On the card** (`GlassPane`, Liquid Glass from iOS 26): the trial's steps or what a plan gives, with teal `TintedIcon`s; the tour link; both plans side by side, the chosen one edged in teal; the primary button; the legal links. Controls on it take plain fills, never glass on glass.
 - **Type:** Bricolage Grotesque for the headline (40/48) and prices (24/32), used nowhere else (`paywallType`). Inter for the rest, `base` or `sm` on 24 and 16 line heights, and `xs` for the trial's terms so they stay on one line.

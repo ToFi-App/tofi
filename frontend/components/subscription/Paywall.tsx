@@ -26,8 +26,8 @@ const APP_ICON_SIZE = 64
  */
 const CARD_HEIGHT = 464
 const ROOM_FOR_ICON = 208
-/** Enough to also lift the headline clear of the photo's peak, just above the card. */
-const ROOM_FOR_PEAK = 232
+/** Enough to also lift the headline clear of the photo's clouds, just above the card. */
+const ROOM_FOR_CLOUDS = 232
 /** The plans and the button, held open while the prices load. */
 const OFFER_HEIGHT = 184
 
@@ -148,7 +148,7 @@ export function Paywall({ onActive, onClose, endedPlan, insets, children }: Payw
         contentContainerClassName="px-4"
         alwaysBounceVertical={false}
       >
-        <View className={`flex-1 items-center justify-center gap-4 pt-2 ${room >= ROOM_FOR_PEAK ? 'pb-10' : 'pb-4'}`}>
+        <View className={`flex-1 items-center justify-center gap-4 pt-2 ${room >= ROOM_FOR_CLOUDS ? 'pb-10' : 'pb-4'}`}>
           {room >= ROOM_FOR_ICON ? (
             <View style={[shadow.md, { borderRadius: 16 }]}>
               <Image
