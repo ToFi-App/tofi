@@ -9,8 +9,9 @@ import { HillsBackdrop } from '@/components/widgets/HillsBackdrop'
 import { colors, heroGradient, newTabsType } from '@/constants/theme'
 import type { MonthHills } from '@/hooks/useMonthHills'
 import { packRows } from '@/lib/home/categoryTiles'
+import { sizedRows, type Sized } from '@/lib/home/sizedRows'
 
-/** The current look's grid, to the point: what's between blocks, and every one's height. */
+/** The current look's grid: what's between blocks, and every one's height. */
 const GAP = 10
 const BLOCK_HEIGHT = 116
 const PADDING = 20
@@ -37,8 +38,9 @@ interface CategoriesPageProps {
  */
 export function CategoriesPage({ isIncome, header, total, previousTotal, previousName, budgetLeft, tiles, hills }: CategoriesPageProps) {
   const { width } = useWindowDimensions()
-  // Three columns; a category with a real share of the month takes two.
   const column = (width - PADDING * 2 - GAP * 2) / 3
+  // Income is one or two sources more often than a spread, so its blocks are all one width, as in the current look.
+  const rows: Sized<GridTile>[][] = isIncome ? packRows(tiles).map((row) => row.map((tile) => ({ ...tile, columns: 1 }))) : sizedRows(tiles, total)
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: heroGradient.stops[0] }} edges={['top']}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: 24 }}>
@@ -67,14 +69,14 @@ export function CategoriesPage({ isIncome, header, total, previousTotal, previou
           </View>
           {tiles.length > 0 ? (
             <View className="mt-3" style={{ gap: GAP }}>
-              {packRows(tiles).map((row) => (
+              {rows.map((row) => (
                 <View key={row.map((tile) => tile.id).join('|')} className="flex-row" style={{ gap: GAP }}>
                   {row.map((tile) => (
                     <CategoryBlock
                       key={tile.id}
                       tile={tile}
                       share={total > 0 ? tile.spent / total : 0}
-                      width={tile.wide ? column * 2 + GAP : column}
+                      width={column * tile.columns + GAP * (tile.columns - 1)}
                       height={BLOCK_HEIGHT}
                     />
                   ))}

@@ -709,7 +709,8 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
 - **Expenses and Income**, opened from Home, carry its hills on (`components/home/categories`), drawn from
   the month's spending, or in green from its income. Over them `MonthTotal` is the total
   with last month's difference and what's left in the budget in pills under it. A white sheet rides up over the hills as Home's
-  does, with every category on it as a block of its colour (`CategoryBlock`), at the current look's exact sizes (`packRows`): three columns, one height, two columns for the biggest one or two. Its share is at the top right and
+  does, with every category on it as a block of its colour (`CategoryBlock`), on the current look's grid of three columns at one
+  height. An expense takes all three from 50% of the month, two from 15% and one below (`sizedRows`); income is all ones. Its share is at the top right and
   its budget as a ring round its icon. Budgets, a category's own sheet and Cash flow keep the current look.
 - **Charts are flat colour**, one per thing; no gradients across a donut or a gauge.
 - **Calendar**'s month is a white card, its days drawn as in the current look, over Home's hills at midday
