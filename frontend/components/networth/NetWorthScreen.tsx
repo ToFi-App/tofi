@@ -34,12 +34,10 @@ import { CASH_ON_HAND_KEY } from '@/lib/accounts/composition'
 import type { Account } from '@/types/domain'
 import { TabBarSpacer } from '@/components/navigation/FloatingTabs'
 import { PageBackdrop } from '@/components/ui/PageBackdrop'
-import { MonthlyWidget, OwnOweWidgets } from '@/components/widgets/NetWorthWidgets'
+import { OwnOweWidgets } from '@/components/widgets/NetWorthWidgets'
 import { PageTint, PageTintContext } from '@/components/widgets/PageTint'
 import { Widget } from '@/components/widgets/Widget'
 import { useNetWorthHistory } from '@/hooks/useNetWorthHistory'
-import { monthlyChanges } from '@/lib/accounts/monthlyChanges'
-import { trendNetWorth } from '@/lib/accounts/netWorthHistory'
 import { useNewTabs } from '@/lib/featureFlags/newTabs'
 
 const EMPTY_ACCOUNTS: Account[] = []
@@ -88,11 +86,6 @@ export function NetWorthScreen() {
     return series
   }, [investmentHistories])
   const history = useNetWorthHistory(liveAccounts ?? EMPTY_ACCOUNTS, feed, rebuiltSeries)
-  const months = useMemo(() => {
-    if (!isNew) return []
-    const daily = trendNetWorth(history)
-    return monthlyChanges(history.map(({ start }, i) => ({ start, ...daily[i] })))
-  }, [isNew, history])
   const investmentsValue = useMemo(
     () => investmentAccounts.reduce((sum, a) => sum + (a.balances?.current ?? 0), 0),
     [investmentAccounts],
@@ -376,7 +369,6 @@ export function NetWorthScreen() {
             {accountGroups}
           </View>
         )}
-        {isNew ? <MonthlyWidget months={months} isMasked={isMasked} /> : null}
         <TabBarSpacer />
       </ScrollView>
       </LazyImageScope>

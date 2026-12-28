@@ -2,7 +2,6 @@ import { Text, View, useWindowDimensions } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 import { TABULAR, Widget, WidgetRow } from '@/components/widgets/Widget'
 import { colors, hexToRgba, newTabs, newTabsType, type NewTabsGradient } from '@/constants/theme'
-import type { MonthlyChange } from '@/lib/accounts/monthlyChanges'
 import { shortDollars, wholeDollars } from '@/lib/format/money'
 import { figureWidth } from '@/lib/home/fitScale'
 
@@ -80,55 +79,4 @@ export function OwnOweWidgets({ owned, invested, owed, isMasked }: { owned: numb
       </Widget>
     </WidgetRow>
   )
-}
-
-const PLOT = 96
-const MONTHS = 'JFMAMJJASOND'
-
-/** How much net worth moved each month: up in green over the line, down in orange under it, this month's in words. */
-export function MonthlyWidget({ months, isMasked }: { months: MonthlyChange[]; isMasked: boolean }) {
-  // One month is the figure under the headline again.
-  if (months.length < 2) return null
-  const up = Math.max(0, ...months.map((m) => m.change))
-  const down = Math.max(0, ...months.map((m) => -m.change))
-  const range = up + down || 1
-  const latest = months[months.length - 1]
-  return (
-    <Widget
-      icon="bar-chart"
-      title="Month by month"
-      color={newTabs.gradients.blue[1]}
-      accessibilityLabel={`Month by month. ${wholeDollars(Math.abs(latest.change), isMasked)} ${latest.change < 0 ? 'down' : 'up'} this month`}
-    >
-      <View className="mt-1 flex-row items-baseline gap-2">
-        <Text style={[newTabsType.figure, TABULAR, { color: colors.textPrimary }]}>
-          {isMasked ? '' : latest.change > 0 ? '+' : latest.change < 0 ? '−' : ''}
-          {wholeDollars(Math.abs(latest.change), isMasked)}
-        </Text>
-        <Text className="font-sansMed text-sm text-textSecondary">this month</Text>
-      </View>
-      <View className="mt-3 flex-row">
-        {months.map(({ month, change }, i) => (
-          <View key={month} className="flex-1 items-center">
-            <View style={{ height: (up / range) * PLOT, justifyContent: 'flex-end' }}>
-              {change > 0 ? <MonthBar gradient="green" height={(change / range) * PLOT} /> : null}
-            </View>
-            <View className="my-0.5 w-full" style={{ height: 1, backgroundColor: newTabs.rule }} />
-            <View style={{ height: (down / range) * PLOT }}>
-              {change < 0 ? <MonthBar gradient="orange" height={(-change / range) * PLOT} /> : null}
-            </View>
-            <Text
-              className={`mt-2 text-xs ${i === months.length - 1 ? 'font-sansSemi text-textPrimary' : 'font-sansMed text-textSecondary'}`}
-            >
-              {MONTHS[Number(month.slice(5, 7)) - 1]}
-            </Text>
-          </View>
-        ))}
-      </View>
-    </Widget>
-  )
-}
-
-function MonthBar({ gradient, height }: { gradient: NewTabsGradient; height: number }) {
-  return <LinearGradient colors={newTabs.gradients[gradient]} style={{ width: 28, height: Math.max(5, height), borderRadius: 7 }} />
 }
