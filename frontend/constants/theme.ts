@@ -411,11 +411,13 @@ export const newTabs = {
   /** Home's sheet, a shade off white so its cards stand out on it. */
   sheet: '#F1F6F4',
   hills: { sky: [heroGradient.stops[0], '#F4F8F1', '#FDF3E4'], far: '#D5E8E3', middle: '#B5D8D1', near: '#7DBBB1', mist: '#FDF3E4' },
+  /** Calendar's: the hills across the water. */
+  lake: { sky: [heroGradient.stops[0], '#FBF5E8'], far: '#C6E0DB', near: '#8CC3BA', water: '#8FCAC6', crest: '#FFFFFF' },
   /** The same land in green, behind Income. */
   incomeHills: { far: '#D3EFDC', middle: '#AFE0C2', near: '#6CC797' },
   /** Each page's tint, top to bottom. Net Worth's follows its chart. */
   tints: {
-    // Only its top is seen, by the status bar and the collapsed bar: Home's hills are behind the rest.
+    // Only its top is seen, by the status bar and the collapsed bar: the lake is behind the rest.
     calendar: [heroGradient.stops[0], '#F1F6F4', '#F1F6F4'],
     up: ['#DCF2E2', '#ECF7EF', '#F5F9F6'],
     down: ['#FFE7D6', '#FFF1E6', '#F8F4F0'],

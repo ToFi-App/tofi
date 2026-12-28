@@ -6,9 +6,9 @@ import { useCollapseOnScroll } from '@/hooks/useCollapseOnScroll'
 import { useLazyScopeOnScroll } from '@/hooks/useLazyScopeOnScroll'
 import { CALENDAR_BAR_HEIGHT, CollapsedCalendarBar } from '@/components/home/CollapsedCalendarBar'
 import type { DayOffset } from '@/lib/transactions/dayStrip'
-import { HillsBackdrop } from '@/components/widgets/HillsBackdrop'
+import { LakeBackdrop } from '@/components/widgets/LakeBackdrop'
 import { usePageTint } from '@/components/widgets/PageTint'
-import { colors, heroGradient } from '@/constants/theme'
+import { colors } from '@/constants/theme'
 import { useMonthHills } from '@/hooks/useMonthHills'
 import { useTransactionFeed } from '@/hooks/useTransactionFeed'
 import { usePullToRefresh } from '@/hooks/usePullToRefresh'
@@ -48,10 +48,6 @@ import { groupShowsInMonth, summarizeGroup } from '@/lib/groups/groups'
 import type { RowGroup } from '@/components/transactions/DayGroupedTransactions'
 
 type TransactionFeedState = ReturnType<typeof useTransactionFeed>
-
-/** The open hills between the header and the month, and how far they run on behind its card. */
-const HILLS = 80
-const BEHIND_CARD = 100
 
 interface MonthCalendarProps {
   month: YearMonth
@@ -134,7 +130,7 @@ function MonthCalendarContent({
     [feed, selectedAccountId],
   )
   const monthFeed = useMemo(() => filterByMonth(accountFilteredFeed, month), [accountFilteredFeed, month])
-  // Home's hills behind the header, on the redesigned page.
+  // Behind the redesigned page, the lake below Home's hills.
   const hills = useMonthHills(accountFilteredFeed, month, 'spending', usePageTint() != null)
 
   // After the month, before aggregation: a filter narrows what the days and totals add up, but
@@ -297,6 +293,7 @@ function MonthCalendarContent({
       {/* Its own box, so the bar's top edge is this view's, under the safe area — not the safe area
           view's, whose padding it would otherwise sit inside. */}
       <View style={{ flex: 1 }}>
+        {hills ? <LakeBackdrop month={hills.month} previous={hills.previous} /> : null}
         {/* The swipe wraps the scroll view alone: the collapsed bar beside it scrolls its days
             sideways, and keeps that drag for itself. */}
         <GestureDetector gesture={monthSwipe}>
@@ -320,14 +317,7 @@ function MonthCalendarContent({
               snapToOffsets={collapseAt > 0 ? [0, collapseAt] : undefined}
               snapToEnd={false}
             >
-              <View className="gap-5 px-5 pb-4 pt-4" style={hills ? { paddingBottom: HILLS + BEHIND_CARD, marginBottom: -BEHIND_CARD } : undefined}>
-                {hills ? (
-                  <>
-                    {/* The sky's top colour above the page too, so pulling down to refresh stays on it. */}
-                    <View style={{ position: 'absolute', top: -1000, left: 0, right: 0, height: 1000, backgroundColor: heroGradient.stops[0] }} />
-                    <HillsBackdrop {...hills} covered={BEHIND_CARD} isSettling />
-                  </>
-                ) : null}
+              <View className="gap-5 px-5 pb-4 pt-4">
                 {renderHeader(availableMonths)}
                 <LoadErrorBanner message="Something went wrong loading your transactions." />
                 {suggestionError ? <ErrorBanner message={suggestionError} onDismiss={() => setSuggestionError(null)} /> : null}
