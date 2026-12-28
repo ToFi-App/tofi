@@ -63,7 +63,7 @@ function CalendarCellComponent({
       }}
     >
       {isOnSky ? (
-        // White under the shade, since a tint laid over blue goes muddy. A point wider than the day, which clips
+        // White under the shade, since a tint laid over a coloured sky goes muddy. A point wider than the day, which clips
         // it: the shade's drawing can round down and leave a line of the white showing at the right.
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { right: -1, backgroundColor: netAmount != null ? colors.surface : undefined }]}>
           <DayShade id={`day-${dateKey}`} squares={squares} heat={heat} mode={shadeMode} />

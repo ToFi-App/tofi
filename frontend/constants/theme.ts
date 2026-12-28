@@ -411,22 +411,25 @@ export const newTabs = {
   /** Home's sheet, a shade off white so its cards stand out on it. */
   sheet: '#F1F6F4',
   hills: { sky: [heroGradient.stops[0], '#F4F8F1', '#FDF3E4'], far: '#D5E8E3', middle: '#B5D8D1', near: '#7DBBB1', mist: '#FDF3E4' },
-  /** Calendar's: open sky down to blue ridges, and the ground the days lie on. */
+  /**
+   * Calendar's: Home's land at golden hour, where Home is early morning. The same mint sky, warming to apricot at the
+   * horizon, down to the same teal hills in deeper light, and the ground the days lie on.
+   */
   ridge: {
-    sky: ['#C3DAE7', '#DDEAEE', '#F3F2EA'],
-    far: '#A3C1CD',
-    haze: '#DCE6E6',
+    sky: ['#CDE7DF', '#EDF0E2', '#FCE3C8'],
+    far: '#93C6BC',
+    haze: '#F2DEC6',
     /** Thin lines on the sky. */
-    rule: 'rgba(28,60,70,0.14)',
-    near: '#2F6472',
-    ground: '#143F4B',
+    rule: 'rgba(28,70,64,0.15)',
+    near: '#2E8379',
+    ground: '#0F4C46',
   },
   /** The same land in green, behind Income. */
   incomeHills: { far: '#D3EFDC', middle: '#AFE0C2', near: '#6CC797' },
   /** Each page's tint, top to bottom. Net Worth's follows its chart. */
   tints: {
     // The top of its sky, for the status bar and the collapsed bar: RidgeBackdrop draws the page.
-    calendar: ['#C3DAE7', '#DDEAEE', '#F3F2EA'],
+    calendar: ['#CDE7DF', '#EDF0E2', '#FCE3C8'],
     up: ['#DCF2E2', '#ECF7EF', '#F5F9F6'],
     down: ['#FFE7D6', '#FFF1E6', '#F8F4F0'],
     settings: ['#DDEDE9', '#EDF5F2', '#F4F7F5'],

@@ -710,7 +710,7 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
   its budget as a ring round its icon. Budgets, a category's own sheet and Cash flow keep the current look.
 - **Charts are flat colour**, one per thing; no gradients across a donut or a gauge.
 - **Calendar** has no card round its month: the days, drawn as in the current look, lie straight on an open sky that runs
-  down to blue ridges at the month's foot (`RidgeBackdrop`), Home's hills from further along, drawn from this month's
+  down to ridges at the month's foot (`RidgeBackdrop`): Home's colours at golden hour, where Home is early morning, drawn from this month's
   days and last month's. Groups and the days' transactions are white cards on the deep ground below.
 - **Net Worth and Settings** sit on a page tinted at the top and nearly white below (`PageTint`). Net Worth's
   tint follows its chart: green up, peach down.

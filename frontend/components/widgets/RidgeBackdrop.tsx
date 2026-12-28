@@ -13,8 +13,8 @@ const SETTLE = 220
 const OVERHEAD = 1000
 
 /**
- * Behind Calendar: open sky under the month, down to blue ridges at its foot and the ground the days' transactions
- * lie on. Home's hills seen from further along: the nearest is the month in view, day by day, the one behind it the
+ * Behind Calendar: open sky under the month, down to ridges at its foot and the ground the days' transactions
+ * lie on. Home's hills from further along, at golden hour: the nearest is the month in view, day by day, the one behind it the
  * month before. It scrolls with the page, whose own colour carries the ground on.
  */
 export function RidgeBackdrop({ month, previous, groundY }: Pick<MonthHills, 'month' | 'previous'> & { groundY: number }) {
