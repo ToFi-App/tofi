@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ScrollView, Text, View } from 'react-native'
+import { ScrollView, Text, useWindowDimensions, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { CategoryBlock } from '@/components/home/categories/CategoryBlock'
 import { MonthTotal } from '@/components/home/categories/MonthTotal'
@@ -9,10 +9,13 @@ import { HillsBackdrop } from '@/components/widgets/HillsBackdrop'
 import { Widget } from '@/components/widgets/Widget'
 import { colors, heroGradient, newTabs, newTabsType } from '@/constants/theme'
 import type { MonthHills } from '@/hooks/useMonthHills'
-import { categoryBlocks } from '@/lib/home/categoryBlocks'
+import { packRows } from '@/lib/home/categoryTiles'
 
 const GAP = 6
+/** Every block's, as in the current look's grid. */
+const BLOCK_HEIGHT = 116
 const PADDING = 20
+const CARD_PADDING = 16
 /** The open hills between the total and the first card, and how far they run on behind it. */
 const HILLS = 64
 const BEHIND_CARD = 100
@@ -34,7 +37,8 @@ interface CategoriesPageProps {
  * income, with the month's total over them, then every category as a block.
  */
 export function CategoriesPage({ isIncome, header, total, previousTotal, previousName, budgetLeft, tiles, hills }: CategoriesPageProps) {
-  const rows = categoryBlocks(tiles.map((tile) => ({ id: tile.id, amount: tile.spent, tile })), total)
+  // Three columns, inside the page's sides and the card's; a category with a real share of the month takes two.
+  const column = (useWindowDimensions().width - PADDING * 2 - CARD_PADDING * 2 - GAP * 2) / 3
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: heroGradient.stops[0] }} edges={['top']}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: newTabs.sheet }} contentContainerStyle={{ paddingBottom: 24 }}>
@@ -52,12 +56,18 @@ export function CategoriesPage({ isIncome, header, total, previousTotal, previou
                 {isIncome ? 'Where it came from' : 'Where it went'}
               </Text>
             </View>
-            {rows.length > 0 ? (
+            {tiles.length > 0 ? (
               <View className="mt-2" style={{ gap: GAP }}>
-                {rows.map(({ blocks, height, isLarge }) => (
-                  <View key={blocks[0].id} className="flex-row" style={{ gap: GAP }}>
-                    {blocks.map(({ id, tile, amount }) => (
-                      <CategoryBlock key={id} tile={tile} share={total > 0 ? amount / total : 0} height={height} isLarge={isLarge} />
+                {packRows(tiles).map((row) => (
+                  <View key={row.map((tile) => tile.id).join('|')} className="flex-row" style={{ gap: GAP }}>
+                    {row.map((tile) => (
+                      <CategoryBlock
+                        key={tile.id}
+                        tile={tile}
+                        share={total > 0 ? tile.spent / total : 0}
+                        width={tile.wide ? column * 2 + GAP : column}
+                        height={BLOCK_HEIGHT}
+                      />
                     ))}
                   </View>
                 ))}
