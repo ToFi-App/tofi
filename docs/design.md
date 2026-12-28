@@ -691,11 +691,13 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
 
 - **Home** alone has a sheet. Behind the month's net stand hills (`HillsBackdrop`): the front range is the month's
   spending day by day, the two behind it the months before, all to one scale set by the biggest day. The
-  year in review heads the sheet while it's on, over spending against last month, budget, savings, where it
-  went, the last seven days, and ways to income and cash flow.
+  year in review heads the sheet while it's on. Under it is the budget, the widest and loudest of the widgets, then
+  savings and spending against last month at half its width, where the money went, and what came in by category.
+  Cash flow is a button over them.
+- **Charts are flat colour**, one per thing; no gradients across a donut or a gauge.
 - **Calendar, Net Worth and Settings** sit on a page tinted at the top and nearly white below (`PageTint`). Net Worth's
   tint follows its chart: green up, peach down.
-- **Colour still means health.** The budget ring is teal, amber or rose as everywhere else. Ordinary spending is written
+- **Colour still means health.** The budget bar is teal, amber or rose as everywhere else. Ordinary spending is written
   in the text colour, not red, on Calendar's days and rows; money in stays green.
 - **Figures** are in Bricolage Grotesque, everything else in Inter.
 - **Shared pieces** (calendar days, transaction rows, the Net Worth header) ask `usePageTint` which way to look, so the

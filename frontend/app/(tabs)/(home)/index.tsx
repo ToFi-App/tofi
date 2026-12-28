@@ -1,9 +1,8 @@
 import { useCallback, useMemo, useState } from 'react'
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import Animated, { Extrapolation, interpolate, useAnimatedRef, useAnimatedStyle } from 'react-native-reanimated'
 import { useCollapseOnScroll } from '@/hooks/useCollapseOnScroll'
 import { useLazyScopeOnScroll } from '@/hooks/useLazyScopeOnScroll'
-import { Ionicons } from '@expo/vector-icons'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { router, useFocusEffect } from 'expo-router'
 import { setStatusBarStyle } from 'expo-status-bar'
@@ -28,7 +27,6 @@ import { useMonthCategories } from '@/hooks/useMonthCategories'
 import { aggregateMonth } from '@/lib/transactions/aggregateMonth'
 import { budgetStatus } from '@/lib/budgets/budgetMath'
 import { compareWithPreviousMonth, dailySpend } from '@/lib/budgets/monthComparison'
-import { lastDaysSpend } from '@/lib/home/widgets'
 import { useNewTabs } from '@/lib/featureFlags/newTabs'
 import { MonthHeadline } from '@/components/home/MonthHeadline'
 import { BudgetLine } from '@/components/home/BudgetLine'
@@ -39,6 +37,7 @@ import { YearWrapBanner } from '@/components/home/YearWrapBanner'
 import { HillsHeadline } from '@/components/home/HillsHeadline'
 import { HomeWidgets } from '@/components/home/HomeWidgets'
 import { HillsBackdrop } from '@/components/widgets/HillsBackdrop'
+import { PillButton } from '@/components/home/PillButton'
 import { HomeHeader } from '@/components/home/HomeHeader'
 import { LinearGradient } from 'expo-linear-gradient'
 import { HeroBackground } from '@/components/home/HeroBackground'
@@ -101,8 +100,6 @@ export default function DashboardScreen() {
   const { height: windowHeight } = useWindowDimensions()
   const insets = useSafeAreaInsets()
 
-  const isCurrentMonth = elapsed > 0 && elapsed < 1
-
   // The tiles' rings summed, for the overview card's budget bar.
   const monthBudget = useMemo(() => {
     if (resolvedBudgets.size === 0) return null
@@ -136,11 +133,6 @@ export default function DashboardScreen() {
     const previous = shiftMonth(month, -1)
     return { month: daysOf(month), previous: daysOf(previous), earlier: daysOf(shiftMonth(previous, -1)) }
   }, [isNew, accountFilteredFeed, month])
-  const week = useMemo(
-    () => (isNew && isCurrentMonth ? lastDaysSpend(accountFilteredFeed) : null),
-    [isNew, isCurrentMonth, accountFilteredFeed],
-  )
-
   // The top section scrolls away over the sheet. Once it has, the sheet comes to rest just under a
   // slim bar that keeps the month in view; the scroll snaps to fully open or fully collapsed, so the
   // page never sits half-way. Measured from the top section's own height, which changes with it.
@@ -311,7 +303,7 @@ export default function DashboardScreen() {
                   totalIncome={totalIncome}
                   totalExpense={totalExpense}
                   expenseTiles={expenseTiles}
-                  week={week}
+                  incomeTiles={incomeTiles}
                   onBudgets={() => router.push({ pathname: '/(tabs)/(home)/budgets', params: monthParams(month) })}
                   onExpenses={() => router.push({ pathname: '/(tabs)/(home)/categories', params: { mode: 'expense' } })}
                   onIncome={() => router.push({ pathname: '/(tabs)/(home)/categories', params: { mode: 'income' } })}
@@ -408,29 +400,5 @@ export default function DashboardScreen() {
         feed={feed}
       />
     </SafeAreaView>
-  )
-}
-
-/** A small frosted pill with a chevron, leading off the sheet to another page — the cards' material. */
-function PillButton({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" hitSlop={6}>
-      {({ pressed }) => (
-        <View
-          className="flex-row items-center gap-0.5 rounded-full pl-3 pr-2"
-          style={{
-            height: 30,
-            // The cards' material: frosted on the tinted sheet, solid white with a grey rim on a white one.
-            backgroundColor: pageBackdrop.frostedCards ? colors.frostCard : colors.surface,
-            borderWidth: 1,
-            borderColor: pageBackdrop.frostedCards ? colors.frostCardBorder : colors.borderCard,
-            opacity: pressed ? 0.7 : 1,
-          }}
-        >
-          <Text className="font-sansMed text-sm text-textPrimary">{label}</Text>
-          <Ionicons name="chevron-forward" size={14} color={colors.textPrimary} />
-        </View>
-      )}
-    </Pressable>
   )
 }

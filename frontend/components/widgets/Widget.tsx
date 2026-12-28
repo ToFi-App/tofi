@@ -52,6 +52,9 @@ export function Widget({ icon, title, color = colors.textPrimary, note, hasArrow
       <View accessible accessibilityLabel={accessibilityLabel} style={grow ? { flex: 1 } : undefined}>
         {body}
       </View>
+    ) : grow ? (
+      // Its padding outside the sharing, or it comes out wider than its neighbour.
+      <View style={{ flex: 1 }}>{body}</View>
     ) : (
       body
     )

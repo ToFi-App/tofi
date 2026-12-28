@@ -1,17 +1,16 @@
+import { Text, View } from 'react-native'
 import type { MonthBudget } from '@/components/home/BudgetLine'
 import type { GridTile } from '@/components/home/TileRows'
 import { YearWrapBanner, useYearWrapShown } from '@/components/home/YearWrapBanner'
 import { BudgetWidget } from '@/components/widgets/BudgetWidget'
 import { CategoriesWidget } from '@/components/widgets/CategoriesWidget'
-import { LinksWidget } from '@/components/widgets/LinksWidget'
+import { MoneyInWidget } from '@/components/widgets/MoneyInWidget'
 import { SavingsWidget } from '@/components/widgets/SavingsWidget'
-import { SpendingWidget } from '@/components/widgets/SpendingWidget'
-import { WeekWidget } from '@/components/widgets/WeekWidget'
 import { WidgetRow } from '@/components/widgets/Widget'
-import { useAmountsMasked } from '@/hooks/useAmountsMasked'
+import { colors, newTabsType } from '@/constants/theme'
+import { PillButton } from '@/components/home/PillButton'
+import { SpendingComparison } from '@/components/visualizations/SpendingComparison'
 import type { MonthComparison } from '@/lib/budgets/monthComparison'
-import { wholeDollars } from '@/lib/format/money'
-import type { DaySpend } from '@/lib/home/widgets'
 import type { YearMonth } from '@/lib/transactions/filterByMonth'
 
 interface HomeWidgetsProps {
@@ -21,34 +20,32 @@ interface HomeWidgetsProps {
   totalIncome: number
   totalExpense: number
   expenseTiles: GridTile[]
-  /** The last seven days, only while the month in view is this one. */
-  week: DaySpend[] | null
+  incomeTiles: GridTile[]
   onBudgets: () => void
   onExpenses: () => void
   onIncome: () => void
   onCashFlow: () => void
 }
 
-/** What's on Home's sheet: how the month is going, then where the money went, then the rest. */
-export function HomeWidgets({ month, comparison, budget, totalIncome, totalExpense, expenseTiles, week, onBudgets, onExpenses, onIncome, onCashFlow }: HomeWidgetsProps) {
-  const { isMasked } = useAmountsMasked()
+/** What's on Home's sheet: how the budget is holding up, how the month compares, then where money went and came from. */
+export function HomeWidgets({ month, comparison, budget, totalIncome, totalExpense, expenseTiles, incomeTiles, onBudgets, onExpenses, onIncome, onCashFlow }: HomeWidgetsProps) {
   const showsYear = useYearWrapShown()
   return (
     <>
       {showsYear ? <YearWrapBanner look="widget" /> : null}
-      <SpendingWidget month={month} comparison={comparison} />
+      <View className="flex-row items-center justify-between pt-1">
+        <Text style={[newTabsType.small, { color: colors.textPrimary }]} accessibilityRole="header">
+          Overview
+        </Text>
+        <PillButton label="Cash flow" onPress={onCashFlow} />
+      </View>
+      <BudgetWidget budget={budget} onPress={onBudgets} />
       <WidgetRow>
-        <BudgetWidget budget={budget} onPress={onBudgets} />
         <SavingsWidget income={totalIncome} expense={totalExpense} />
+        <SpendingComparison month={month} comparison={comparison} look="widget" />
       </WidgetRow>
       <CategoriesWidget categories={expenseTiles.map((t) => ({ id: t.id, name: t.name, color: t.color, amount: t.spent }))} onPress={onExpenses} />
-      {week ? <WeekWidget days={week} /> : null}
-      <LinksWidget
-        links={[
-          { icon: 'arrow-down', gradient: 'green', label: 'Money in', value: wholeDollars(totalIncome, isMasked), onPress: onIncome },
-          { icon: 'swap-horizontal', gradient: 'blue', label: 'Cash flow', onPress: onCashFlow },
-        ]}
-      />
+      <MoneyInWidget total={totalIncome} categories={incomeTiles} onPress={onIncome} />
     </>
   )
 }

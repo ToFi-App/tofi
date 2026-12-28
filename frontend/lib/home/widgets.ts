@@ -1,29 +1,3 @@
-import { toDateKey } from '@/lib/dates/dateKey'
-import type { FeedItem } from '@/lib/transactions/resolveFeed'
-import { countsTowardTotals } from '@/lib/transactions/totals'
-
-export interface DaySpend {
-  dateKey: string
-  /** One letter for the weekday. */
-  letter: string
-  amount: number
-}
-
-/** What was spent on each of the last `count` days, today last, counted the way Home's Out total is. */
-export function lastDaysSpend(feed: FeedItem[], today: Date = new Date(), count = 7): DaySpend[] {
-  const days = Array.from({ length: count }, (_, i) => {
-    const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (count - 1 - i))
-    return { dateKey: toDateKey(date), letter: 'SMTWTFS'[date.getDay()], amount: 0 }
-  })
-  const byKey = new Map(days.map((day) => [day.dateKey, day]))
-  for (const item of feed) {
-    const day = byKey.get(item.date)
-    if (!day || !countsTowardTotals(item)) continue
-    day.amount += Math.max(0, item.netAmount ?? item.amount)
-  }
-  return days
-}
-
 export interface Share {
   id: string
   name: string
@@ -38,11 +12,6 @@ export function topShares(shares: Share[], limit: number, otherColor: string): S
   const shown = ranked.slice(0, limit - 1)
   const rest = ranked.slice(limit - 1).reduce((sum, s) => sum + s.amount, 0)
   return [...shown, { id: 'other', name: 'Other', color: otherColor, amount: rest }]
-}
-
-/** Where a savings rate sits on its gauge: 0 at −100% or worse, 1 at everything kept. */
-export function gaugePosition(rate: number): number {
-  return (Math.min(1, Math.max(-1, rate)) + 1) / 2
 }
 
 /**

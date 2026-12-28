@@ -433,11 +433,10 @@ export const newTabs = {
     slate: ['#A9B2BF', '#6B7683'],
     ink: ['#5A5A60', '#1C1C1E'],
   },
-  /** The savings gauge, overspending to everything kept. Each step is a clear colour, so none of it muddies. */
-  gauge: ['#FF3B6B', '#FF7A45', '#FFC83D', '#7ED957', '#12B886', '#0CA5A0'],
   /** Everything past the categories a chart names. */
-  rest: ['#E3E6DF', '#C4C9C0'],
-  year: { sky: ['#0C5D57', '#1C9384', '#8AD3C0'], sun: '#FFE2B0', far: '#4FB3A3', near: '#0F6F66' },
+  rest: '#C4C9C0',
+  /** The way into the year in review: the year in a lighter shade of its flat card. */
+  year: { card: '#0F5F58', numeral: '#1B7A71' },
 } as const
 
 export type NewTabsGradient = keyof typeof newTabs.gradients
@@ -445,6 +444,7 @@ export type PageTintName = keyof typeof newTabs.tints
 
 /** The redesigned tabs' figures and titles, in the paywall's typeface, on 4pt line heights. */
 export const newTabsType = {
+  numeral: { fontFamily: fontFamily.brand, fontSize: 128, lineHeight: 128, letterSpacing: -7 },
   hero: { fontFamily: fontFamily.brand, fontSize: 52, lineHeight: 60, letterSpacing: -1.6 },
   balance: { fontFamily: fontFamily.brand, fontSize: 44, lineHeight: 52, letterSpacing: -1.3 },
   title: { fontFamily: fontFamily.brand, fontSize: 34, lineHeight: 40, letterSpacing: -1 },

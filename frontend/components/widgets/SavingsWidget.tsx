@@ -1,12 +1,11 @@
 import { Text, View } from 'react-native'
-import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg'
+import Svg, { Path } from 'react-native-svg'
 import { TABULAR, Widget } from '@/components/widgets/Widget'
-import { colors, newTabs, newTabsType } from '@/constants/theme'
+import { colors, hexToRgba, newTabs, newTabsType } from '@/constants/theme'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
-import { arcPath, pointOnCircle } from '@/lib/charts/arc'
+import { arcPath } from '@/lib/charts/arc'
 import { wholeDollars } from '@/lib/format/money'
 import { formatSavingsRate, savingsRate } from '@/lib/home/savingsRate'
-import { gaugePosition } from '@/lib/home/widgets'
 
 const WIDTH = 116
 const HEIGHT = 104
@@ -18,15 +17,16 @@ const START = 150
 const SWEEP = 240
 
 /**
- * How much of what came in was kept, on a gauge from −100% (red) through breaking even at the top to all of
- * it (green). With nothing in yet, the gauge is empty and says so.
+ * How much of what came in was kept, filling a gauge in green. Spending past the income fills it in rose instead, by
+ * how far past. With nothing in yet, the gauge is empty and says so.
  */
 export function SavingsWidget({ income, expense }: { income: number; expense: number }) {
   const { isMasked } = useAmountsMasked()
   const rate = savingsRate(income, expense)
   const kept = income - expense
-  const caption = rate == null ? 'No income yet' : `${wholeDollars(Math.abs(kept), isMasked)} ${kept < 0 ? 'over income' : 'kept'}`
-  const marker = rate == null ? null : pointOnCircle(CENTRE.x, CENTRE.y, RADIUS, START + SWEEP * gaugePosition(rate))
+  const caption = rate == null ? 'No income yet' : `${wholeDollars(Math.abs(kept), isMasked)} ${kept < 0 ? 'over' : 'kept'}`
+  const color = kept < 0 ? colors.expense : colors.income
+  const filled = Math.min(1, Math.abs(rate ?? 0))
   const label = rate == null ? '—' : formatSavingsRate(rate)
   const track = arcPath(CENTRE.x, CENTRE.y, RADIUS, START, START + SWEEP)
 
@@ -35,24 +35,17 @@ export function SavingsWidget({ income, expense }: { income: number; expense: nu
       grow
       icon="leaf"
       title="Savings"
-      color={colors.income}
+      color={rate == null ? colors.income : color}
       accessibilityLabel={rate == null ? 'Savings rate. No income yet this month' : `Savings rate ${formatSavingsRate(rate, { spoken: true })} of income. ${caption}`}
     >
       <View className="mt-3 items-center gap-2">
         <View style={{ width: WIDTH, height: HEIGHT }}>
           <Svg width={WIDTH} height={HEIGHT}>
-            <Defs>
-              <LinearGradient id="savings-gauge" x1="0" y1="0" x2="1" y2="0">
-                {newTabs.gauge.map((color, i) => (
-                  <Stop key={color} offset={i / (newTabs.gauge.length - 1)} stopColor={color} />
-                ))}
-              </LinearGradient>
-            </Defs>
-            <Path d={track} fill="none" stroke={rate == null ? newTabs.rule : 'url(#savings-gauge)'} strokeWidth={STROKE} strokeLinecap="round" />
-            {marker ? <Circle cx={marker.x} cy={marker.y} r={6} fill={colors.textPrimary} stroke={colors.surface} strokeWidth={3.5} /> : null}
+            <Path d={track} fill="none" stroke={rate == null ? newTabs.rule : hexToRgba(color, 0.14)} strokeWidth={STROKE} strokeLinecap="round" />
+            {filled > 0 ? <Path d={arcPath(CENTRE.x, CENTRE.y, RADIUS, START, START + SWEEP * filled)} fill="none" stroke={color} strokeWidth={STROKE} strokeLinecap="round" /> : null}
           </Svg>
           <View className="absolute inset-x-0 items-center" style={{ top: CENTRE.y - 12 }}>
-            {/* Clear of the marker at either end, however long the rate is. */}
+            {/* Clear of the gauge at either side, however long the rate is. */}
             <Text
               style={[newTabsType.small, TABULAR, { color: colors.textPrimary, maxWidth: RADIUS * 2 - STROKE - 14 }, label.length > 5 ? { fontSize: 15 } : null]}
               numberOfLines={1}

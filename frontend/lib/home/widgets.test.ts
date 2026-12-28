@@ -1,23 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { FeedItem } from '@/lib/transactions/resolveFeed'
-import { gaugePosition, lastDaysSpend, ringSweeps, topShares } from './widgets'
-
-const row = (date: string, amount: number, extra: Partial<FeedItem> = {}) =>
-  ({ id: `${date}${amount}`, date, amount, netAmount: null, transferKind: null, transferRole: null, isReimbursementIncome: false, ...extra }) as FeedItem
-
-describe('lastDaysSpend', () => {
-  const today = new Date(2026, 5, 18)
-  it('covers the week up to today, across the start of a month', () => {
-    const days = lastDaysSpend([], new Date(2026, 6, 2))
-    expect(days.map((d) => d.dateKey)).toEqual(['2026-06-26', '2026-06-27', '2026-06-28', '2026-06-29', '2026-06-30', '2026-07-01', '2026-07-02'])
-    expect(days.at(-1)?.letter).toBe('T')
-  })
-  it('adds up spending after paybacks, and leaves income out', () => {
-    const days = lastDaysSpend([row('2026-06-18', 40), row('2026-06-18', 60, { netAmount: 20 }), row('2026-06-18', -500), row('2026-06-01', 99)], today)
-    expect(days.at(-1)?.amount).toBe(60)
-    expect(days.reduce((sum, d) => sum + d.amount, 0)).toBe(60)
-  })
-})
+import { ringSweeps, topShares } from './widgets'
 
 describe('topShares', () => {
   const share = (id: string, amount: number) => ({ id, name: id, color: '#000000', amount })
@@ -29,10 +11,6 @@ describe('topShares', () => {
     expect(top.map((s) => s.name)).toEqual(['c5', 'c4', 'Other'])
     expect(top.reduce((sum, s) => sum + s.amount, 0)).toBe(15)
   })
-})
-
-it('puts breaking even in the middle of the gauge, and stops at its ends', () => {
-  expect([-7, -1, 0, 0.5, 1].map(gaugePosition)).toEqual([0, 0, 0.5, 0.75, 1])
 })
 
 describe('ringSweeps', () => {
