@@ -440,8 +440,6 @@ export const newTabs = {
     down: ['#FFFFFF', '#FFFFFF', '#FFFFFF'],
     settings: ['#DDEDE9', '#EDF5F2', '#F4F7F5'],
   },
-  /** A control's track on a tinted page. */
-  track: 'rgba(60,60,50,0.08)',
   rule: '#ECEEEA',
   /** Light to deep, for rings, bars and icon tiles. */
   gradients: {
