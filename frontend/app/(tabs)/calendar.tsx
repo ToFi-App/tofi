@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { pageBackdrop } from '@/constants/theme'
+import { newTabs, pageBackdrop } from '@/constants/theme'
 import { useAccounts } from '@/hooks/useAccounts'
 import { MonthCalendar } from '@/components/home/MonthCalendar'
 import { HomeHeader } from '@/components/home/HomeHeader'
@@ -10,10 +10,12 @@ import { HeroSurfaceContext } from '@/components/ui/HeroGlass'
 import { useSelectedMonth } from '@/hooks/useSelectedMonth'
 import { useSelectedAccountFilter } from '@/hooks/useSelectedAccountFilter'
 import { PageBackdrop } from '@/components/ui/PageBackdrop'
+import { PageTint, PageTintContext } from '@/components/widgets/PageTint'
 import { CalendarFilterButton } from '@/components/transactions/CalendarFilterButton'
 import { MaskGlassButton } from '@/components/ui/MaskGlassButton'
 import { useCalendarFilter } from '@/hooks/useCalendarFilter'
 import { activeFilterCount } from '@/lib/transactions/calendarFilter'
+import { useNewTabs } from '@/lib/featureFlags/newTabs'
 
 /**
  * The Calendar tab: the month day by day, every day shaded by what it spent, over the list of what
@@ -28,6 +30,7 @@ import { activeFilterCount } from '@/lib/transactions/calendarFilter'
  * Its "+" (useCreateFlow) is the app's one write button: New transaction or New group. Home has none.
  */
 export default function CalendarTab() {
+  const isNew = useNewTabs()
   const [month, setMonth] = useSelectedMonth()
   const [selectedAccountId, setSelectedAccountId] = useSelectedAccountFilter()
   const accounts = useAccounts()
@@ -43,7 +46,7 @@ export default function CalendarTab() {
   )
   // A function, so MonthCalendar can hand the month picker the months its filter matches.
   const renderHeader = (availableMonths?: Set<string>) => (
-    <HeroSurfaceContext.Provider value="plain">
+    <HeroSurfaceContext.Provider value={isNew ? 'tinted' : 'plain'}>
       <HomeHeader
         month={month}
         onMonthChange={setMonth}
@@ -58,8 +61,9 @@ export default function CalendarTab() {
   )
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: pageBackdrop.stops[0] }} edges={['top']}>
-      <PageBackdrop />
+    <PageTintContext.Provider value={isNew ? 'calendar' : null}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: isNew ? newTabs.tints.calendar[0] : pageBackdrop.stops[0] }} edges={['top']}>
+      {isNew ? <PageTint tint="calendar" /> : <PageBackdrop />}
       <MonthCalendar
         month={month}
         selectedAccountId={selectedAccountId}
@@ -74,5 +78,6 @@ export default function CalendarTab() {
       />
       {create.elements}
     </SafeAreaView>
+    </PageTintContext.Provider>
   )
 }

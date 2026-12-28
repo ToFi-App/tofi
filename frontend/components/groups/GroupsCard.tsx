@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { usePageTint } from '@/components/widgets/PageTint'
 import { colors, shadow } from '@/constants/theme'
 import { MASKED_AMOUNT, formatAmount, formatMaskableAmount } from '@/lib/format/money'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
@@ -16,6 +17,7 @@ import { GroupIcon } from './GroupIcon'
  */
 function GroupsCardComponent({ summaries, onOpen }: { summaries: GroupSummary[]; onOpen: (groupId: string) => void }) {
   const { isMasked } = useAmountsMasked()
+  const isNew = usePageTint() != null
   if (summaries.length === 0) return null
   return (
     <View className="mx-5 mb-3 rounded-xl bg-surface px-4" style={shadow.sm}>
@@ -41,10 +43,10 @@ function GroupsCardComponent({ summaries, onOpen }: { summaries: GroupSummary[];
             </Text>
           </View>
           <Text
-            className="font-mono text-base"
-            style={{ color: summary.net < 0 ? colors.expense : summary.net > 0 ? colors.income : colors.textPrimary }}
+            className={isNew ? 'font-sansSemi text-base' : 'font-mono text-base'}
+            style={{ color: summary.net < 0 && !isNew ? colors.expense : summary.net > 0 ? colors.income : colors.textPrimary }}
           >
-            {isMasked ? MASKED_AMOUNT : `${summary.net > 0 ? '+' : ''}${formatAmount(summary.net)}`}
+            {isMasked ? MASKED_AMOUNT : `${summary.net > 0 ? '+' : ''}${formatAmount(isNew ? Math.abs(summary.net) : summary.net)}`}
           </Text>
           <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
         </Pressable>

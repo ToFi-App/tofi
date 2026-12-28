@@ -1,7 +1,8 @@
 import { useMemo } from 'react'
 import { Text, View, type LayoutChangeEvent } from 'react-native'
 import { CalendarCell } from '@/components/transactions/CalendarCell'
-import { colors, shadow } from '@/constants/theme'
+import { usePageTint } from '@/components/widgets/PageTint'
+import { colors, newTabs, newTabsType, shadow } from '@/constants/theme'
 import { formatMaskableAmount } from '@/lib/format/money'
 import type { MonthAggregate } from '@/lib/transactions/aggregateMonth'
 import type { CalendarShade, DayActivity, DayHeat, DaySquare } from '@/lib/transactions/daySquares'
@@ -50,6 +51,7 @@ export function MonthCard({
   isMasked,
   onLayout,
 }: MonthCardProps) {
+  const isNew = usePageTint() != null
   const days = useMemo(() => daysOf(month), [month])
   const firstWeekday = new Date(month.year, month.month - 1, 1).getDay()
 
@@ -57,8 +59,13 @@ export function MonthCard({
     <View className="mx-5 mb-4 rounded-xl bg-surface p-3" style={shadow.sm} onLayout={onLayout}>
       <View className="mb-1 flex-row">
         {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
-          <Text key={day} className="text-center font-sansMed text-xs text-textMuted" style={{ width: '14.28%' }}>
-            {day}
+          <Text
+            key={day}
+            className={`text-center font-sansMed text-xs ${isNew ? 'text-textSecondary' : 'text-textMuted'}`}
+            style={{ width: '14.28%' }}
+            accessibilityLabel={day}
+          >
+            {isNew ? day[0] : day}
           </Text>
         ))}
       </View>
@@ -85,9 +92,48 @@ export function MonthCard({
         ))}
       </View>
 
-      <View className="mt-3 border-t px-2 pt-3" style={{ borderColor: colors.border }}>
-        <TotalsRow income={totalIncome} expenses={totalExpense} isMasked={isMasked} />
+      <View className={isNew ? 'mx-1 mb-1 mt-3 border-t pt-4' : 'mt-3 border-t px-2 pt-3'} style={{ borderColor: isNew ? newTabs.rule : colors.border }}>
+        {isNew ? (
+          <MonthTotals income={totalIncome} expenses={totalExpense} isMasked={isMasked} />
+        ) : (
+          <TotalsRow income={totalIncome} expenses={totalExpense} isMasked={isMasked} />
+        )}
       </View>
+    </View>
+  )
+}
+
+/** The redesign's totals under the month: each named beside a dot of its colour, dollars large and cents small. */
+function MonthTotals({ income, expenses, isMasked }: { income: number; expenses: number; isMasked: boolean }) {
+  const totals = [
+    { label: 'Income', amount: income, dot: colors.income, color: colors.income },
+    { label: 'Expenses', amount: expenses, dot: colors.expense, color: colors.textPrimary },
+    { label: 'Balance', amount: income - expenses, dot: colors.textPrimary, color: colors.textPrimary },
+  ]
+  return (
+    <View className="flex-row">
+      {totals.map(({ label, amount, dot, color }, i) => {
+        const text = formatMaskableAmount(amount, isMasked)
+        const cents = isMasked ? '' : text.slice(-3)
+        return (
+          <View
+            key={label}
+            className="gap-1"
+            style={{ flex: 1, paddingLeft: i > 0 ? 12 : 4, borderLeftWidth: i > 0 ? 1 : 0, borderColor: newTabs.rule }}
+            accessible
+            accessibilityLabel={`${label} ${text}`}
+          >
+            <View className="flex-row items-center gap-1.5">
+              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot }} />
+              <Text className="font-sansMed text-sm text-textSecondary">{label}</Text>
+            </View>
+            <Text style={[newTabsType.small, { color, fontVariant: ['tabular-nums'] }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+              {cents ? text.slice(0, -3) : text}
+              {cents ? <Text style={{ fontSize: 13, letterSpacing: 0 }}>{cents}</Text> : null}
+            </Text>
+          </View>
+        )
+      })}
     </View>
   )
 }
