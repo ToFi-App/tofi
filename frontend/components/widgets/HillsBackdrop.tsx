@@ -9,10 +9,6 @@ import { dayHeights, ridgePath } from '@/lib/home/hills'
 const LOW = 0.42
 /** How much further up low hills stand, so the nearest are whole over the sheet and not just their tops. */
 const LOW_LIFT = 18
-/** How high the ground in front stands over what covers its foot. More than its own dips, so there's always land there. */
-const FOREGROUND = 8.5
-/** How far its rises and dips go: ridgePath's roughness for this rise, with nothing spent. */
-const FOREGROUND_RISE = 22
 /** How much flatter a page's hills are, over its card, than Home's: there's less room between it and the total. */
 const PAGE_SCALE = 0.7
 
@@ -25,17 +21,15 @@ interface HillsBackdropProps extends MonthHills {
   isSettling?: boolean
   /** Keeps the rent, on the 1st, from standing at the left edge as a cliff over the rest of the month. */
   isLow?: boolean
-  /** Low ground in front, along the sheet's edge, with the nearest range sinking into mist behind it. */
-  hasForeground?: boolean
 }
 
 /**
  * Behind Home's month, and the Expenses and Income pages': a sky over three ranges of hills, each a month of
  * spending (or income) from the 1st to its last day. The month in view stands in front, the two before it fade into the mist, all to one scale.
  */
-export function HillsBackdrop({ month, previous, earlier, covered, isIncome = false, isSettling = false, isLow = false, hasForeground = false }: HillsBackdropProps) {
+export function HillsBackdrop({ month, previous, earlier, covered, isIncome = false, isSettling = false, isLow = false }: HillsBackdropProps) {
   const [{ width, height }, setSize] = useState({ width: 0, height: 0 })
-  const { sky, mist, foot, ground: groundColor } = newTabs.hills
+  const { sky, mist } = newTabs.hills
   const { far, middle, near } = isIncome ? newTabs.incomeHills : newTabs.hills
   // On the web a gradient's id is the whole document's, and Home is still there under these pages.
   const name = `hills-${isIncome ? 'income' : 'spending'}${isSettling ? '-page' : ''}`
@@ -52,12 +46,6 @@ export function HillsBackdrop({ month, previous, earlier, covered, isIncome = fa
       { id: 'near', color: near, top: ground - 70 * scale, path: draw(month, -4, 74, 5) },
     ]
   }, [month, previous, earlier, width, height, covered, far, middle, near, isLow, isSettling])
-
-  const edge = height - covered
-  const foreground = useMemo(
-    () => (hasForeground ? ridgePath({ heights: [0, 0], width, baseY: edge - FOREGROUND, rise: FOREGROUND_RISE, floorY: height, seed: 11 }) : null),
-    [hasForeground, width, edge, height],
-  )
 
   return (
     <View
@@ -81,10 +69,6 @@ export function HillsBackdrop({ month, previous, earlier, covered, isIncome = fa
                 <Stop offset="1" stopColor={id === 'near' ? color : mist} stopOpacity={id === 'near' ? 1 : 0.7} />
               </LinearGradient>
             ))}
-            <LinearGradient id={`${name}-foot`} x1="0" y1={edge - 62} x2="0" y2={edge - 6} gradientUnits="userSpaceOnUse">
-              <Stop offset="0" stopColor={near} />
-              <Stop offset="1" stopColor={foot} />
-            </LinearGradient>
             <LinearGradient id={`${name}-settle`} x1="0" y1={height - covered} x2="0" y2={height} gradientUnits="userSpaceOnUse">
               <Stop offset="0" stopColor={newTabs.sheet} stopOpacity={0} />
               <Stop offset="1" stopColor={newTabs.sheet} stopOpacity={1} />
@@ -92,9 +76,8 @@ export function HillsBackdrop({ month, previous, earlier, covered, isIncome = fa
           </Defs>
           <Rect x="0" y="0" width={width} height={height} fill={`url(#${name}-sky)`} />
           {ridges.map(({ id, path }) => (
-            <Path key={id} d={path} fill={`url(#${name}-${id === 'near' && foreground ? 'foot' : id})`} />
+            <Path key={id} d={path} fill={`url(#${name}-${id})`} />
           ))}
-          {foreground ? <Path d={foreground} fill={groundColor} /> : null}
           {isSettling ? <Rect x="0" y={height - covered} width={width} height={covered} fill={`url(#${name}-settle)`} /> : null}
         </Svg>
       ) : null}
