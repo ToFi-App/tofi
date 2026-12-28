@@ -9,7 +9,8 @@ import { formatTrendLabel, type Granularity, type TrendPoint } from '@/lib/accou
 
 /** What the chart reads of a point's position: its bucket for x, its first day for the label. */
 export type TrendSlot = Pick<TrendPoint, 'bucket' | 'start'>
-import { LineLayer, LiveDot } from '@/components/visualizations/TrendLine'
+import { LineLayer } from '@/components/visualizations/TrendLine'
+import { LiveDot } from '@/components/visualizations/LiveDot'
 import { haptics } from '@/lib/ui/haptics'
 
 interface TrendChartProps {
@@ -263,9 +264,10 @@ export function TrendChart({
   const isUp = isUpOverride ?? trendIsUp(points, baseline)
   const lineColor = isUp ? colors.gain : colors.loss
 
+  // Clipped, so the live dot's ripple ends at the chart's edge.
   return (
     <GestureDetector gesture={gesture}>
-    <View>
+    <View style={{ overflow: 'hidden' }}>
       <Svg width={chartW} height={chartH}>
         {/* A layer that redraws only when its own inputs change: selecting a point redraws the
             marker, not the line. */}
@@ -286,10 +288,6 @@ export function TrendChart({
             />
           )
         })}
-
-        {/* The "live" marker on the latest point, while nothing is selected. */}
-        {latest && selected == null ? <LiveDot x={latest.x} y={latest.y} color={lineColor} /> : null}
-
 
         {selected ? (
           <G>
@@ -332,6 +330,8 @@ export function TrendChart({
           </G>
         ) : null}
       </Svg>
+      {/* The "live" marker on the latest point, while nothing is selected. */}
+      {latest && selected == null ? <LiveDot x={latest.x} y={latest.y} color={lineColor} /> : null}
     </View>
     </GestureDetector>
   )

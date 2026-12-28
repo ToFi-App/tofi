@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { FrostShadow } from '@/components/widgets/FrostShadow'
 import { useFrost, usePageTint } from '@/components/widgets/PageTint'
 import { colors, newTabsType, shadow } from '@/constants/theme'
 import { MASKED_AMOUNT, formatAmount, formatMaskableAmount } from '@/lib/format/money'
@@ -22,6 +23,7 @@ function GroupsCardComponent({ summaries, onOpen }: { summaries: GroupSummary[];
   if (summaries.length === 0) return null
   return (
     <View className={`mx-5 rounded-xl bg-surface px-4 ${isNew ? 'mb-6' : 'mb-3'}`} style={frost ?? shadow.sm}>
+      <FrostShadow />
       <View className={isNew ? 'pb-3 pt-4' : 'pb-1 pt-3'}>
         <Text
           className={isNew ? undefined : 'font-sansSemi text-base text-textPrimary'}

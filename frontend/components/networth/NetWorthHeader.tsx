@@ -5,6 +5,8 @@ import { colors, shadow } from '@/constants/theme'
 import { BarEdgeFade } from '@/components/ui/BarEdgeFade'
 import { setNetWorthScope, useNetWorthScope, type NetWorthScope } from '@/hooks/useNetWorthScope'
 import { setInvestmentAccountFilter } from '@/hooks/useInvestmentAccountFilter'
+import { useIsScrolledPast } from '@/hooks/useScrollPosition'
+import type { ScrollPosition } from '@/lib/ui/scrollPosition'
 import { haptics } from '@/lib/ui/haptics'
 
 /**
@@ -30,7 +32,7 @@ const VIEWS: Array<{ scope: NetWorthScope; title: string }> = [
  * (SwipeViews). Pinned, it looks like Home's collapsed calendar: solid in the page's colour, with the
  * same soft edge below (BarEdgeFade) so the page fades out under it rather than being cut off.
  */
-export function NetWorthHeader({ actions, isScrolled = false }: { actions?: ReactNode; isScrolled?: boolean }) {
+export function NetWorthHeader({ actions, position }: { actions?: ReactNode; position: ScrollPosition }) {
   const [scope] = useNetWorthScope()
   const pageColor = usePageTopColor()
   const isNew = usePageTint() != null
@@ -69,10 +71,17 @@ export function NetWorthHeader({ actions, isScrolled = false }: { actions?: Reac
       {/* The buttons' 44pt targets overhang their 36pt rims by 4pt, so with 16pt of padding the rims
           line up with the screen's 20pt edge. */}
       <View className="flex-row items-center">{actions}</View>
-      {/* Only once the page has scrolled under it: at rest, the fade would dim the top of the balance. */}
-      <BarEdgeFade top="100%" visible={isScrolled} />
+      <ScrolledEdgeFade position={position} />
     </View>
   )
+}
+
+/**
+ * Only once the page has scrolled under it: at rest, the fade would dim the top of the balance. A piece of its own,
+ * following the scroll by itself, so the first touch of a scroll draws this again and not the whole page.
+ */
+function ScrolledEdgeFade({ position }: { position: ScrollPosition }) {
+  return <BarEdgeFade top="100%" visible={useIsScrolledPast(position, 0)} />
 }
 
 /** A round outlined button for the header's right end, sized to the 44pt touch target. */

@@ -734,9 +734,16 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
 - **Figures** are in Bricolage Grotesque, everything else in Inter, and so are Calendar's totals, to match the rows under them.
 - **Figures run to a new value** (`CountUp`) in 0.9s, rather than jump: Home's, Calendar's totals, a page's total and Net
   Worth's balances. One that changed while its screen was away waits and runs when it's back, and Net Worth's also counts
-  from what was last seen before the app closed. Nothing runs while a chart is being read.
+  from what was last seen before the app closed. Nothing runs while a chart is being read. Swiped to,
+  a month brings its own totals in with it.
 - **Home's hills grow** (`GrowingRidge`) from the 1st to the last day when they first show, and move from one month's shape
   to the next. Reduce Motion turns this and the counting off.
+- **What moves is kept small.** iOS redraws the whole of an Svg for any change inside it, so nothing loops in one: a chart's
+  live dot is a view laid over it (`LiveDot`), at rest while it can't be seen, and Calendar's hills are an Svg only as tall as
+  the band they move in. A see-through card's shadow is its own layer, kept as a picture (`FrostShadow`). A page isn't drawn
+  again for its scroll: the piece that follows it reads `useScrollPosition` itself.
+- **Calendar's months stand side by side** (`MonthPage`), the ones either side built while the app is idle, so a swipe
+  only moves them (`useMonthSwipe`). A month fills in its rows a few at a time once it's on screen.
 - **Shared pieces** (transaction rows, the Net Worth header) ask `usePageTint` which way to look, so the
   sheets keep the current look. The tour's phone sets it for each of its pages (`TourPhone`), with that page's backdrop.
 

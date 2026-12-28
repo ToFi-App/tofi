@@ -30,7 +30,7 @@ const NO_HEAT: DayHeat = { tone: 'expense', intensity: 0 }
 
 interface CollapsedCalendarBarProps {
   month: YearMonth
-  /** Every day of the month, in order. */
+  /** Every day of the month, in order. They may come a moment after `month` while the bar is out of sight. */
   days: { day: number; dateKey: string }[]
   dayActivity: Map<string, { squares: DaySquare[]; heat: DayHeat }>
   /** How the calendar shades its days, so a day in the strip looks as it does in the grid. */
@@ -158,7 +158,7 @@ export function CollapsedCalendarBar({
             key={dateKey}
             dateKey={dateKey}
             day={day}
-            weekday={WEEKDAY[new Date(month.year, month.month - 1, day).getDay()]}
+            weekday={WEEKDAY[new Date(`${dateKey}T00:00:00`).getDay()]}
             isToday={dateKey === todayKey}
             isActive={dateKey === activeDay}
             hasRows={datesWithRows.has(dateKey)}

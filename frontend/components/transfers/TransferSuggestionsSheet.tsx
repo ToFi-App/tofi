@@ -7,6 +7,7 @@ import { BottomSheet } from '@/components/ui/BottomSheet'
 import { Button } from '@/components/ui/Button'
 import { ScrollingText } from '@/components/ui/ScrollingText'
 import { SheetHeader } from '@/components/ui/SheetHeader'
+import { FrostShadow } from '@/components/widgets/FrostShadow'
 import { useFrost } from '@/components/widgets/PageTint'
 import { colors, shadow } from '@/constants/theme'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
@@ -38,6 +39,7 @@ export function TransferSuggestionsBanner({ count, onPress }: TransferSuggestion
       className="flex-row items-center gap-2 rounded-xl bg-surface px-4 py-3"
       style={frost}
     >
+      <FrostShadow />
       <Ionicons name="sparkles-outline" size={16} color={colors.transfer} />
       <Text className="flex-1 font-sansMed text-base text-textPrimary">
         {count === 1 ? 'Possible transfer' : 'Possible transfers'}

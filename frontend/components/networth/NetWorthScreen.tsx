@@ -24,6 +24,8 @@ import { AccountDetailSheet } from '@/components/accounts/AccountDetailSheet'
 import { useInvestmentPortfolio } from '@/hooks/useInvestmentPortfolio'
 import { setInvestmentAccountFilter } from '@/hooks/useInvestmentAccountFilter'
 import { setNetWorthScope } from '@/hooks/useNetWorthScope'
+import { ViewLiveScope } from '@/components/networth/ViewLiveScope'
+import { useScrollPosition } from '@/hooks/useScrollPosition'
 import { LazyImageScope, useLazyScope } from '@/components/ui/LazyImage'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { LoadErrorBanner } from '@/components/ui/LoadErrorBanner'
@@ -62,8 +64,8 @@ export function NetWorthScreen() {
   // A lifted row and a scrolling page are the same downward drag, so the page stops while
   // a row is in the air.
   const [isDragging, setIsDragging] = useState(false)
-  // Whether the page has scrolled under the pinned tabs, which fade it out only then.
-  const [isScrolled, setIsScrolled] = useState(false)
+  // For the fade under the pinned tabs and the chart's live dot, which follow it without this whole screen being drawn again.
+  const position = useScrollPosition()
   const lazyImages = useLazyScope()
   const { isMasked } = useAmountsMasked()
   const { feed, categoryById, isLoading: feedIsLoading, refresh } = useTransactionFeed()
@@ -274,6 +276,7 @@ export function NetWorthScreen() {
     <PageTintContext.Provider value={tint}>
     <SafeAreaView style={{ flex: 1, backgroundColor: tint ? newTabs.tints[tint] : pageBackdrop.stops[0] }} edges={['top']}>
       {tint ? null : <PageBackdrop />}
+      <ViewLiveScope view="overview" position={position}>
       <LazyImageScope scope={lazyImages}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
@@ -285,7 +288,7 @@ export function NetWorthScreen() {
         // The view tabs stay at the top as the page scrolls.
         stickyHeaderIndices={[0]}
         onScroll={(e) => {
-          setIsScrolled(e.nativeEvent.contentOffset.y > 0)
+          position.scrolledTo(e.nativeEvent.contentOffset.y)
           lazyImages.scrolledTo(e.nativeEvent.contentOffset.y)
         }}
         onContentSizeChange={lazyImages.checkAll}
@@ -296,7 +299,7 @@ export function NetWorthScreen() {
             Investments. */}
         <View className={isNew ? '-mx-5' : '-mx-5 -mb-4'}>
           <NetWorthHeader
-            isScrolled={isScrolled}
+            position={position}
             actions={
               <HeaderIconButton onPress={addAccount.beginAddAccount} accessibilityLabel="Add account" disabled={isConnecting}>
                 <Ionicons name="add" size={19} color={colors.textPrimary} />
@@ -382,6 +385,7 @@ export function NetWorthScreen() {
         <TabBarSpacer />
       </ScrollView>
       </LazyImageScope>
+      </ViewLiveScope>
 
       <AddAccountFlowSheet flow={addAccount} />
 

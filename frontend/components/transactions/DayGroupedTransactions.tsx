@@ -1,10 +1,11 @@
-import { memo } from 'react'
+import { memo, useMemo } from 'react'
 import { View } from 'react-native'
 import { DayGroupHeader } from './DayGroupHeader'
 import { TransactionRow } from './TransactionRow'
+import { FrostShadow } from '@/components/widgets/FrostShadow'
 import { useFrost } from '@/components/widgets/PageTint'
 import { colors, shadow } from '@/constants/theme'
-import { groupByDay } from '@/lib/transactions/groupByDay'
+import { groupByDay, daysHolding, type DayGroup } from '@/lib/transactions/groupByDay'
 import type { FeedItem } from '@/lib/transactions/resolveFeed'
 
 /** How a row should present its category. Resolved by the caller, since the Transactions tab looks
@@ -40,6 +41,8 @@ interface DayGroupedTransactionsProps {
   /** The group pill for a row, or null for none. Absent everywhere but the Calendar tab. */
   groupFor?: (item: FeedItem) => RowGroup | null
   onGroupPress?: (groupId: string) => void
+  /** Stops after the day that reaches this many rows, for a list drawn a part at a time. */
+  maxRows?: number
 }
 
 /**
@@ -54,8 +57,20 @@ interface DayGroupedTransactionsProps {
  * Plain Views rather than a SectionList because both callers already sit inside a ScrollView, and
  * nesting a virtualized list in one breaks its windowing.
  */
-function DayGroupedTransactionsComponent({
-  items,
+function DayGroupedTransactionsComponent({ items, maxRows, ...card }: DayGroupedTransactionsProps) {
+  // Kept, so a list that grows draws only the days it gains.
+  const days = useMemo(() => groupByDay(items), [items])
+  return (
+    <>
+      {(maxRows == null ? days : daysHolding(days, maxRows)).map((day) => (
+        <DayCard key={day.date} day={day} {...card} />
+      ))}
+    </>
+  )
+}
+
+const DayCard = memo(function DayCard({
+  day,
   categoryFor,
   reimbursementCategoryNameFor,
   onItemPress,
@@ -63,43 +78,39 @@ function DayGroupedTransactionsComponent({
   cardClassName = 'mb-3 rounded-xl bg-surface px-4',
   groupFor,
   onGroupPress,
-}: DayGroupedTransactionsProps) {
+}: Omit<DayGroupedTransactionsProps, 'items' | 'maxRows'> & { day: DayGroup }) {
   const frost = useFrost()
   return (
-    <>
-      {groupByDay(items).map((day) => (
-        <View
-          key={day.date}
-          className={cardClassName}
-          style={frost ?? shadow.sm}
-          onLayout={onDayLayout ? (event) => onDayLayout(day.date, event.nativeEvent.layout.y, event.nativeEvent.layout.height) : undefined}
-        >
-          <DayGroupHeader date={day.date} items={day.items} />
-          {day.items.map((item) => {
-            const category = categoryFor(item)
-            const group = groupFor?.(item) ?? null
-            return (
-              <View key={item.id} className="border-t" style={{ borderColor: colors.border }}>
-                <TransactionRow
-                  item={item}
-                  categoryName={category.name}
-                  categoryColor={category.color}
-                  categoryIcon={category.icon}
-                  reimbursementCategoryName={reimbursementCategoryNameFor?.(item) ?? null}
-                  onPress={onItemPress}
-                  groupId={group?.id ?? null}
-                  groupName={group?.name ?? null}
-                  groupColor={group?.color ?? null}
-                  onGroupPress={onGroupPress}
-                />
-              </View>
-            )
-          })}
-        </View>
-      ))}
-    </>
+    <View
+      className={cardClassName}
+      style={frost ?? shadow.sm}
+      onLayout={onDayLayout ? (event) => onDayLayout(day.date, event.nativeEvent.layout.y, event.nativeEvent.layout.height) : undefined}
+    >
+      <FrostShadow />
+      <DayGroupHeader date={day.date} items={day.items} />
+      {day.items.map((item) => {
+        const category = categoryFor(item)
+        const group = groupFor?.(item) ?? null
+        return (
+          <View key={item.id} className="border-t" style={{ borderColor: colors.border }}>
+            <TransactionRow
+              item={item}
+              categoryName={category.name}
+              categoryColor={category.color}
+              categoryIcon={category.icon}
+              reimbursementCategoryName={reimbursementCategoryNameFor?.(item) ?? null}
+              onPress={onItemPress}
+              groupId={group?.id ?? null}
+              groupName={group?.name ?? null}
+              groupColor={group?.color ?? null}
+              onGroupPress={onGroupPress}
+            />
+          </View>
+        )
+      })}
+    </View>
   )
-}
+})
 
 /**
  * Memoized, and the reason every callback prop above must be stable at the call site: this subtree
