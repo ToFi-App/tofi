@@ -708,7 +708,9 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
   - **Cash flow**, a card that only opens its page, after the two it connects.
 - **Expenses and Income**, opened from Home, carry its hills on (`components/home/categories`), drawn from
   the month's spending, or in green from its income. Over them `MonthTotal` is the total
-  with last month's difference and what's left in the budget in pills under it. Every category is then a block of its colour (`categoryBlocks`), biggest first and roughly bigger by share, with
+  with last month's difference and what's left in the budget in pills under it. A white sheet rides up over the hills as Home's
+  does, with every category on it as a block of its colour (`CategoryBlock`), on the current look's grid of three columns at one
+  height. An expense takes all three from 50% of the month, two from 15% and one below (`sizedRows`); income is all ones. Its share is at the top right and
   its budget as a ring round its icon. Budgets, a category's own sheet and Cash flow keep the current look.
 - **Charts are flat colour**, one per thing; no gradients across a donut or a gauge.
 - **Calendar**'s month is a white card, its days drawn as in the current look, over Home's hills at midday
@@ -728,6 +730,11 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
   the savings' green on Home's sheet, and teal elsewhere. Spending is red and money in
   green wherever an amount shows.
 - **Figures** are in Bricolage Grotesque, everything else in Inter.
+- **Figures run to a new value** (`CountUp`) in 0.9s, rather than jump: Home's, Calendar's totals, a page's total and Net
+  Worth's balances. One that changed while its screen was away waits and runs when it's back, and Net Worth's also counts
+  from what was last seen before the app closed. Nothing runs while a chart is being read.
+- **Home's hills grow** (`GrowingRidge`) from the 1st to the last day when they first show, and move from one month's shape
+  to the next. Reduce Motion turns this and the counting off.
 - **Shared pieces** (transaction rows, the Net Worth header) ask `usePageTint` which way to look, so the
   sheets keep the current look. The tour's phone sets it for each of its pages (`TourPhone`), with that page's backdrop.
 

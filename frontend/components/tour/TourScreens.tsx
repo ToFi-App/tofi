@@ -223,6 +223,7 @@ function Headline({ label, value, gain }: { label: string; value: number; gain: 
       value={useCountTo(value)}
       change={gain ? { amount: gain.gain, pct: gain.pct } : null}
       isMasked={false}
+      isInstant
     />
   )
 }

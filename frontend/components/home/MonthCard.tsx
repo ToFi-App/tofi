@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native'
 import { CalendarCell } from '@/components/transactions/CalendarCell'
+import { CountUp } from '@/components/ui/CountUp'
 import { Widget } from '@/components/widgets/Widget'
 import { usePageTint } from '@/components/widgets/PageTint'
 import { colors, newTabs, newTabsType, shadow } from '@/constants/theme'
@@ -102,7 +103,13 @@ export function MonthCard({
 
       <View className={isNew ? 'mx-1 mb-1 mt-3 border-t pt-4' : 'mt-3 border-t px-2 pt-3'} style={{ borderColor: isNew ? newTabs.rule : colors.border }}>
         {isNew ? (
-          <MonthTotals income={totalIncome} expenses={totalExpense} width={inside - 8} isMasked={isMasked} />
+          <CountUp value={totalIncome}>
+            {(income) => (
+              <CountUp value={totalExpense}>
+                {(expenses) => <MonthTotals income={income} expenses={expenses} width={inside - 8} isMasked={isMasked} />}
+              </CountUp>
+            )}
+          </CountUp>
         ) : (
           <TotalsRow income={totalIncome} expenses={totalExpense} isMasked={isMasked} />
         )}

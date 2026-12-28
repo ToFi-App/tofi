@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Text, View, useWindowDimensions } from 'react-native'
+import { CountUp } from '@/components/ui/CountUp'
 import { TABULAR, Widget, WidgetRow } from '@/components/widgets/Widget'
 import { colors, fontSize, hexToRgba, newTabsType } from '@/constants/theme'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
@@ -57,7 +58,8 @@ function SavedTile({ income, expense }: { income: number; expense: number }) {
     <Tile
       title="Savings"
       // In dollars once it's over, as the budget is.
-      figure={rate == null ? '—' : rate < 0 ? shortDollars(expense - income, isMasked) : formatSavingsRate(rate)}
+      value={rate == null ? 0 : rate < 0 ? expense - income : rate}
+      format={(shown) => (rate == null ? '—' : rate < 0 ? shortDollars(shown, isMasked) : formatSavingsRate(shown))}
       caption={rate == null ? 'No income' : rate < 0 ? 'over' : 'kept'}
       accessibilityLabel={rate == null ? 'Savings rate. No income yet this month' : `Savings rate ${formatSavingsRate(rate, { spoken: true })} of income`}
     >
@@ -94,7 +96,8 @@ function SpendingTile({ month, comparison }: { month: YearMonth; comparison: Mon
   return (
     <Tile
       title="Spending"
-      figure={hasBefore && isLevel ? 'Level' : shortDollars(amount, isMasked)}
+      value={amount}
+      format={(shown) => (hasBefore && isLevel ? 'Level' : shortDollars(shown, isMasked))}
       // The bars name the months.
       caption={!hasBefore ? 'spent' : isLevel ? 'so far' : direction}
       accessibilityLabel={`Spending. ${hasBefore && isLevel ? 'Level' : wholeDollars(amount, isMasked)} ${!hasBefore ? 'spent' : `${isLevel ? 'with' : `${direction} than`} ${previousName} by this day`}`}
@@ -129,7 +132,9 @@ function Bar({ name, share, color, ink }: { name: string; share: number; color: 
 
 interface TileProps {
   title: string
-  figure: string
+  /** The figure, and how it's written as it runs to a new one. */
+  value: number
+  format: (value: number) => string
   /** A word beside the figure. */
   caption: string
   accessibilityLabel: string
@@ -138,8 +143,9 @@ interface TileProps {
 }
 
 /** Both cards' layout, everything from the title's edge, so the two weigh the same side by side. */
-function Tile({ title, figure, caption, accessibilityLabel, children }: TileProps) {
+function Tile({ title, value, format, caption, accessibilityLabel, children }: TileProps) {
   const { width } = useWindowDimensions()
+  const figure = format(value)
   const scale = fitScale({ figure, figureSize: newTabsType.figure.fontSize, word: caption, wordSize: fontSize.base, gap: WORD_GAP }, (width - AROUND) / 2 - CARD_PADDING * 2)
   return (
     <Widget grow accessibilityLabel={accessibilityLabel}>
@@ -149,9 +155,13 @@ function Tile({ title, figure, caption, accessibilityLabel, children }: TileProp
         </Text>
       </View>
       <View className="flex-row items-baseline" style={{ gap: WORD_GAP, height: newTabsType.figure.lineHeight }}>
-        <Text style={[newTabsType.figure, TABULAR, { color: colors.textPrimary, fontSize: newTabsType.figure.fontSize * scale }]} numberOfLines={1}>
-          {figure}
-        </Text>
+        <CountUp value={value}>
+          {(shown) => (
+            <Text style={[newTabsType.figure, TABULAR, { color: colors.textPrimary, fontSize: newTabsType.figure.fontSize * scale }]} numberOfLines={1}>
+              {format(shown)}
+            </Text>
+          )}
+        </CountUp>
         <Text className="font-sansMed text-textSecondary" style={{ fontSize: fontSize.base * scale }} numberOfLines={1}>
           {caption}
         </Text>
