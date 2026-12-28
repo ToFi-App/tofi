@@ -41,19 +41,17 @@ export function MonthGlance({ month, income, expense, comparison }: MonthGlanceP
 
 /** The share of income kept, in green dots of 2% each; or in rose, how far spending went past it. */
 function SavedTile({ income, expense }: { income: number; expense: number }) {
-  const { isMasked } = useAmountsMasked()
   const rate = savingsRate(income, expense)
   const color = rate != null && rate < 0 ? colors.expense : colors.income
   const share = Math.min(1, Math.abs(rate ?? 0))
   // One dot at least for anything at all, and never all of them for less than all.
   const filled = share === 0 ? 0 : share === 1 ? COLUMNS * ROWS : Math.min(COLUMNS * ROWS - 1, Math.max(1, Math.round(share * COLUMNS * ROWS)))
-  const caption = rate == null ? 'No income yet' : `${wholeDollars(Math.abs(income - expense), isMasked)} ${rate < 0 ? 'over' : 'kept'}`
   return (
     <Tile
       title="Savings"
       figure={rate == null ? '—' : formatSavingsRate(rate)}
-      caption={caption}
-      accessibilityLabel={rate == null ? 'Savings rate. No income yet this month' : `Savings rate ${formatSavingsRate(rate, { spoken: true })} of income. ${caption}`}
+      caption={rate == null ? 'No income yet' : rate < 0 ? 'overspent' : 'kept'}
+      accessibilityLabel={rate == null ? 'Savings rate. No income yet this month' : `Savings rate ${formatSavingsRate(rate, { spoken: true })} of income`}
     >
       <View style={{ gap: DOT_GAP }}>
         {Array.from({ length: ROWS }, (_, row) => (
@@ -83,16 +81,15 @@ function SpendingTile({ month, comparison }: { month: YearMonth; comparison: Mon
   const isLevel = Math.abs(gap) <= before * ABOUT_THE_SAME
   const highest = Math.max(spent, before, 1)
   const isAhead = hasBefore && gap > 0 && !isLevel
-  // A long name doesn't fit half a small phone.
-  const shortName = previousName.length > 5 ? previousName.slice(0, 3) : previousName
   const figure = !hasBefore ? wholeDollars(spent, isMasked) : isLevel ? 'Level' : wholeDollars(Math.abs(gap), isMasked)
-  const against = isLevel ? 'with' : gap < 0 ? 'less than' : 'more than'
+  const direction = gap < 0 ? 'less' : 'more'
   return (
     <Tile
       title="Spending"
       figure={figure}
-      caption={hasBefore ? `${against} ${shortName}` : 'spent'}
-      accessibilityLabel={`Spending. ${figure} ${hasBefore ? `${against} ${previousName} by this day` : 'spent'}`}
+      // The bars name the months.
+      caption={!hasBefore ? 'spent' : isLevel ? 'so far' : direction}
+      accessibilityLabel={`Spending. ${figure} ${!hasBefore ? 'spent' : `${isLevel ? 'with' : `${direction} than`} ${previousName} by this day`}`}
     >
       <View style={{ gap: BAR_GAP }}>
         <Bar name={monthName(month)} share={spent / highest} color={isAhead ? colors.warning : colors.primary} ink={colors.textInverse} />
