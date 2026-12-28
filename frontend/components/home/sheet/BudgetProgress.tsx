@@ -39,7 +39,7 @@ export function BudgetProgress({ budget, onPress }: BudgetProgressProps) {
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={budget ? `${figure} ${context}. ${wholeDollars(spent, isMasked)} spent${paceLabel ? `, ${paceLabel}` : ''}` : 'Set a monthly budget'}
+        accessibilityLabel={budget ? `${figure} ${context}${paceLabel ? `. ${paceLabel}` : ''}` : 'Set a monthly budget'}
         className="active:opacity-70"
       >
         {budget ? (
@@ -58,17 +58,10 @@ export function BudgetProgress({ budget, onPress }: BudgetProgressProps) {
             {spent > 0 && budget ? <Fill share={isOver ? 1 : spent / total} color={color} /> : null}
           </View>
         </View>
-        {budget ? (
-          <View className="mt-3 flex-row justify-between gap-2">
-            <Text className="font-sansMed text-sm text-textSecondary" style={TABULAR}>
-              {wholeDollars(spent, isMasked)} spent
-            </Text>
-            {paceLabel ? (
-              <Text className="font-sansSemi text-sm" style={[TABULAR, { color }]}>
-                {paceLabel}
-              </Text>
-            ) : null}
-          </View>
+        {paceLabel ? (
+          <Text className="mt-3 font-sansSemi text-sm" style={[TABULAR, { color }]}>
+            {paceLabel}
+          </Text>
         ) : null}
       </Pressable>
     </View>
