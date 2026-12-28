@@ -693,8 +693,8 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
   spending day by day, the two behind it the months before, all to one scale set by the biggest day. The
   sheet is white and has no cards: sections (`components/home/sheet`) sit straight on it, 32 apart.
   - **The year in review** at the top, while it's on.
-  - **Budget** (`BudgetProgress`), the largest: what's left, over a bar of what's spent. An even pace would have the bar
-    reach today's line.
+  - **Budget** (`BudgetProgress`), the largest: what's left, over a bar of what's spent, with how that stands
+    against an even pace in words.
   - **Savings and spending** (`MonthGlance`), small: a ring of what was kept, and two columns for last month to the same
     day and this one.
   - **Expenses, then Income** (`CategorySection`), one design for both: a row a category, filled across in its colour

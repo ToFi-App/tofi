@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Pressable, Text, View, type DimensionValue } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import type { MonthBudget } from '@/components/home/BudgetLine'
 import { statusColor } from '@/components/budgets/statusColor'
@@ -10,12 +10,6 @@ import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { wholeDollars } from '@/lib/format/money'
 
 const BAR = 28
-/** Room over the bar for "Today". */
-const TODAY = 24
-/** How far today's line runs past the bar, above and below. */
-const OVERHANG = 6
-
-const percent = (share: number): DimensionValue => `${share * 100}%`
 
 interface BudgetProgressProps {
   budget: MonthBudget | null
@@ -23,9 +17,9 @@ interface BudgetProgressProps {
 }
 
 /**
- * The month's budgets, first on Home's sheet: what's left, over a bar of what's spent. An even pace would have
- * the bar reach today's line, so short of it is under pace. Teal on track,
- * amber ahead of pace, rose over. The way in to setting a budget before there is one.
+ * The month's budgets, the largest thing on Home's sheet: what's left, over a bar of what's spent, with how that
+ * stands against an even pace in words. Teal on track, amber ahead of pace, rose over. The way in to setting a
+ * budget before there is one.
  */
 export function BudgetProgress({ budget, onPress }: BudgetProgressProps) {
   const { isMasked } = useAmountsMasked()
@@ -35,7 +29,7 @@ export function BudgetProgress({ budget, onPress }: BudgetProgressProps) {
   const elapsed = budget && budget.elapsed > 0 && budget.elapsed < 1 ? budget.elapsed : null
   const color = budget ? statusColor(budget.status) : colors.primary
   const pace = elapsed != null && !isOver ? total * elapsed - spent : null
-  const paceLabel = pace == null ? null : `${wholeDollars(Math.abs(pace), isMasked)} ${pace < 0 ? 'over' : 'under'} pace`
+  const paceLabel = pace == null ? null : `${wholeDollars(Math.abs(pace), isMasked)} ${pace < 0 ? 'over' : 'under'} today's pace`
   const figure = wholeDollars(Math.abs(total - spent), isMasked)
   const context = `${isOver ? 'over' : 'left of'} ${wholeDollars(total, isMasked)}`
 
@@ -59,22 +53,10 @@ export function BudgetProgress({ budget, onPress }: BudgetProgressProps) {
             Set a budget
           </Text>
         )}
-        <View style={{ marginTop: elapsed != null ? 8 + TODAY : 16 }}>
+        <View className="mt-3">
           <View className="overflow-hidden bg-surfaceRaised" style={{ height: BAR, borderRadius: BAR / 2 }}>
             {spent > 0 && budget ? <Fill share={isOver ? 1 : spent / total} color={color} /> : null}
           </View>
-          {elapsed != null ? (
-            <>
-              <View
-                className="absolute"
-                style={{ left: percent(elapsed), marginLeft: -2.5, top: -OVERHANG, width: 5, height: BAR + OVERHANG * 2, borderRadius: 2.5, borderWidth: 1, borderColor: colors.surface, backgroundColor: colors.textPrimary }}
-              />
-              {/* A box centred on the line, kept inside the sheet on the month's first and last days. */}
-              <View className="absolute items-center" style={{ left: percent(Math.min(0.94, Math.max(0.06, elapsed))), marginLeft: -30, width: 60, top: -TODAY - 2 }}>
-                <Text className="font-sansSemi text-xs text-textPrimary">Today</Text>
-              </View>
-            </>
-          ) : null}
         </View>
         {budget ? (
           <View className="mt-3 flex-row justify-between gap-2">
