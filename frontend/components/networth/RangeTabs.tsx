@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from 'react-native'
-import { colors } from '@/constants/theme'
+import { usePageTint } from '@/components/widgets/PageTint'
+import { colors, newTabs, shadow } from '@/constants/theme'
 import type { TrendRange } from '@/lib/accounts/netWorthHistory'
 import { haptics } from '@/lib/ui/haptics'
 
@@ -32,9 +33,14 @@ export function RangeTabs({
   /** Which way the chart's window went, as its line is coloured (trendIsUp). */
   isUp: boolean
 }) {
+  // On a tinted page, a neutral switch: the chart and the page already say which way it went.
+  const isNew = usePageTint() != null
   const color = isUp ? colors.gain : colors.loss
   return (
-    <View className="flex-row px-3 py-1.5">
+    <View
+      className={isNew ? 'mx-4 my-1.5 flex-row p-1' : 'flex-row px-3 py-1.5'}
+      style={isNew ? { borderRadius: 22, backgroundColor: newTabs.track } : undefined}
+    >
       {ranges.map((range) => {
         const isSelected = range === value
         return (
@@ -48,10 +54,14 @@ export function RangeTabs({
             accessibilityLabel={RANGE_LABELS[range]}
             accessibilityState={{ selected: isSelected }}
             className="flex-1 items-center justify-center"
-            style={{ height: 40 }}
+            hitSlop={isNew ? { top: 4, bottom: 4 } : undefined}
+            style={isNew ? [{ height: 36, borderRadius: 18 }, isSelected ? { backgroundColor: colors.surface, ...shadow.chip } : null] : { height: 40 }}
           >
-            <View className="rounded-full px-3 py-1.5" style={isSelected ? { backgroundColor: color } : undefined}>
-              <Text className="font-sansSemi text-sm" style={{ color: isSelected ? colors.surface : color }}>
+            <View className="rounded-full px-3 py-1.5" style={isSelected && !isNew ? { backgroundColor: color } : undefined}>
+              <Text
+                className="font-sansSemi text-sm"
+                style={{ color: isNew ? (isSelected ? colors.textPrimary : colors.textSecondary) : isSelected ? colors.surface : color }}
+              >
                 {range === 'ALL' ? 'All' : range}
               </Text>
             </View>

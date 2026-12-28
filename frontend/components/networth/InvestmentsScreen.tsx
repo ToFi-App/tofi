@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
-import { borderRadius, colors, flowColors, pageBackdrop, shadow } from '@/constants/theme'
+import { borderRadius, colors, flowColors, newTabs, pageBackdrop, shadow } from '@/constants/theme'
+import { PageTint, PageTintContext } from '@/components/widgets/PageTint'
+import { useNewTabs } from '@/lib/featureFlags/newTabs'
 import { useTransactionFeed } from '@/hooks/useTransactionFeed'
 import { usePullToRefresh } from '@/hooks/usePullToRefresh'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
@@ -246,7 +248,10 @@ export function InvestmentsScreen() {
     }
     return moved.sort((a, b) => Math.abs(b.change.pct) - Math.abs(a.change.pct)).slice(0, MOVER_COUNT)
   }, [positionChange, holdings])
+  // With new-tabs on, the page is tinted the way its chart went, as the Overview's is.
+  const isNew = useNewTabs()
   const windowUp = ((visible.length >= 2 ? rangeGain(visible, visible[0].date)?.gain : 0) ?? 0) >= 0
+  const tint = isNew ? (windowUp ? 'up' : 'down') : null
   // Trend reads the chart's window, like Net Worth; breakdown reads the whole history, what trend
   // shows on ALL. Both fall back to total return until the line exists.
   const shown = isTrend
@@ -273,7 +278,7 @@ export function InvestmentsScreen() {
           <View className="items-center justify-center" style={{ width: 44, height: 44 }}>
             <View
               className="items-center justify-center rounded-full"
-              style={{ width: 36, height: 36, borderWidth: 1, borderColor: colors.borderCard }}
+              style={isNew ? { width: 40, height: 40, backgroundColor: colors.surface, ...shadow.chip } : { width: 36, height: 36, borderWidth: 1, borderColor: colors.borderCard }}
             >
               <AccountsFilterDropdown
                 accounts={investmentAccounts}
@@ -305,8 +310,9 @@ export function InvestmentsScreen() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: pageBackdrop.stops[0] }} edges={['top']}>
-      <PageBackdrop />
+    <PageTintContext.Provider value={tint}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: tint ? newTabs.tints[tint][0] : pageBackdrop.stops[0] }} edges={['top']}>
+      {tint ? <PageTint tint={tint} /> : <PageBackdrop />}
       <LazyImageScope scope={lazyImages}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
@@ -468,6 +474,7 @@ export function InvestmentsScreen() {
       </ScrollView>
       </LazyImageScope>
     </SafeAreaView>
+    </PageTintContext.Provider>
   )
 }
 

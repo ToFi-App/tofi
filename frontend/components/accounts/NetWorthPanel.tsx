@@ -1,21 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Text, View } from 'react-native'
 import { spacing } from '@/constants/theme'
-import {
-  computeFullTrend,
-  overlayAccountHistories,
-  trendNetWorth,
-  type Granularity,
-  type TrendRange,
-} from '@/lib/accounts/netWorthHistory'
+import { trendNetWorth, type Granularity, type TrendPoint, type TrendRange } from '@/lib/accounts/netWorthHistory'
 import { dayOf, viewportBuckets, visiblePoints } from '@/lib/accounts/trendViewport'
-import { useNetWorthTrendInputs } from '@/hooks/useNetWorthTrendInputs'
 import { TrendChart, trendIsUp } from '@/components/visualizations/TrendChart'
 import { useTrendViewport } from '@/hooks/useTrendViewport'
 import { RangeTabs } from '@/components/networth/RangeTabs'
 import { BalanceHeadline } from '@/components/networth/BalanceHeadline'
-import type { FeedItem } from '@/lib/transactions/resolveFeed'
-import type { Account } from '@/types/domain'
 import { TAB_CHART_HEIGHT } from '@/components/networth/chartLayout'
 
 const TREND_RANGES: TrendRange[] = ['1M', '3M', 'YTD', '1Y', 'ALL']
@@ -29,22 +20,17 @@ const GRANULARITY: Granularity = 'day'
 
 const DEFAULT_RANGE: TrendRange = '1M'
 
-const NO_OVERLAYS = new Map<string, Array<{ date: string; value: number }>>()
-
 interface NetWorthPanelProps {
-  accounts: Account[]
-  feed: FeedItem[]
+  /** Every day of net worth, account by account (useNetWorthHistory). */
+  history: TrendPoint[]
   netWorth: number
   /** Balances are still loading: the headline shows a placeholder. */
   isLoading: boolean
   /** The feed is still loading: the chart says so rather than "No history yet". */
   isHistoryLoading: boolean
   isMasked: boolean
-  /**
-   * Investment accounts' rebuilt daily values (useInvestmentHistories), by account id. Their bands
-   * take these in place of the walk's, which can't see the market (overlayAccountHistories).
-   */
-  investmentHistories?: Map<string, Array<{ date: string; value: number }>>
+  /** Told which way the chart's window went, for a page tinted to match. */
+  onDirection?: (isUp: boolean) => void
 }
 
 /**
@@ -58,26 +44,13 @@ interface NetWorthPanelProps {
  * the account groups under it, each with its own total.
  */
 export function NetWorthPanel({
-  accounts,
-  feed,
+  history,
   netWorth,
   isLoading,
   isHistoryLoading,
   isMasked,
-  investmentHistories,
+  onDirection,
 }: NetWorthPanelProps) {
-  const { linkedAccountIds, anchors, expectedSign } = useNetWorthTrendInputs(accounts, feed)
-  // The whole history, day by day, once. Zooming only slices it, so a pinch never re-walks the
-  // ledger.
-  const history = useMemo(
-    () =>
-      overlayAccountHistories(
-        computeFullTrend(anchors, feed, linkedAccountIds, GRANULARITY, new Date(), { expectedSign }),
-        investmentHistories ?? NO_OVERLAYS,
-      ),
-    [anchors, feed, linkedAccountIds, expectedSign, investmentHistories],
-  )
-
   const today = new Date()
   const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
   const todayDay = dayOf(todayIso)
@@ -105,6 +78,9 @@ export function NetWorthPanel({
 
   // The chart runs the panel's full width, so it waits for the panel to be measured.
   const [panelWidth, setPanelWidth] = useState(0)
+
+  const isUp = trendIsUp(linePoints, baseline)
+  useEffect(() => onDirection?.(isUp), [isUp, onDirection])
 
   // The point in view: today's figure until a point on the chart is read.
   const headline = reading?.netWorth ?? netWorth
@@ -151,7 +127,7 @@ export function NetWorthPanel({
         )}
       </View>
 
-      <RangeTabs ranges={TREND_RANGES} value={activeRange} onChange={chooseRange} isUp={trendIsUp(linePoints, baseline)} />
+      <RangeTabs ranges={TREND_RANGES} value={activeRange} onChange={chooseRange} isUp={isUp} />
     </View>
   )
 }

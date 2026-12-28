@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Text, View } from 'react-native'
-import { colors } from '@/constants/theme'
+import { usePageTint } from '@/components/widgets/PageTint'
+import { colors, newTabsType } from '@/constants/theme'
 import { MaskToggle } from '@/components/ui/MaskToggle'
 import { ChangeLabel } from '@/components/networth/ChangeLabel'
 import { formatGainPct } from '@/lib/accounts/holdings'
@@ -29,6 +30,7 @@ interface BalanceHeadlineProps {
  * direction without magnitude.
  */
 export function BalanceHeadline({ label, value, isLoading, change, caption, isMasked, info, accessory }: BalanceHeadlineProps) {
+  const isNew = usePageTint() != null
   return (
     <View className="gap-1.5 px-5">
       {label ? (
@@ -42,8 +44,8 @@ export function BalanceHeadline({ label, value, isLoading, change, caption, isMa
             <View className="h-10 w-44 rounded-md bg-surfaceRaised" />
           ) : (
             <Text
-              className="shrink font-display text-2xl text-textPrimary"
-              style={{ letterSpacing: -0.6, fontVariant: ['tabular-nums'] }}
+              className={isNew ? 'shrink text-textPrimary' : 'shrink font-display text-2xl text-textPrimary'}
+              style={[isNew ? newTabsType.balance : { letterSpacing: -0.6 }, { fontVariant: ['tabular-nums'] }]}
               numberOfLines={1}
               adjustsFontSizeToFit
             >

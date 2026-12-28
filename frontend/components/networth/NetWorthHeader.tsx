@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { colors, pageBackdrop } from '@/constants/theme'
+import { usePageTint, usePageTopColor } from '@/components/widgets/PageTint'
+import { colors, shadow } from '@/constants/theme'
 import { BarEdgeFade } from '@/components/ui/BarEdgeFade'
 import { setNetWorthScope, useNetWorthScope, type NetWorthScope } from '@/hooks/useNetWorthScope'
 import { setInvestmentAccountFilter } from '@/hooks/useInvestmentAccountFilter'
@@ -31,6 +32,8 @@ const VIEWS: Array<{ scope: NetWorthScope; title: string }> = [
  */
 export function NetWorthHeader({ actions, isScrolled = false }: { actions?: ReactNode; isScrolled?: boolean }) {
   const [scope] = useNetWorthScope()
+  const pageColor = usePageTopColor()
+  const isNew = usePageTint() != null
   const choose = (next: NetWorthScope) => {
     if (next === scope) return
     haptics.select()
@@ -42,7 +45,7 @@ export function NetWorthHeader({ actions, isScrolled = false }: { actions?: Reac
     <View
       className="flex-row items-center justify-between pl-5 pr-4"
       // At least a button's height, so the row doesn't shrink on a view with no button.
-      style={{ minHeight: 44, backgroundColor: pageBackdrop.stops[0] }}
+      style={{ minHeight: 44, backgroundColor: pageColor }}
       accessibilityRole="tablist"
     >
       <View className="flex-row items-center gap-5">
@@ -56,7 +59,7 @@ export function NetWorthHeader({ actions, isScrolled = false }: { actions?: Reac
               accessibilityState={{ selected: isCurrent }}
               hitSlop={{ top: 8, bottom: 8, left: 10, right: 10 }}
             >
-              <Text className="font-display text-md" style={{ color: isCurrent ? colors.textPrimary : colors.textMuted }}>
+              <Text className="font-display text-md" style={{ color: isCurrent ? colors.textPrimary : isNew ? colors.textSecondary : colors.textMuted }}>
                 {view.title}
               </Text>
             </Pressable>
@@ -84,6 +87,7 @@ export function HeaderIconButton({
   disabled?: boolean
   children: ReactNode
 }) {
+  const isNew = usePageTint() != null
   return (
     <Pressable
       onPress={onPress}
@@ -95,7 +99,11 @@ export function HeaderIconButton({
     >
       <View
         className="items-center justify-center rounded-full"
-        style={{ width: 36, height: 36, borderWidth: 1, borderColor: colors.borderCard }}
+        style={
+          isNew
+            ? { width: 40, height: 40, backgroundColor: colors.surface, ...shadow.chip }
+            : { width: 36, height: 36, borderWidth: 1, borderColor: colors.borderCard }
+        }
       >
         {children}
       </View>
