@@ -132,7 +132,7 @@ export const glassPane = {
   /** The same white cast in Liquid Glass. */
   liquidTint: 'rgba(255,255,255,0.6)',
   /** Shows for the moment before the photo draws. */
-  photoBase: '#D3DDEA',
+  photoBase: '#CFE0EF',
 } as const
 
 /** The artwork of the plan badges (PlanBadge): the gift of a free trial, the gem of a paid plan. */
