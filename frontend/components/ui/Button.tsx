@@ -1,20 +1,18 @@
-import { ActivityIndicator, Pressable, Text, type StyleProp, type TextStyle } from 'react-native'
+import { ActivityIndicator, Pressable, Text } from 'react-native'
 import { colors } from '@/constants/theme'
 import { haptics } from '@/lib/ui/haptics'
 
 interface ButtonProps {
   label: string
   onPress: () => void
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'ink'
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
   disabled?: boolean
   loading?: boolean
-  /** 'large' is a 56pt capsule, for the one action a whole screen leads to. */
+  /** 'large' is 56pt, for the one action a whole screen leads to. */
   size?: 'regular' | 'large'
-  /** The label's type, on a screen with its own type scale. */
-  labelStyle?: StyleProp<TextStyle>
 }
 
-export function Button({ label, onPress, variant = 'primary', disabled, loading, size = 'regular', labelStyle }: ButtonProps) {
+export function Button({ label, onPress, variant = 'primary', disabled, loading, size = 'regular' }: ButtonProps) {
   const isDisabled = disabled || loading
 
   // Secondary is iOS's neutral fill: a grey outline vanished on the app's white cards, and a teal
@@ -24,7 +22,6 @@ export function Button({ label, onPress, variant = 'primary', disabled, loading,
     secondary: 'bg-controlFill',
     ghost: 'bg-transparent',
     danger: 'bg-expense',
-    ink: 'bg-textPrimary',
   }[variant]
 
   const textClass = {
@@ -32,7 +29,6 @@ export function Button({ label, onPress, variant = 'primary', disabled, loading,
     secondary: 'text-textPrimary',
     ghost: 'text-primary',
     danger: 'text-textInverse',
-    ink: 'text-textInverse',
   }[variant]
 
   return (
@@ -44,16 +40,16 @@ export function Button({ label, onPress, variant = 'primary', disabled, loading,
       disabled={isDisabled}
       accessibilityRole="button"
       accessibilityState={{ disabled: isDisabled }}
-      className={`${size === 'large' ? 'h-[56px] rounded-full' : 'h-[52px] rounded-lg'} flex-row items-center justify-center px-5 active:opacity-80 ${containerClass} ${
+      className={`${size === 'large' ? 'h-[56px]' : 'h-[52px]'} flex-row items-center justify-center rounded-lg px-5 active:opacity-80 ${containerClass} ${
         isDisabled ? 'opacity-40' : ''
       }`}
     >
       {loading ? (
         <ActivityIndicator
-          color={variant === 'primary' || variant === 'danger' || variant === 'ink' ? colors.textInverse : colors.primary}
+          color={variant === 'primary' || variant === 'danger' ? colors.textInverse : colors.primary}
         />
       ) : (
-        <Text className={`font-sansSemi text-base ${textClass}`} style={labelStyle}>{label}</Text>
+        <Text className={`font-sansSemi text-base ${textClass}`}>{label}</Text>
       )}
     </Pressable>
   )

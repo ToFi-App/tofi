@@ -322,7 +322,6 @@ One 52px component (`components/ui/Button.tsx`), `borderRadius.lg`, label in `sa
 primary     primary fill, textInverse label        the main action; also the only action on an empty screen
 secondary   controlFill fill, textPrimary label      beside a primary, or an action that leaves for iOS Settings
 danger      expense fill, textInverse label        destructive
-ink         textPrimary fill, textInverse label     the paywall's button, over its photo
 ghost       no fill, primary label                 the quietest option under another button
 ```
 
@@ -332,19 +331,14 @@ The subscription sits at the top of Settings as a card, not behind a row: the pl
 
 ### Paywall
 
-A photo with one glass card on it. The photo is the only atmosphere: no gradients, colour pools or tinted panes, which made it look generated.
+Laid out as Home is, from the app's own parts, so it reads as a page of ToFi rather than an advert: the offer on Home's tinted top (`HeroBackground`), and a white sheet over it.
 
-- **Photo** (`assets/paywall/coast.jpg`): a coast by Ma. Alejandra on [Unsplash](https://unsplash.com/photos/TDahcrcPhhA). To swap it, keep the top 40% light and plain for the headline, and the horizon just above the card.
-- **On the photo:** the app's icon and the headline. The icon goes where there's no room for it (iPhone SE).
-- **On the card** (`GlassPane`, Liquid Glass from iOS 26): the trial's steps or what a plan gives, the tour link, both plans side by side, the button and the legal links. Controls on it take plain fills, never glass on glass.
-
-**Colour.** Black and white. The button is `variant="ink"`, the chosen plan has a black edge and the other a grey fill. Teal appears once, on the savings tag.
-
-**Type.** One typeface, Bricolage Grotesque, used only here, in four steps (`paywallType`): display 40/48, price 24/32, title 16/24, caption 12/16. Never Inter or DM Sans beside it.
-
-**Grid.** Sizes, gaps and line heights are multiples of 8: 16 at the screen's edges, inside the card and between its groups, a 64pt app icon, a 56pt capsule button. The card's corners are 32 and the plans' 16, so the curves are concentric.
-
-**Copy.** One line a point and no descriptions under them; a trial's steps carry only their dates. The price Apple charges is the largest text on each plan, and the trial's terms sit right under its button. No countdowns, invented reviews or guilt copy. The way out is never hidden: during onboarding, a glass close button at the top right, there from the first frame, which asks once in a plain iOS alert (Go Back, Continue).
+- **Top:** the app's icon and the headline. The icon goes where there's no room for it (iPhone SE).
+- **Sheet:** the trial's steps or what a plan gives, in a `Card` with teal `TintedIcon`s; the tour link; both plans side by side, the chosen one edged in teal; the primary button; the legal links.
+- **Type:** the app's scale. Headline `2xl`, prices `lg`, both in `display`; everything else `base` or `sm`, on 24 and 16 line heights.
+- **Grid:** sizes and gaps are multiples of 8, with 16 at the screen's edges and between groups, and a 56pt button (`size="large"`).
+- **Copy:** one line a point and no descriptions under them; a trial's steps carry only their dates. The price Apple charges is the largest text on each plan, and the trial's terms sit right under its button. No countdowns, invented reviews or guilt copy.
+- **Way out:** during onboarding, a round close button at the top right, there from the first frame, which asks once in a plain iOS alert (Go Back, Continue).
 
 ### SecretInput
 

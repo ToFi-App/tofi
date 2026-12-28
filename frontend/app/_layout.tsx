@@ -1,10 +1,5 @@
 import '../global.css'
 import {
-  BricolageGrotesque_500Medium,
-  BricolageGrotesque_600SemiBold,
-  useFonts as useBricolageFonts,
-} from '@expo-google-fonts/bricolage-grotesque'
-import {
   DMSans_700Bold,
   useFonts as useDMSansFonts,
 } from '@expo-google-fonts/dm-sans'
@@ -55,8 +50,7 @@ export default function RootLayout() {
   const [dmSansLoaded] = useDMSansFonts({ DMSans_700Bold })
   const [interLoaded] = useInterFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold })
   const [monoLoaded] = useMonoFonts({ JetBrainsMono_400Regular })
-  const [bricolageLoaded] = useBricolageFonts({ BricolageGrotesque_500Medium, BricolageGrotesque_600SemiBold })
-  const fontsLoaded = bricolageLoaded && dmSansLoaded && interLoaded && monoLoaded
+  const fontsLoaded = dmSansLoaded && interLoaded && monoLoaded
 
   const [queryClient] = useState(
     () =>

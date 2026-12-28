@@ -124,19 +124,6 @@ export const auroraBackdrop = {
   },
 } as const
 
-/** The paywall's glass over its photo (GlassPane): neutral, so the photo is the only colour behind the type. */
-export const glassPane = {
-  /** Light falling across a pane from its top left. White enough that the photo never muddies small text. */
-  sheen: ['rgba(255,255,255,0.8)', 'rgba(255,255,255,0.6)'],
-  rim: 'rgba(255,255,255,0.9)',
-  /** The same white cast in Liquid Glass. */
-  liquidTint: 'rgba(255,255,255,0.6)',
-  /** Corners on the 8pt grid. A control 16 in from the card's edge shares its centre of curvature. */
-  radius: { pane: 32, inset: 16 },
-  /** Shows for the moment before the photo draws. */
-  photoBase: '#D3DDEA',
-} as const
-
 /** The artwork of the plan badges (PlanBadge): the gift of a free trial, the gem of a paid plan. */
 export const planBadge = {
   gift: { box: '#0F766E', lid: '#17958A', ribbon: '#F5B83D', ribbonShade: '#E09E1F' },
@@ -259,20 +246,6 @@ export const fontFamily = {
   sansMed: 'Inter_500Medium',
   sansSemi: 'Inter_600SemiBold',
   mono: 'JetBrainsMono_400Regular',
-  // The paywall's own voice (paywallType).
-  brand: 'BricolageGrotesque_600SemiBold',
-  brandMed: 'BricolageGrotesque_500Medium',
-} as const
-
-/**
- * The paywall's type scale: four steps in one typeface, every line height on the 8pt grid. Large type is
- * set tighter, as it reads looser the bigger it gets.
- */
-export const paywallType = {
-  display: { fontFamily: fontFamily.brand, fontSize: 40, lineHeight: 48, letterSpacing: -1 },
-  price: { fontFamily: fontFamily.brand, fontSize: 24, lineHeight: 32, letterSpacing: -0.5 },
-  title: { fontFamily: fontFamily.brand, fontSize: 16, lineHeight: 24 },
-  caption: { fontFamily: fontFamily.brandMed, fontSize: 12, lineHeight: 16 },
 } as const
 
 export const fontSize = {
