@@ -244,7 +244,7 @@ export default function DashboardScreen() {
                 with the section and stays at full strength while only the contents fade, so the section
                 never washes out as it collapses. */}
             <View onLayout={(e) => setHeroHeight(e.nativeEvent.layout.height)}>
-              {hills ? <HillsBackdrop {...hills} covered={SHEET_OVERLAP} isClimbing /> : <HeroBackground />}
+              {hills ? <HillsBackdrop {...hills} covered={SHEET_OVERLAP} isLow /> : <HeroBackground />}
               <Animated.View
                 style={[
                   { paddingHorizontal: SCREEN_PADDING, paddingTop: 16, paddingBottom: SHEET_OVERLAP + (isNew ? HILLS_HEIGHT : 32), gap: isNew ? 20 : 28 },
