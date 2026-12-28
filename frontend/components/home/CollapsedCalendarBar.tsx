@@ -215,7 +215,7 @@ const StripDay = memo(function StripDay({
         }}
       >
         {/* The month card's white under the shade, which the redesigned page's blue would turn muddy. */}
-        {isTinted && heat.intensity > 0 ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { right: -1, backgroundColor: newTabs.frost.backgroundColor }]} /> : null}
+        {isTinted && heat.intensity > 0 ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: newTabs.frost.backgroundColor }]} /> : null}
         <DayShade id={`strip-${dateKey}`} squares={squares} heat={heat} mode={shadeMode} />
         <Text className="font-sansMed text-xs text-textPrimary">{weekday}</Text>
         <Text
