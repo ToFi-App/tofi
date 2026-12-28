@@ -8,7 +8,7 @@ import { dayHeights, ridgePath } from '@/lib/home/hills'
 /** As high as any one day stands where the hills are kept low, as a share of their rise: about a dear day that isn't the rent. */
 const LOW = 0.42
 /** How much further up low hills stand, so the nearest are whole over the sheet and not just their tops. */
-const LOW_LIFT = 30
+const LOW_LIFT = 18
 
 interface HillsBackdropProps extends MonthHills {
   /** How much of the bottom is hidden, by Home's sheet or a page's first card. */
