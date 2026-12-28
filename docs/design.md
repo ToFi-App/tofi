@@ -692,14 +692,15 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
 - **Home** alone has a sheet. Behind the month's net stand hills (`HillsBackdrop`): the front range is the month's
   spending day by day, the two behind it the months before, all to one scale set by the biggest day. The
   sheet is white and has no cards: sections (`components/home/sheet`) sit straight on it, 32 apart.
-  - **Budget** (`BudgetRuler`), first and largest: what's left, over a bar lying along a ruler of the month's days. An
-    even pace would have the bar reach today's line. Cash flow is a pill on its title's line.
+  - **The year in review** at the top, while it's on.
+  - **Budget** (`BudgetProgress`), the largest: what's left, over a bar of what's spent. An even pace would have the bar
+    reach today's line.
   - **Savings and spending** (`MonthGlance`), small: a ring of what was kept, and two columns for last month to the same
     day and this one.
-  - **Where it went** (`WhereItWent`): a row a category, filled across in its colour against the biggest. The fill is
-    never narrower than the icon, so the smallest rows are filled further than their share.
-  - **Money in** (`MoneyIn`): one line in green, with the biggest kinds of income under it when there are several.
-  - **The year in review** at the foot, while it's on.
+  - **Expenses, then Income** (`CategorySection`), one design for both: a row a category, filled across in its colour
+    against the biggest. The fill is never narrower than the icon, so the smallest rows are filled further than their
+    share.
+  - **Cash flow**, a button after the two it connects.
 - **Charts are flat colour**, one per thing; no gradients across a donut or a gauge.
 - **Calendar, Net Worth and Settings** sit on a page tinted at the top and nearly white below (`PageTint`). Net Worth's
   tint follows its chart: green up, peach down.

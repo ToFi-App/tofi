@@ -16,10 +16,10 @@ const RADIUS = 16
 const LEAST = HEIGHT
 
 /**
- * Where the month's money went, biggest first: each category a row filled across in its colour, as far as it goes
+ * The month's expenses or its income, one design for both. Biggest first, each category a row filled across in its colour, as far as it goes
  * against the biggest. A row opens its category; the title and the last row, once there are more, open them all.
  */
-export function WhereItWent({ total, categories, onSeeAll }: { total: number; categories: GridTile[]; onSeeAll: () => void }) {
+export function CategorySection({ title, total, categories, onSeeAll }: { title: 'Expenses' | 'Income'; total: number; categories: GridTile[]; onSeeAll: () => void }) {
   const { isMasked } = useAmountsMasked()
   const tiles = new Map(categories.map((c) => [c.id, c]))
   const shares = topShares(categories.map((c) => ({ id: c.id, name: c.name, color: c.color, amount: c.spent })), ROWS, colors.textMuted)
@@ -27,9 +27,9 @@ export function WhereItWent({ total, categories, onSeeAll }: { total: number; ca
 
   return (
     <View>
-      <SectionTitle title="Where it went" value={wholeDollars(total, isMasked)} onPress={onSeeAll} accessibilityLabel={`Where it went, ${wholeDollars(total, isMasked)}. See all categories`} />
+      <SectionTitle title={title} value={wholeDollars(total, isMasked)} onPress={onSeeAll} accessibilityLabel={`${title}, ${wholeDollars(total, isMasked)}. See all categories`} />
       <View className="mt-3 gap-1.5">
-        {shares.length === 0 ? <Text className="font-sansMed text-base text-textSecondary">Nothing spent yet</Text> : null}
+        {shares.length === 0 ? <Text className="font-sansMed text-base text-textSecondary">{title === 'Expenses' ? 'Nothing spent yet' : 'Nothing in yet'}</Text> : null}
         {shares.map(({ id, name, color, amount }) => (
           <Pressable
             key={id}

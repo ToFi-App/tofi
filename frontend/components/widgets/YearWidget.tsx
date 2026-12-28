@@ -7,7 +7,7 @@ const PLAY = 40
 /** More than the year takes, so it runs off a narrow card instead of wrapping. */
 const NUMERAL_WIDTH = 400
 
-/** The way into the year in review, at the foot of Home's sheet: the year itself, too big for its card. */
+/** The way into the year in review, at the top of Home's sheet: the year itself, too big for its card. */
 export function YearWidget({ year }: { year: number }) {
   return (
     <View style={[shadow.lift, { height: HEIGHT, borderRadius: newTabs.widgetRadius, backgroundColor: newTabs.year.card }]}>

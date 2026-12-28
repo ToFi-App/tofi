@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect } from 'react'
 import { Pressable, Text, View, type DimensionValue } from 'react-native'
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import type { MonthBudget } from '@/components/home/BudgetLine'
@@ -8,33 +8,26 @@ import { TABULAR } from '@/components/widgets/Widget'
 import { colors, newTabsType } from '@/constants/theme'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { wholeDollars } from '@/lib/format/money'
-import type { YearMonth } from '@/lib/transactions/filterByMonth'
 
 const BAR = 28
 /** Room over the bar for "Today". */
 const TODAY = 24
-/** How far today's line runs past the bar, up and down into the ruler. */
+/** How far today's line runs past the bar, above and below. */
 const OVERHANG = 6
-const RULER = 30
-/** The days the ruler names, before the last. */
-const NAMED = [1, 8, 15, 22]
 
 const percent = (share: number): DimensionValue => `${share * 100}%`
 
-interface BudgetRulerProps {
-  month: YearMonth
+interface BudgetProgressProps {
   budget: MonthBudget | null
   onPress: () => void
-  /** Beside the title. */
-  trailing: ReactNode
 }
 
 /**
- * The month's budgets, first on Home's sheet: what's left, over a bar of what's spent, lying along a ruler of the
- * month's days. An even pace would have the bar reach today's line, so short of it is under pace. Teal on track,
+ * The month's budgets, first on Home's sheet: what's left, over a bar of what's spent. An even pace would have
+ * the bar reach today's line, so short of it is under pace. Teal on track,
  * amber ahead of pace, rose over. The way in to setting a budget before there is one.
  */
-export function BudgetRuler({ month, budget, onPress, trailing }: BudgetRulerProps) {
+export function BudgetProgress({ budget, onPress }: BudgetProgressProps) {
   const { isMasked } = useAmountsMasked()
   const spent = budget?.spent ?? 0
   const total = budget?.budget ?? 0
@@ -48,7 +41,7 @@ export function BudgetRuler({ month, budget, onPress, trailing }: BudgetRulerPro
 
   return (
     <View>
-      <SectionTitle title="Budget" onPress={onPress} trailing={trailing} accessibilityLabel={budget ? 'Budget' : 'Set a monthly budget'} />
+      <SectionTitle title="Budget" onPress={onPress} accessibilityLabel={budget ? 'Budget' : 'Set a monthly budget'} />
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
@@ -70,12 +63,11 @@ export function BudgetRuler({ month, budget, onPress, trailing }: BudgetRulerPro
           <View className="overflow-hidden bg-surfaceRaised" style={{ height: BAR, borderRadius: BAR / 2 }}>
             {spent > 0 && budget ? <Fill share={isOver ? 1 : spent / total} color={color} /> : null}
           </View>
-          <Ruler days={new Date(month.year, month.month, 0).getDate()} />
           {elapsed != null ? (
             <>
               <View
                 className="absolute"
-                style={{ left: percent(elapsed), marginLeft: -2.5, top: -OVERHANG, width: 5, height: BAR + OVERHANG + 18, borderRadius: 2.5, borderWidth: 1, borderColor: colors.surface, backgroundColor: colors.textPrimary }}
+                style={{ left: percent(elapsed), marginLeft: -2.5, top: -OVERHANG, width: 5, height: BAR + OVERHANG * 2, borderRadius: 2.5, borderWidth: 1, borderColor: colors.surface, backgroundColor: colors.textPrimary }}
               />
               {/* A box centred on the line, kept inside the sheet on the month's first and last days. */}
               <View className="absolute items-center" style={{ left: percent(Math.min(0.94, Math.max(0.06, elapsed))), marginLeft: -30, width: 60, top: -TODAY - 2 }}>
@@ -85,7 +77,7 @@ export function BudgetRuler({ month, budget, onPress, trailing }: BudgetRulerPro
           ) : null}
         </View>
         {budget ? (
-          <View className="mt-2 flex-row justify-between gap-2">
+          <View className="mt-3 flex-row justify-between gap-2">
             <Text className="font-sansMed text-sm text-textSecondary" style={TABULAR}>
               {wholeDollars(spent, isMasked)} spent
             </Text>
@@ -109,31 +101,4 @@ function Fill({ share, color }: { share: number; color: string }) {
   }, [shown, share])
   const style = useAnimatedStyle(() => ({ width: `${shown.value * 100}%` }))
   return <Animated.View style={[{ minWidth: BAR, height: BAR, borderRadius: BAR / 2, backgroundColor: color }, style]} />
-}
-
-/** A mark for the end of each day, so today's lines up with an even pace. */
-function Ruler({ days }: { days: number }) {
-  const named = [...NAMED, days]
-  return (
-    <View style={{ height: RULER, marginTop: 8 }}>
-      {Array.from({ length: days }, (_, i) => i + 1).map((day) => {
-        const isNamed = named.includes(day)
-        const isLast = day === days
-        return (
-          <View key={day} className="absolute top-0" style={{ left: percent(day / days), marginLeft: isLast ? -1.5 : -0.75 }}>
-            <View style={{ width: 1.5, height: isNamed ? 9 : 5, backgroundColor: isNamed ? colors.textMuted : colors.borderStrong }} />
-          </View>
-        )
-      })}
-      {named.map((day) => (
-        <Text
-          key={day}
-          className={`absolute font-sans text-xs text-textSecondary ${day === days ? 'text-right' : 'text-center'}`}
-          style={{ top: 12, width: 30, left: percent(day / days), marginLeft: day === days ? -30 : -15 }}
-        >
-          {day}
-        </Text>
-      ))}
-    </View>
-  )
 }
