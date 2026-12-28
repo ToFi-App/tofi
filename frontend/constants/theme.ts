@@ -122,6 +122,29 @@ export const auroraBackdrop = {
     stops: ['#BADFD2', '#E6EFEC'],
     pools: { mint: '#78C9B4', sky: '#8DBCE4', lemon: '#EBD88C', lilac: '#BDAFE6' },
   },
+  // Behind the paywall's glass: colour all the way down, since glass over plain white shows nothing.
+  glass: {
+    stops: ['#D3F3E8', '#E3F1FB'],
+    pools: { mint: '#7FDDC6', sky: '#9BCFFF', lemon: '#FFE98A', lilac: '#CDBBFF' },
+  },
+} as const
+
+/** The paywall's panes of glass (GlassPane), and what sits on them. */
+export const glassPane = {
+  /** Light falling across a pane from its top left. */
+  sheen: ['rgba(255,255,255,0.62)', 'rgba(255,255,255,0.28)'],
+  /** Whiter on the floating pane, so what scrolls beneath doesn't muddy its text. */
+  floatingSheen: ['rgba(255,255,255,0.6)', 'rgba(255,255,255,0.3)'],
+  rim: 'rgba(255,255,255,0.85)',
+  /** A white cast in Liquid Glass, so small dark text on it stays easy to read. */
+  liquidTint: 'rgba(255,255,255,0.45)',
+  /** A control resting on a pane, not chosen. */
+  inset: 'rgba(255,255,255,0.42)',
+  /** The two panes fanned out behind the paywall's badge. */
+  fan: {
+    left: ['rgba(15,118,110,0.45)', 'rgba(127,221,198,0.35)'],
+    right: ['rgba(155,135,245,0.5)', 'rgba(155,207,255,0.4)'],
+  },
 } as const
 
 /** The artwork of the plan badges (PlanBadge): the gift of a free trial, the gem of a paid plan. */

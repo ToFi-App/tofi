@@ -327,7 +327,17 @@ ghost       no fill, primary label                 the quietest option under ano
 
 ### PlanCard (top of Settings)
 
-The subscription sits at the top of Settings as a card, not behind a row: the plan with a countdown under it ("Ending in 3 days"), connections as two figures (with a segment bar for a trial's limits), and a plain gear on the plan name's line that opens Apple's subscription screen. It wears the paywall's gradient a few shades deeper (`AuroraBackdrop tone="card"`), with the paywall's pieces on it: white icon well and unused bar segments. The badge is custom art (`PlanBadge`): a gift for the free trial, a cut gem for a paid plan. What unlinking costs is said in the unlink alert, not here. With no plan, or one that ended, the same card (`PlanCardFrame`) says so, shows what a plan gives as three icons, and leads to the paywall. Hidden for anyone on their own Plaid keys.
+The subscription sits at the top of Settings as a card, not behind a row: the plan with a countdown under it ("Ending in 3 days"), connections as two figures (with a segment bar for a trial's limits), and a plain gear on the plan name's line that opens Apple's subscription screen. It wears the aurora gradient a few shades deeper than the tour's (`AuroraBackdrop tone="card"`), with a white icon well and unused bar segments. The badge is custom art (`PlanBadge`): a gift for the free trial, a cut gem for a paid plan. What unlinking costs is said in the unlink alert, not here. With no plan, or one that ended, the same card (`PlanCardFrame`) says so, shows what a plan gives as three icons, and leads to the paywall. Hidden for anyone on their own Plaid keys.
+
+### Paywall
+
+Three layers of glass over a full-colour aurora (`AuroraBackdrop tone="glass"`, coloured to the foot because glass over white shows nothing):
+
+1. **Emblem** (`GlassBadge`): the plan's badge on a pane, two tinted panes fanned behind it. Dropped on screens under 700pt.
+2. **Content pane** (`GlassPane`): the trial's timeline, or what a plan gives, on a frosted system material.
+3. **Dock** (`GlassPane layer="floating"`): the tour link, both plans side by side, the button, Not Now and the legal links. Content scrolls beneath it. Liquid Glass from iOS 26, the frosted material before.
+
+Only the floating layer is Liquid Glass, and controls on it take plain translucent fills, never glass on glass. The price Apple charges is the largest text on each plan, and the trial's terms sit right under its button. No countdowns, invented reviews or guilt copy, and Not Now is never hidden.
 
 ### SecretInput
 
