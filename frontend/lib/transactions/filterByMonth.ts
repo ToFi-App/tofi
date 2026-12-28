@@ -30,6 +30,11 @@ export function monthLabel({ year, month }: YearMonth): string {
   return `${MONTH_NAMES[month - 1]} ${year}`
 }
 
+/** The month alone, without its year. */
+export function monthName({ month }: YearMonth): string {
+  return MONTH_NAMES[month - 1]
+}
+
 export function currentMonth(): YearMonth {
   const now = new Date()
   return { year: now.getFullYear(), month: now.getMonth() + 1 }

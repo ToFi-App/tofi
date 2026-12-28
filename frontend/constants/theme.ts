@@ -401,3 +401,49 @@ export const yearWrapColors = {
   banner: { stops: ['#F97316', '#EC4899'], ink: '#FFFFFF' },
   confetti: ['#FDE047', '#FFFFFF', '#5EEAD4', '#FB923C', '#F9A8D4', '#86EFAC'],
 } as const
+
+/**
+ * The redesigned tabs (the new-tabs flag): white widgets on a tinted page, each with its own colour and
+ * one clear picture. Home keeps its sheet, under hills drawn from the month's spending.
+ */
+export const newTabs = {
+  widgetRadius: 26,
+  /** Home's sheet, a shade off white so the widgets stand out on it. */
+  sheet: '#F1F6F4',
+  hills: { sky: [heroGradient.stops[0], '#F4F8F1', '#FDF3E4'], far: '#D5E8E3', middle: '#B5D8D1', near: '#7DBBB1', mist: '#FDF3E4' },
+  /** Each page's tint, top to bottom. Net Worth's follows its chart. */
+  tints: {
+    calendar: ['#DDECF6', '#EDF5FA', '#F6FAFC'],
+    up: ['#DCF2E2', '#ECF7EF', '#F5F9F6'],
+    down: ['#FFE7D6', '#FFF1E6', '#F8F4F0'],
+    settings: ['#DDEDE9', '#EDF5F2', '#F4F7F5'],
+  },
+  /** A control's track on a tinted page. */
+  track: 'rgba(60,60,50,0.08)',
+  rule: '#ECEEEA',
+  /** Light to deep, for rings, bars and icon tiles. */
+  gradients: {
+    teal: ['#5CCDB9', '#0F766E'],
+    amber: ['#FFC14D', '#D97706'],
+    rose: ['#FF7BA5', '#E11D48'],
+    green: ['#5BD6A0', '#0B8A5A'],
+    blue: ['#6AA5FF', '#2464DB'],
+    violet: ['#8E7BFF', '#5B3FE0'],
+    orange: ['#FF9A5C', '#F2590F'],
+    slate: ['#A9B2BF', '#6B7683'],
+    ink: ['#5A5A60', '#1C1C1E'],
+  },
+  year: { sky: ['#0C5D57', '#1C9384', '#8AD3C0'], sun: '#FFE2B0', far: '#4FB3A3', near: '#0F6F66' },
+} as const
+
+export type NewTabsGradient = keyof typeof newTabs.gradients
+export type PageTintName = keyof typeof newTabs.tints
+
+/** The redesigned tabs' figures and titles, in the paywall's typeface, on 4pt line heights. */
+export const newTabsType = {
+  hero: { fontFamily: fontFamily.brand, fontSize: 52, lineHeight: 60, letterSpacing: -1.6 },
+  balance: { fontFamily: fontFamily.brand, fontSize: 44, lineHeight: 52, letterSpacing: -1.3 },
+  title: { fontFamily: fontFamily.brand, fontSize: 34, lineHeight: 40, letterSpacing: -1 },
+  figure: { fontFamily: fontFamily.brand, fontSize: 28, lineHeight: 36, letterSpacing: -0.8 },
+  small: { fontFamily: fontFamily.brand, fontSize: 20, lineHeight: 24, letterSpacing: -0.5 },
+} as const

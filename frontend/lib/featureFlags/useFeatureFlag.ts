@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
+import { demo } from '@/lib/demo'
 import { featureFlagClient } from './client'
+
+const isOn = (key: string) => (demo ? demo.flags.has(key) : featureFlagClient?.isFeatureEnabled(key) === true)
 
 /**
  * Whether a feature flag is on for the signed-in user. Off until PostHog says otherwise: with no
@@ -12,12 +15,12 @@ import { featureFlagClient } from './client'
  * Flag keys are the ones created in PostHog (docs/feature-flags.md).
  */
 export function useFeatureFlag(key: string): boolean {
-  const [enabled, setEnabled] = useState(() => featureFlagClient?.isFeatureEnabled(key) === true)
+  const [enabled, setEnabled] = useState(() => isOn(key))
 
   useEffect(() => {
     const client = featureFlagClient
     if (!client) return
-    const read = () => setEnabled(client.isFeatureEnabled(key) === true)
+    const read = () => setEnabled(isOn(key))
     read()
     return client.onFeatureFlags(read)
   }, [key])

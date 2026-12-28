@@ -52,7 +52,7 @@ export function compareDailySpend(currentDays: DayPoint[], previousDays: DayPoin
  * evening the day's purchases can already be dated tomorrow. Dropping those left this total short
  * of Home's for the same month.
  */
-function dailySpend(monthFeed: FeedItem[], month: YearMonth, today: Date): DayPoint[] {
+export function dailySpend(monthFeed: FeedItem[], month: YearMonth, today: Date): DayPoint[] {
   const daysInMonth = new Date(month.year, month.month, 0).getDate()
   const isCurrentMonth = month.year === today.getFullYear() && month.month === today.getMonth() + 1
   let lastDay = isCurrentMonth ? today.getDate() : daysInMonth

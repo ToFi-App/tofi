@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import { Pressable, Text, View, useWindowDimensions } from 'react-native'
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import Animated, { Extrapolation, interpolate, useAnimatedRef, useAnimatedStyle } from 'react-native-reanimated'
 import { useCollapseOnScroll } from '@/hooks/useCollapseOnScroll'
 import { useLazyScopeOnScroll } from '@/hooks/useLazyScopeOnScroll'
@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { router, useFocusEffect } from 'expo-router'
 import { setStatusBarStyle } from 'expo-status-bar'
-import { colors, heroGradient, pageBackdrop } from '@/constants/theme'
+import { colors, heroGradient, newTabs, pageBackdrop } from '@/constants/theme'
 import { useTransactionFeed } from '@/hooks/useTransactionFeed'
 import { usePullToRefresh } from '@/hooks/usePullToRefresh'
 import { useAccounts } from '@/hooks/useAccounts'
@@ -27,13 +27,18 @@ import { useSelectedAccountFilter } from '@/hooks/useSelectedAccountFilter'
 import { useMonthCategories } from '@/hooks/useMonthCategories'
 import { aggregateMonth } from '@/lib/transactions/aggregateMonth'
 import { budgetStatus } from '@/lib/budgets/budgetMath'
-import { compareWithPreviousMonth } from '@/lib/budgets/monthComparison'
+import { compareWithPreviousMonth, dailySpend } from '@/lib/budgets/monthComparison'
+import { lastDaysSpend } from '@/lib/home/widgets'
+import { useNewTabs } from '@/lib/featureFlags/newTabs'
 import { MonthHeadline } from '@/components/home/MonthHeadline'
 import { BudgetLine } from '@/components/home/BudgetLine'
 import { SavingsRate } from '@/components/home/SavingsRate'
 import { COLLAPSED_BAR_HEIGHT, CollapsedMonthBar } from '@/components/home/CollapsedMonthBar'
 import { CategorySummaryCard } from '@/components/home/CategorySummaryCard'
 import { YearWrapBanner } from '@/components/home/YearWrapBanner'
+import { HillsHeadline } from '@/components/home/HillsHeadline'
+import { HomeWidgets } from '@/components/home/HomeWidgets'
+import { HillsBackdrop } from '@/components/widgets/HillsBackdrop'
 import { HomeHeader } from '@/components/home/HomeHeader'
 import { LinearGradient } from 'expo-linear-gradient'
 import { HeroBackground } from '@/components/home/HeroBackground'
@@ -53,6 +58,8 @@ const SCREEN_PADDING = 20
 /** How far the sheet of tiles rides up over the bottom of the top section. */
 const SHEET_OVERLAP = 24
 const SHEET_RADIUS = 28
+/** With new-tabs on, the open sky and hills between the month's figures and the sheet. */
+const HILLS_HEIGHT = 112
 /** Cast upward, onto the top section: the sheet reads as lying over it rather than beside it. */
 const SHEET_SHADOW = {
   shadowColor: '#000',
@@ -63,6 +70,7 @@ const SHEET_SHADOW = {
 }
 
 export default function DashboardScreen() {
+  const isNew = useNewTabs()
   const [month, setMonth] = useSelectedMonth()
   const [selectedAccountId, setSelectedAccountId] = useSelectedAccountFilter()
   const [view, setView] = useState<'grid' | 'chart'>('grid')
@@ -115,6 +123,23 @@ export default function DashboardScreen() {
   }, [accountFilteredFeed, month])
   // This month against last as running totals — every category, budgeted or not — for the chart view.
   const comparison = useMemo(() => compareWithPreviousMonth(accountFilteredFeed, month), [accountFilteredFeed, month])
+
+  // The hills behind the month: its spending day by day, and the two months' before it. Only with new-tabs on.
+  const hills = useMemo(() => {
+    if (!isNew) return null
+    const today = new Date()
+    const daysOf = (target: YearMonth) => {
+      const spent = dailySpend(filterByMonth(accountFilteredFeed, target), target, today).map((d) => d.amount)
+      // The rest of a month still running is level ground, so every range spans a whole month.
+      return Array.from({ length: new Date(target.year, target.month, 0).getDate() }, (_, i) => spent[i] ?? 0)
+    }
+    const previous = shiftMonth(month, -1)
+    return { month: daysOf(month), previous: daysOf(previous), earlier: daysOf(shiftMonth(previous, -1)) }
+  }, [isNew, accountFilteredFeed, month])
+  const week = useMemo(
+    () => (isNew && isCurrentMonth ? lastDaysSpend(accountFilteredFeed) : null),
+    [isNew, isCurrentMonth, accountFilteredFeed],
+  )
 
   // The top section scrolls away over the sheet. Once it has, the sheet comes to rest just under a
   // slim bar that keeps the month in view; the scroll snaps to fully open or fully collapsed, so the
@@ -226,7 +251,7 @@ export default function DashboardScreen() {
             snapToOffsets={collapseAt > 0 ? [0, collapseAt] : undefined}
             snapToEnd={false}
             // The sheet's colour under it, so pulling past the bottom never shows the mint behind it.
-            style={{ backgroundColor: pageBackdrop.sheet.stops[pageBackdrop.sheet.stops.length - 1] }}
+            style={{ backgroundColor: isNew ? newTabs.sheet : pageBackdrop.sheet.stops[pageBackdrop.sheet.stops.length - 1] }}
           >
             {/* The gradient's top colour above the section too, so pulling down to refresh stays on it. */}
             <View style={{ position: 'absolute', top: -1000, left: 0, right: 0, height: 1000, backgroundColor: heroTop }} />
@@ -235,16 +260,20 @@ export default function DashboardScreen() {
                 with the section and stays at full strength while only the contents fade, so the section
                 never washes out as it collapses. */}
             <View onLayout={(e) => setHeroHeight(e.nativeEvent.layout.height)}>
-              <HeroBackground />
+              {hills ? <HillsBackdrop {...hills} covered={SHEET_OVERLAP} /> : <HeroBackground />}
               <Animated.View
                 style={[
-                  { paddingHorizontal: SCREEN_PADDING, paddingTop: 16, paddingBottom: SHEET_OVERLAP + 32, gap: 28 },
+                  { paddingHorizontal: SCREEN_PADDING, paddingTop: 16, paddingBottom: SHEET_OVERLAP + (isNew ? HILLS_HEIGHT : 32), gap: isNew ? 20 : 28 },
                   heroStyle,
                 ]}
               >
                 {summaryHeader}
                 {errorBanner}
-                <MonthHeadline totalExpense={totalExpense} totalIncome={totalIncome} />
+                {isNew ? (
+                  <HillsHeadline totalExpense={totalExpense} totalIncome={totalIncome} />
+                ) : (
+                  <MonthHeadline totalExpense={totalExpense} totalIncome={totalIncome} />
+                )}
               </Animated.View>
             </View>
 
@@ -256,12 +285,12 @@ export default function DashboardScreen() {
                 {
                   marginTop: -SHEET_OVERLAP,
                   minHeight: windowHeight - COLLAPSED_BAR_HEIGHT,
-                  paddingHorizontal: SCREEN_PADDING,
-                  paddingTop: 20,
+                  paddingHorizontal: isNew ? 16 : SCREEN_PADDING,
+                  paddingTop: isNew ? 16 : 20,
                   // Clears the floating tab bar, which the scroll view's automatic inset doesn't account
                   // for here, so the last row of tiles can scroll up above it (as the Charts pages do).
                   paddingBottom: insets.bottom + 88,
-                  gap: 24,
+                  gap: isNew ? 12 : 24,
                 },
                 SHEET_SHADOW,
                 sheetCornerStyle,
@@ -269,7 +298,27 @@ export default function DashboardScreen() {
             >
               {/* The backdrop; it carries the sheet's top corners itself (squaring off with them as the
                   top section collapses), since clipping the sheet would clip its shadow too. */}
-              <PageBackdrop variant="sheet" rim cornerStyle={sheetCornerStyle} />
+              {isNew ? (
+                <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: newTabs.sheet }, sheetCornerStyle]} />
+              ) : (
+                <PageBackdrop variant="sheet" rim cornerStyle={sheetCornerStyle} />
+              )}
+              {isNew ? (
+                <HomeWidgets
+                  month={month}
+                  comparison={comparison}
+                  budget={monthBudget}
+                  totalIncome={totalIncome}
+                  totalExpense={totalExpense}
+                  expenseTiles={expenseTiles}
+                  week={week}
+                  onBudgets={() => router.push({ pathname: '/(tabs)/(home)/budgets', params: monthParams(month) })}
+                  onExpenses={() => router.push({ pathname: '/(tabs)/(home)/categories', params: { mode: 'expense' } })}
+                  onIncome={() => router.push({ pathname: '/(tabs)/(home)/categories', params: { mode: 'income' } })}
+                  onCashFlow={() => changeView('chart', 1)}
+                />
+              ) : (
+                <>
               {/* The year-end recap's way in, only while its feature flag is on. */}
               <YearWrapBanner />
               {/* How the month is going: against the budget across the top, then against last month and
@@ -311,6 +360,8 @@ export default function DashboardScreen() {
                   onPress={() => router.push({ pathname: '/(tabs)/(home)/categories', params: { mode: 'income' } })}
                 />
               ) : null}
+                </>
+              )}
             </Animated.View>
           </Animated.ScrollView>
           </LazyImageScope>
