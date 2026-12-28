@@ -729,7 +729,7 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
 - **Colour still means health.** The budget bar is amber or rose as everywhere else; on track it's
   the savings' green on Home's sheet, and teal elsewhere. Spending is red and money in
   green wherever an amount shows.
-- **Figures** are in Bricolage Grotesque, everything else in Inter.
+- **Figures** are in Bricolage Grotesque, everything else in Inter, and so are Calendar's totals, to match the rows under them.
 - **Figures run to a new value** (`CountUp`) in 0.9s, rather than jump: Home's, Calendar's totals, a page's total and Net
   Worth's balances. One that changed while its screen was away waits and runs when it's back, and Net Worth's also counts
   from what was last seen before the app closed. Nothing runs while a chart is being read.
