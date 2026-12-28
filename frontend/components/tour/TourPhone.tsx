@@ -10,7 +10,7 @@ import { tourSample } from '@/lib/tour/sample'
 const PHONE_SHARE = 0.8
 const BEZEL = 7
 const CORNER = 44
-const STATUS_BAR = 54
+export const STATUS_BAR = 54
 /** Each redesigned page's colour once its backdrop has run out. */
 const PAGE: Record<PageTintName, string> = {
   calendar: newTabs.ridge.ground,

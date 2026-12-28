@@ -2,11 +2,9 @@ import { useMemo } from 'react'
 import { Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native'
 import { CalendarCell } from '@/components/transactions/CalendarCell'
 import { CountUp } from '@/components/ui/CountUp'
-import { Widget } from '@/components/widgets/Widget'
 import { usePageTint } from '@/components/widgets/PageTint'
-import { colors, newTabs, newTabsType, shadow } from '@/constants/theme'
+import { colors, fontSize, newTabs, shadow } from '@/constants/theme'
 import { formatMaskableAmount, shortDollars } from '@/lib/format/money'
-import { fitLine } from '@/lib/ui/fitLine'
 import { figureWidth } from '@/lib/home/fitScale'
 import type { MonthAggregate } from '@/lib/transactions/aggregateMonth'
 import type { CalendarShade, DayActivity, DayHeat, DaySquare } from '@/lib/transactions/daySquares'
@@ -18,7 +16,6 @@ const NO_HEAT: DayHeat = { tone: 'expense', intensity: 0 }
 
 /** A day's margins and border, either side of its amount. */
 const DAY_EDGES = 5
-const CENTS_SIZE = 13
 /** Between a total and the one before it. */
 const TOTAL_INSET = 12
 
@@ -47,7 +44,7 @@ interface MonthCardProps {
 /**
  * The Calendar's month: a card like the day cards below it, lifted by the same shadow so it holds its
  * own on a white page, with each day shaded by what it spent and the month's totals at its foot. With
- * new-tabs on it's the redesign's white card, over the page's hills.
+ * new-tabs on it's nearly white, with a little of the page's hills coming through.
  */
 export function MonthCard({
   month,
@@ -101,7 +98,7 @@ export function MonthCard({
         ))}
       </View>
 
-      <View className={isNew ? 'mx-1 mb-1 mt-3 border-t pt-4' : 'mt-3 border-t px-2 pt-3'} style={{ borderColor: isNew ? newTabs.rule : colors.border }}>
+      <View className={isNew ? 'mx-1 mt-1 border-t pt-2.5' : 'mt-3 border-t px-2 pt-3'} style={{ borderColor: colors.border }}>
         {isNew ? (
           <CountUp value={totalIncome}>
             {(income) => (
@@ -120,9 +117,7 @@ export function MonthCard({
   if (isNew) {
     return (
       <View className="mx-5 mb-4" onLayout={onLayout}>
-        <Widget isFlush style={{ paddingVertical: 12, paddingHorizontal: 12 }}>
-          {contents}
-        </Widget>
+        <View style={[newTabs.frost, { borderRadius: newTabs.widgetRadius, padding: 12 }]}>{contents}</View>
       </View>
     )
   }
@@ -134,42 +129,33 @@ export function MonthCard({
 }
 
 /**
- * The redesign's totals under the month: side by side, dollars large and cents small. All three shorten together where
- * one of them wouldn't fit, so they still compare.
+ * The redesign's totals under the month, in the transaction rows' type: out to both edges of the card, with the middle
+ * one centred. All three shorten together where one of them wouldn't fit, so they still compare.
  */
 export function MonthTotals({ income, expenses, width, isMasked }: { income: number; expenses: number; width: number; isMasked: boolean }) {
+  const { fontScale } = useWindowDimensions()
   const totals = [
     { label: 'Income', amount: income, color: colors.income },
     { label: 'Expenses', amount: expenses, color: colors.expense },
     { label: 'Balance', amount: income - expenses, color: colors.textPrimary },
   ]
-  const { fontScale } = useWindowDimensions()
   const room = (width / totals.length - TOTAL_INSET) / fontScale
-  const isShort = totals.some(({ amount }) => {
-    const text = formatMaskableAmount(amount, false)
-    return figureWidth(text.slice(0, -3), newTabsType.small.fontSize) + figureWidth(text.slice(-3), CENTS_SIZE) > room
-  })
+  const isShort = totals.some(({ amount }) => figureWidth(formatMaskableAmount(amount, false), fontSize.base) > room)
   return (
     <View className="flex-row px-1">
       {totals.map(({ label, amount, color }, i) => {
         const text = formatMaskableAmount(amount, isMasked)
-        const cents = isMasked || isShort ? '' : text.slice(-3)
-        const dollars = isShort ? shortDollars(amount, isMasked) : cents ? text.slice(0, -3) : text
-        // With its cents it's known to fit; without, larger text on the phone can still need a smaller size.
-        const type = cents ? newTabsType.small : fitLine(dollars, newTabsType.small, room, 1)
         return (
           <View
             key={label}
-            className="gap-1"
-            // Out to both edges of the card, with the middle one centred, so no side is left empty.
+            className="gap-0.5"
             style={{ flex: 1, alignItems: (['flex-start', 'center', 'flex-end'] as const)[i] }}
             accessible
             accessibilityLabel={`${label} ${text}`}
           >
-            <Text className="font-sansMed text-sm text-textSecondary">{label}</Text>
-            <Text style={[type, { color, fontVariant: ['tabular-nums'] }]} numberOfLines={1}>
-              {dollars}
-              {cents ? <Text style={{ fontSize: CENTS_SIZE, letterSpacing: 0 }}>{cents}</Text> : null}
+            <Text className="font-sansMed text-xs text-textSecondary">{label}</Text>
+            <Text className="font-sansSemi text-base" style={{ color, fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit>
+              {isShort ? shortDollars(amount, isMasked) : text}
             </Text>
           </View>
         )

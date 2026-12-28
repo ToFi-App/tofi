@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Text, useWindowDimensions, View } from 'react-native'
 import { accountFallbackIcon } from '@/components/accounts/AccountRow'
 import { HoldingDetail } from '@/components/accounts/HoldingDetail'
@@ -13,6 +13,7 @@ import { DayGroupedTransactions } from '@/components/transactions/DayGroupedTran
 import { LinkedTransactions } from '@/components/transactions/LinkedTransactions'
 import { TransactionSummary } from '@/components/transactions/TransactionSummary'
 import { SheetHeader } from '@/components/ui/SheetHeader'
+import { STATUS_BAR } from '@/components/tour/TourPhone'
 import { Arrives, useCountTo, useMoments } from '@/components/tour/motion'
 import { ChartPageFade } from '@/components/widgets/ChartPageFade'
 import { usePageTint } from '@/components/widgets/PageTint'
@@ -103,12 +104,17 @@ export function CalendarScreen({ isPlaying }: TourScreenProps) {
     }
   }, [feed, categoryById, day])
   const hills = useMonthHills(feed, TOUR_MONTH, 'spending', usePageTint() != null)
-  const [cardFoot, setCardFoot] = useState(0)
+  const { height } = useWindowDimensions()
   const latest = useMemo(() => groupByDay(feed).slice(0, 3).flatMap((group) => group.items), [feed])
 
   return (
     <View className="pt-4">
-      {hills ? <RidgeBackdrop month={hills.month} previous={hills.previous} groundY={cardFoot} /> : null}
+      {hills ? (
+        // The phone's whole screen, its status bar too.
+        <View className="absolute left-0 right-0" style={{ top: -STATUS_BAR, height: height - STATUS_BAR }}>
+          <RidgeBackdrop month={hills.month} previous={hills.previous} />
+        </View>
+      ) : null}
       <MonthCard
         month={TOUR_MONTH}
         spendByDay={month.spendByDay}
@@ -120,7 +126,6 @@ export function CalendarScreen({ isPlaying }: TourScreenProps) {
         onDatePress={nothing}
         shadeMode="category"
         isMasked={false}
-        onLayout={(e) => setCardFoot(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
       />
       <Days items={latest} />
     </View>

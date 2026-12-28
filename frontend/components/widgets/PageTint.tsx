@@ -16,3 +16,8 @@ export function usePageTopColor(): string {
   const tint = usePageTint()
   return tint ? newTabs.tints[tint] : pageBackdrop.stops[0]
 }
+
+/** A card's look on Calendar's redesigned page, over its plain white and shadow; null anywhere else. */
+export function useFrost(): typeof newTabs.frost | null {
+  return usePageTint() === 'calendar' ? newTabs.frost : null
+}

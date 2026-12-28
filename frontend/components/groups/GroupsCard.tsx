@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { usePageTint } from '@/components/widgets/PageTint'
+import { useFrost, usePageTint } from '@/components/widgets/PageTint'
 import { colors, newTabsType, shadow } from '@/constants/theme'
 import { MASKED_AMOUNT, formatAmount, formatMaskableAmount } from '@/lib/format/money'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
@@ -18,9 +18,10 @@ import { GroupIcon } from './GroupIcon'
 function GroupsCardComponent({ summaries, onOpen }: { summaries: GroupSummary[]; onOpen: (groupId: string) => void }) {
   const { isMasked } = useAmountsMasked()
   const isNew = usePageTint() != null
+  const frost = useFrost()
   if (summaries.length === 0) return null
   return (
-    <View className={`mx-5 rounded-xl bg-surface px-4 ${isNew ? 'mb-6' : 'mb-3'}`} style={shadow.sm}>
+    <View className={`mx-5 rounded-xl bg-surface px-4 ${isNew ? 'mb-6' : 'mb-3'}`} style={frost ?? shadow.sm}>
       <View className={isNew ? 'pb-3 pt-4' : 'pb-1 pt-3'}>
         <Text
           className={isNew ? undefined : 'font-sansSemi text-base text-textPrimary'}

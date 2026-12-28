@@ -713,9 +713,10 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
   height. An expense takes all three from 50% of the month, two from 15% and one below (`sizedRows`); income is all ones. Its share is at the top right and
   its budget as a ring round its icon. Budgets, a category's own sheet and Cash flow keep the current look.
 - **Charts are flat colour**, one per thing; no gradients across a donut or a gauge.
-- **Calendar**'s month is a white card, its days drawn as in the current look, over Home's hills at midday
-  where Home is early morning (`RidgeBackdrop`): they stand behind the card's foot, drawn from this month's days and last
-  month's, and run out into the page under the groups and transactions.
+- **Calendar**'s cards, the month's and those under it, are 90% white with a bright edge (`newTabs.frost`), so a little of the
+  hills comes through. They're Home's hills at midday where Home is early morning (`RidgeBackdrop`), drawn from this
+  month's days and last month's. They grow as Home's do, and stay where they are on the screen while the page scrolls over
+  them. The month's days are drawn as in the current look, their shades on the card itself.
 - **Home and Calendar are one walk through the same land in a day.** Home sets out among the hills in the early morning;
   Calendar is further along at midday. The ridges are always real: a month's spending, day by day.
 - **Net Worth** has no hills: its chart is the picture. The page is white behind it and eases into a pale tint under it
@@ -729,7 +730,7 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
 - **Colour still means health.** The budget bar is amber or rose as everywhere else; on track it's
   the savings' green on Home's sheet, and teal elsewhere. Spending is red and money in
   green wherever an amount shows.
-- **Figures** are in Bricolage Grotesque, everything else in Inter.
+- **Figures** are in Bricolage Grotesque, everything else in Inter, and so are Calendar's totals, to match the rows under them.
 - **Figures run to a new value** (`CountUp`) in 0.9s, rather than jump: Home's, Calendar's totals, a page's total and Net
   Worth's balances. One that changed while its screen was away waits and runs when it's back, and Net Worth's also counts
   from what was last seen before the app closed. Nothing runs while a chart is being read.

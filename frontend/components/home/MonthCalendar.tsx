@@ -8,7 +8,7 @@ import { CALENDAR_BAR_HEIGHT, CollapsedCalendarBar } from '@/components/home/Col
 import type { DayOffset } from '@/lib/transactions/dayStrip'
 import { RidgeBackdrop } from '@/components/widgets/RidgeBackdrop'
 import { usePageTint } from '@/components/widgets/PageTint'
-import { colors, newTabs } from '@/constants/theme'
+import { colors } from '@/constants/theme'
 import { useMonthHills } from '@/hooks/useMonthHills'
 import { useTransactionFeed } from '@/hooks/useTransactionFeed'
 import { usePullToRefresh } from '@/hooks/usePullToRefresh'
@@ -293,6 +293,8 @@ function MonthCalendarContent({
       {/* Its own box, so the bar's top edge is this view's, under the safe area — not the safe area
           view's, whose padding it would otherwise sit inside. */}
       <View style={{ flex: 1 }}>
+        {/* Still, with the page scrolling over it. */}
+        {hills ? <RidgeBackdrop month={hills.month} previous={hills.previous} /> : null}
         {/* The swipe wraps the scroll view alone: the collapsed bar beside it scrolls its days
             sideways, and keeps that drag for itself. */}
         <GestureDetector gesture={monthSwipe}>
@@ -311,13 +313,11 @@ function MonthCalendarContent({
               }}
               contentInsetAdjustmentBehavior="automatic"
               contentContainerStyle={{ paddingBottom: 40 }}
-              style={hills ? { backgroundColor: newTabs.ridge.ground } : undefined}
               refreshControl={refreshControl}
               // Settles fully open or fully collapsed near the top, as Home does; free below that.
               snapToOffsets={collapseAt > 0 ? [0, collapseAt] : undefined}
               snapToEnd={false}
             >
-              {hills ? <RidgeBackdrop month={hills.month} previous={hills.previous} groundY={monthLayerTop + calendarBottom} /> : null}
               <View className="gap-5 px-5 pb-4 pt-4">
                 {renderHeader(availableMonths)}
                 <LoadErrorBanner message="Something went wrong loading your transactions." />
