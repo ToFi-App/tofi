@@ -2,7 +2,7 @@ import { useEffect, useState, type ComponentType } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { AuroraBackdrop } from '@/components/subscription/AuroraBackdrop'
+import { SkyBackdrop } from '@/components/subscription/SkyBackdrop'
 import { TourPhone } from '@/components/tour/TourPhone'
 import {
   CalendarScreen,
@@ -15,7 +15,7 @@ import {
 } from '@/components/tour/TourScreens'
 import { Button } from '@/components/ui/Button'
 import { SwipeViews } from '@/components/ui/SwipeViews'
-import { colors, hexToRgba } from '@/constants/theme'
+import { colors, hexToRgba, paywallType } from '@/constants/theme'
 
 const PAGES: { title: string; body: string; Screen: ComponentType<TourScreenProps> }[] = [
   { title: 'Your month in color', body: 'Each day takes the colors of what you bought.', Screen: CalendarScreen },
@@ -45,7 +45,7 @@ export function Tour({ doneLabel, onDone, exits }: TourProps) {
 
   return (
     <View className="flex-1">
-      <AuroraBackdrop />
+      <SkyBackdrop />
       <View className="flex-1" style={{ paddingTop: insets.top }}>
         <View className={`flex-row px-5 pt-2 ${exits.length > 1 ? 'justify-between' : 'justify-end'}`}>
           {exits.map(({ label, onPress }) => (
@@ -59,12 +59,13 @@ export function Tour({ doneLabel, onDone, exits }: TourProps) {
           {PAGES.map(({ title, body, Screen }, i) => (
             // Every page stays mounted, so without this a screen reader would read all of them at once.
             <View key={title} className="flex-1 overflow-hidden" accessibilityElementsHidden={i !== index}>
-              <View className="gap-1.5 px-5 pb-6 pt-4">
+              <View className="gap-2 px-5 pb-6 pt-4">
                 <Text
                   accessibilityRole="header"
                   numberOfLines={1}
                   adjustsFontSizeToFit
-                  className="text-center font-display text-xl text-textPrimary"
+                  className="text-center text-textPrimary"
+                  style={paywallType.tourTitle}
                 >
                   {title}
                 </Text>
@@ -97,7 +98,7 @@ export function Tour({ doneLabel, onDone, exits }: TourProps) {
               />
             ))}
           </View>
-          <Button label={isLast ? doneLabel : 'Next'} onPress={() => (isLast ? onDone() : setIndex(index + 1))} />
+          <Button size="large" label={isLast ? doneLabel : 'Next'} onPress={() => (isLast ? onDone() : setIndex(index + 1))} />
         </View>
       </View>
     </View>

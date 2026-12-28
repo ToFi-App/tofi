@@ -20,11 +20,13 @@ export function GlassButton({
   accessibilityLabel,
   children,
   active = false,
+  disabled = false,
 }: {
   onPress: () => void
   accessibilityLabel: string
   children: ReactNode
   active?: boolean
+  disabled?: boolean
 }) {
   return (
     <Pressable
@@ -32,7 +34,8 @@ export function GlassButton({
         haptics.tap()
         onPress()
       }}
-      hitSlop={4} accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={active ? { selected: true } : undefined}>
+      disabled={disabled}
+      hitSlop={4} accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={active || disabled ? { selected: active, disabled } : undefined}>
       {({ pressed }) => {
         const style = {
           width: GLASS_BUTTON_SIZE,

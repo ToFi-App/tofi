@@ -8,9 +8,11 @@ interface ButtonProps {
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
   disabled?: boolean
   loading?: boolean
+  /** 'large' is 56pt, for the one action a whole screen leads to. */
+  size?: 'regular' | 'large'
 }
 
-export function Button({ label, onPress, variant = 'primary', disabled, loading }: ButtonProps) {
+export function Button({ label, onPress, variant = 'primary', disabled, loading, size = 'regular' }: ButtonProps) {
   const isDisabled = disabled || loading
 
   // Secondary is iOS's neutral fill: a grey outline vanished on the app's white cards, and a teal
@@ -38,7 +40,7 @@ export function Button({ label, onPress, variant = 'primary', disabled, loading 
       disabled={isDisabled}
       accessibilityRole="button"
       accessibilityState={{ disabled: isDisabled }}
-      className={`h-[52px] flex-row items-center justify-center rounded-lg px-5 active:opacity-80 ${containerClass} ${
+      className={`${size === 'large' ? 'h-[56px]' : 'h-[52px]'} flex-row items-center justify-center rounded-lg px-5 active:opacity-80 ${containerClass} ${
         isDisabled ? 'opacity-40' : ''
       }`}
     >

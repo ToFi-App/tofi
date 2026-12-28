@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { borderRadius, colors, shadow } from '@/constants/theme'
+import { borderRadius, colors, paywallType, shadow } from '@/constants/theme'
 import { perCycle, type PlanCycle, type PlanOffer } from '@/lib/subscription/purchases'
 import { haptics } from '@/lib/ui/haptics'
 
@@ -13,10 +13,10 @@ interface PlanChoiceProps {
   disabled?: boolean
 }
 
-/** Monthly or annual. What Apple charges is the largest price on each, as App Review requires. */
+/** Monthly or annual, side by side on the paywall's glass. What Apple charges is the largest price on each, as App Review requires. */
 export function PlanChoice({ offers, selected, onSelect, disabled }: PlanChoiceProps) {
   return (
-    <View className="gap-3" accessibilityRole="radiogroup">
+    <View className="flex-row gap-2" accessibilityRole="radiogroup">
       {offers.map((offer) => {
         const { cycle, savings, pricePerMonth } = offer
         const isSelected = cycle === selected
@@ -38,32 +38,37 @@ export function PlanChoice({ offers, selected, onSelect, disabled }: PlanChoiceP
             ]
               .filter(Boolean)
               .join(', ')}
-            className="flex-row items-center gap-3 border-2 px-4 py-3"
+            className="flex-1 border-2"
             style={[
-              { borderRadius: borderRadius.lg },
+              // The border counts towards the 16 inside each edge.
+              { borderRadius: borderRadius.lg, padding: 14 },
               isSelected
                 ? { borderColor: colors.primary, backgroundColor: colors.surface, ...shadow.card }
-                : { borderColor: colors.frostCardBorder, backgroundColor: colors.frostCard },
+                : { borderColor: colors.primaryHairline, backgroundColor: colors.frostCard },
             ]}
           >
-            <Ionicons
-              name={isSelected ? 'checkmark-circle' : 'ellipse-outline'}
-              size={24}
-              color={isSelected ? colors.primary : colors.borderStrong}
-            />
-            <View className="flex-1 gap-0.5">
-              <View className="flex-row items-center gap-2">
-                <Text className="font-sansSemi text-md text-textPrimary">{NAMES[cycle]}</Text>
-                {savings ? (
-                  <View className="rounded-full bg-primary px-2 py-0.5">
-                    <Text className="font-sansSemi text-xs text-textInverse">Save {savings}%</Text>
-                  </View>
-                ) : null}
+            {savings ? (
+              // Over the tile's top edge: beside the name there's no room for both.
+              <View className="absolute -top-3 right-2 h-6 justify-center rounded-full bg-primary px-2">
+                <Text className="font-sansSemi text-xs text-textInverse">Save {savings}%</Text>
               </View>
-              <View className="flex-row items-baseline justify-between gap-3">
-                <Text className="font-sansMed text-base text-textPrimary">{perCycle(offer)}</Text>
-                {pricePerMonth ? <Text className="font-sans text-base text-textPrimary">{pricePerMonth} / mo</Text> : null}
-              </View>
+            ) : null}
+            <View className="flex-row items-center gap-2">
+              <Ionicons
+                name={isSelected ? 'checkmark-circle' : 'ellipse-outline'}
+                size={24}
+                color={isSelected ? colors.primary : colors.textSecondary}
+                style={{ lineHeight: 24 }}
+              />
+              <Text className="font-sansSemi text-base leading-[24px] text-textPrimary">{NAMES[cycle]}</Text>
+            </View>
+            {/* However long the currency makes it, it never shrinks below the monthly breakdown under it. */}
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} className="mt-2 text-textPrimary" style={paywallType.price}>
+              {offer.price}
+            </Text>
+            <View className="flex-row flex-wrap justify-between">
+              <Text className="font-sans text-sm leading-[16px] text-textPrimary">{cycle === 'annual' ? 'a year' : 'a month'}</Text>
+              {pricePerMonth ? <Text className="font-sans text-sm leading-[16px] text-textPrimary">{pricePerMonth} / mo</Text> : null}
             </View>
           </Pressable>
         )

@@ -8,7 +8,7 @@ import { useSubscription } from '@/hooks/useSubscription'
 
 /**
  * Connecting banks needs a plan, and ToFi works without one, so this can be turned down. No Sign Out here,
- * unlike the other steps: Not Now leads on into the app, which has it in Settings.
+ * unlike the other steps: closing it leads on into the app, which has it in Settings.
  */
 export default function TrialScreen() {
   const insets = useSafeAreaInsets()
@@ -21,7 +21,7 @@ export default function TrialScreen() {
     <Paywall
       insets={insets}
       onActive={() => router.replace('/onboarding/link-account')}
-      onNotNow={() => router.replace('/onboarding/seeding')}
+      onClose={() => router.replace('/onboarding/seeding')}
     >
       {canAddOwnKeys ? (
         <Pressable onPress={() => router.replace('/onboarding/plaid-setup')} accessibilityRole="button" hitSlop={8}>
