@@ -8,7 +8,7 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { CategoryPicker } from '@/components/categories/CategoryPicker'
 import { TextField } from '@/components/ui/TextField'
 import { ChoiceChip, ChoiceChips } from '@/components/ui/ChoiceChip'
-import { FormCard, ToggleRow } from '@/components/ui/FormCard'
+import { FormSection, ToggleRow } from '@/components/ui/FormSection'
 import { Button } from '@/components/ui/Button'
 import { colors, hexToRgba } from '@/constants/theme'
 import { formatAmount } from '@/lib/format/money'
@@ -172,7 +172,7 @@ export function ManualTransactionSheet({
     <>
       <SheetHeader title={transaction ? 'Edit Transaction' : 'Add Transaction'} onClose={onClose} />
 
-      <ScrollView {...sheetScroll.scrollProps} ref={scrollRef} className="px-4" contentContainerClassName="gap-4 pb-10" keyboardShouldPersistTaps="handled">
+      <ScrollView {...sheetScroll.scrollProps} ref={scrollRef} className="px-6" contentContainerClassName="gap-6 pb-10" keyboardShouldPersistTaps="handled">
 
         <SegmentedControl
           options={[{ label: 'Expense', value: 'expense' as const }, { label: 'Income', value: 'income' as const }]}
@@ -192,9 +192,9 @@ export function ManualTransactionSheet({
           />
         </View>
 
-        <FormCard label="Category">
+        <FormSection label="Category">
           <CategoryPicker
-            isInCard
+            isFullBleed
             categories={categories}
             selectedCategoryId={categoryId}
             onSelect={(id) => {
@@ -210,19 +210,16 @@ export function ManualTransactionSheet({
               ))}
             </ChoiceChips>
           ) : null}
-        </FormCard>
+        </FormSection>
 
-        <FormCard label="Date">
+        <FormSection label="Date">
           {Platform.OS === 'ios' ? (
-            // Out into the card's padding: the system's calendar needs 320pt, which a small phone's card hasn't got inside it.
-            <View className="-mx-2">
-              <DateTimePicker
-                value={fromDateKey(date)}
-                mode="date"
-                display="inline"
-                onChange={(_, selected) => selected && setDate(toDateKey(selected))}
-              />
-            </View>
+            <DateTimePicker
+              value={fromDateKey(date)}
+              mode="date"
+              display="inline"
+              onChange={(_, selected) => selected && setDate(toDateKey(selected))}
+            />
           ) : (
             <>
               <Pressable onPress={() => setShowAndroidPicker(true)} className="h-[48px] justify-center rounded-full bg-surfaceRaised px-4">
@@ -241,9 +238,9 @@ export function ManualTransactionSheet({
               ) : null}
             </>
           )}
-        </FormCard>
+        </FormSection>
 
-        <FormCard>
+        <FormSection>
           <TextField
             label="Note"
             value={note}
@@ -252,7 +249,7 @@ export function ManualTransactionSheet({
             onFocus={handleNoteFocus}
             onBlur={() => setIsNoteFocused(false)}
           />
-        </FormCard>
+        </FormSection>
 
         {/* Only once the transaction exists: a new one has no id to group yet. */}
         {transaction && !isTransfer ? (
@@ -260,7 +257,7 @@ export function ManualTransactionSheet({
         ) : null}
 
         {canMark || pendingType ? (
-          <FormCard>
+          <FormSection>
             {canMark ? (
               <ToggleRow
                 label={type === 'expense' ? 'Mark as Reimbursed' : 'Mark as Reimbursement'}
@@ -324,7 +321,7 @@ export function ManualTransactionSheet({
                 ))}
               </View>
             ) : null}
-          </FormCard>
+          </FormSection>
         ) : null}
 
         <View className="gap-2">

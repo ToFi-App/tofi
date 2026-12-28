@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { reportError } from '@/lib/observability/log'
 import { Text } from 'react-native'
 import { ChoiceChip, ChoiceChips } from '@/components/ui/ChoiceChip'
-import { FormCard } from '@/components/ui/FormCard'
+import { FormSection } from '@/components/ui/FormSection'
 import { useTransactionGroups } from '@/hooks/useTransactionGroups'
 import type { MemberRef } from '@/lib/groups/groups'
 import type { TransactionGroup } from '@/types/domain'
@@ -46,10 +46,10 @@ export function GroupField({ itemId, memberRef }: { itemId: string; memberRef: M
   if (currentGroupId && !storedMember) {
     const name = groups.groupById.get(currentGroupId)?.name ?? 'a group'
     return (
-      <FormCard label="Group">
+      <FormSection label="Group">
         <Text className="font-sans text-base text-textPrimary">In {name}</Text>
         <Text className="font-sans text-sm text-textSecondary">Because it pays back an expense in that group. Unlink the reimbursement to take it out.</Text>
-      </FormCard>
+      </FormSection>
     )
   }
 
@@ -69,7 +69,7 @@ export function GroupField({ itemId, memberRef }: { itemId: string; memberRef: M
   }
 
   return (
-    <FormCard label="Group">
+    <FormSection label="Group">
       <ChoiceChips>
         <ChoiceChip label="None" selected={currentGroupId === null} onPress={() => void choose(null)} />
         {options.map((group) => (
@@ -83,6 +83,6 @@ export function GroupField({ itemId, memberRef }: { itemId: string; memberRef: M
         ))}
       </ChoiceChips>
       {error ? <Text className="font-sans text-sm text-expense">{error}</Text> : null}
-    </FormCard>
+    </FormSection>
   )
 }

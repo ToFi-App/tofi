@@ -7,7 +7,7 @@ import { CategoryPicker } from '@/components/categories/CategoryPicker'
 import { LinkedTransactions } from '@/components/transactions/LinkedTransactions'
 import { TransactionSummary } from '@/components/transactions/TransactionSummary'
 import { ChoiceChip, ChoiceChips } from '@/components/ui/ChoiceChip'
-import { FormCard, ToggleRow } from '@/components/ui/FormCard'
+import { FormSection, ToggleRow } from '@/components/ui/FormSection'
 import { Button } from '@/components/ui/Button'
 import { TextField } from '@/components/ui/TextField'
 import { formatAmount } from '@/lib/format/money'
@@ -120,12 +120,12 @@ export function TransactionDetailSheet({ sheetScroll, item, categories, subcateg
     <>
       <SheetHeader title={item.merchantName} onClose={onClose} />
 
-      <ScrollView {...sheetScroll.scrollProps} className="px-4" contentContainerClassName="gap-4 pb-10">
+      <ScrollView {...sheetScroll.scrollProps} className="px-6" contentContainerClassName="gap-6 pb-10">
         <TransactionSummary item={item} group={groupPill} onOpenGroup={onOpenGroup} />
 
         {/* The category is settled far more often than it's changed, so the sheet shows what it
             currently is and keeps the picker — a wide scrolling strip of tiles — behind a tap. */}
-        <FormCard label="Category">
+        <FormSection label="Category">
           <Pressable
             onPress={() => setPickerOpen((open) => !open)}
             accessibilityRole="button"
@@ -148,7 +148,7 @@ export function TransactionDetailSheet({ sheetScroll, item, categories, subcateg
 
           {pickerOpen ? (
             <CategoryPicker
-              isInCard
+              isFullBleed
               categories={categories}
               selectedCategoryId={categoryId}
               onSelect={(id) => {
@@ -172,19 +172,19 @@ export function TransactionDetailSheet({ sheetScroll, item, categories, subcateg
           {categoryChanged ? (
             <ToggleRow label={`Apply to all future ${item.merchantName}?`} value={applyToVendor} onChange={setApplyToVendor} />
           ) : null}
-        </FormCard>
+        </FormSection>
 
         {/* The placeholder is the name the row currently shows — what a saved note replaces. */}
-        <FormCard>
+        <FormSection>
           <TextField label="Note" value={note} onChangeText={setNote} placeholder={item.merchantName} />
-        </FormCard>
+        </FormSection>
 
         {/* In a group only through the expense it pays back, there's no membership to change here,
             and the pill under the amount already names the group. */}
         {canJoinGroup(item) && !(group && isGroupDerived) ? <GroupField itemId={item.id} memberRef={memberRefFor(item)} /> : null}
 
         {isLinkedReimbursement ? null : (
-          <FormCard>
+          <FormSection>
             {/* Both sides can start a reimbursement: an income is "this money paid me back", an
                 expense is "this cost got paid back" — the expense side is also where several
                 incomes can be linked against one cost in a single pass. */}
@@ -255,7 +255,7 @@ export function TransactionDetailSheet({ sheetScroll, item, categories, subcateg
                 )}
               </View>
             ) : null}
-          </FormCard>
+          </FormSection>
         )}
 
         <LinkedTransactions item={item} onUnlink={onUnlink} onOpen={onOpenLink} />
