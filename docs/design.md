@@ -331,12 +331,13 @@ The subscription sits at the top of Settings as a card, not behind a row: the pl
 
 ### Paywall
 
-Laid out as Home is, from the app's own parts, so it reads as a page of ToFi rather than an advert: the offer on Home's tinted top (`HeroBackground`), and a white sheet over it.
+A photo for the feeling, the app's own controls for everything you touch. No colour gradient: it made the screen look generated.
 
-- **Top:** the app's icon and the headline. The icon goes where there's no room for it (iPhone SE).
-- **Sheet:** the trial's steps or what a plan gives, in a `Card` with teal `TintedIcon`s; the tour link; both plans side by side, the chosen one edged in teal; the primary button; the legal links.
-- **Type:** the app's scale. Headline `2xl`, prices `lg`, both in `display`; everything else `base` or `sm`, on 24 and 16 line heights.
-- **Grid:** sizes and gaps are multiples of 8, with 16 at the screen's edges and between groups, and a 56pt button (`size="large"`).
+- **Photo** (`assets/paywall/coast.jpg`): a coast by Ma. Alejandra on [Unsplash](https://unsplash.com/photos/TDahcrcPhhA). To swap it, keep the top 40% light and plain for the headline, and the horizon just above the card.
+- **On the photo:** the app's icon and the headline. The icon goes where there's no room for it (iPhone SE).
+- **On the card** (`GlassPane`, Liquid Glass from iOS 26): the trial's steps or what a plan gives, with teal `TintedIcon`s; the tour link; both plans side by side, the chosen one edged in teal; the primary button; the legal links. Controls on it take plain fills, never glass on glass.
+- **Type:** Bricolage Grotesque for the headline (40/48) and prices (24/32), used nowhere else (`paywallType`). Inter for the rest, `base` or `sm` on 24 and 16 line heights, and `xs` for the trial's terms so they stay on one line.
+- **Grid:** sizes and gaps are multiples of 8, with 16 at the screen's edges, inside the card and between its groups, and a 56pt button (`size="large"`).
 - **Copy:** one line a point and no descriptions under them; a trial's steps carry only their dates. The price Apple charges is the largest text on each plan, and the trial's terms sit right under its button. No countdowns, invented reviews or guilt copy.
 - **Way out:** during onboarding, a round close button at the top right, there from the first frame, which asks once in a plain iOS alert (Go Back, Continue).
 

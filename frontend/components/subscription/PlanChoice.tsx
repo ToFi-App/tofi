@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { borderRadius, colors, shadow } from '@/constants/theme'
+import { borderRadius, colors, paywallType, shadow } from '@/constants/theme'
 import { perCycle, type PlanCycle, type PlanOffer } from '@/lib/subscription/purchases'
 import { haptics } from '@/lib/ui/haptics'
 
@@ -13,7 +13,7 @@ interface PlanChoiceProps {
   disabled?: boolean
 }
 
-/** Monthly or annual, side by side. What Apple charges is the largest price on each, as App Review requires. */
+/** Monthly or annual, side by side on the paywall's glass. What Apple charges is the largest price on each, as App Review requires. */
 export function PlanChoice({ offers, selected, onSelect, disabled }: PlanChoiceProps) {
   return (
     <View className="flex-row gap-2" accessibilityRole="radiogroup">
@@ -44,7 +44,7 @@ export function PlanChoice({ offers, selected, onSelect, disabled }: PlanChoiceP
               { borderRadius: borderRadius.lg, padding: 14 },
               isSelected
                 ? { borderColor: colors.primary, backgroundColor: colors.surface, ...shadow.card }
-                : { borderColor: colors.borderCard, backgroundColor: colors.surface },
+                : { borderColor: colors.primaryHairline, backgroundColor: colors.frostCard },
             ]}
           >
             {savings ? (
@@ -57,18 +57,18 @@ export function PlanChoice({ offers, selected, onSelect, disabled }: PlanChoiceP
               <Ionicons
                 name={isSelected ? 'checkmark-circle' : 'ellipse-outline'}
                 size={24}
-                color={isSelected ? colors.primary : colors.borderStrong}
+                color={isSelected ? colors.primary : colors.textSecondary}
                 style={{ lineHeight: 24 }}
               />
               <Text className="font-sansSemi text-base leading-[24px] text-textPrimary">{NAMES[cycle]}</Text>
             </View>
             {/* However long the currency makes it, it never shrinks below the monthly breakdown under it. */}
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} className="mt-2 font-display text-lg leading-[32px] text-textPrimary">
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} className="mt-2 text-textPrimary" style={paywallType.price}>
               {offer.price}
             </Text>
             <View className="flex-row flex-wrap justify-between">
-              <Text className="font-sans text-sm leading-[16px] text-textSecondary">{cycle === 'annual' ? 'a year' : 'a month'}</Text>
-              {pricePerMonth ? <Text className="font-sans text-sm leading-[16px] text-textSecondary">{pricePerMonth} / mo</Text> : null}
+              <Text className="font-sans text-sm leading-[16px] text-textPrimary">{cycle === 'annual' ? 'a year' : 'a month'}</Text>
+              {pricePerMonth ? <Text className="font-sans text-sm leading-[16px] text-textPrimary">{pricePerMonth} / mo</Text> : null}
             </View>
           </Pressable>
         )

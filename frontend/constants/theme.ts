@@ -124,6 +124,17 @@ export const auroraBackdrop = {
   },
 } as const
 
+/** The paywall's glass over its photo (GlassPane). */
+export const glassPane = {
+  /** Light falling across a pane from its top left. White enough that the photo never muddies small text. */
+  sheen: ['rgba(255,255,255,0.8)', 'rgba(255,255,255,0.6)'],
+  rim: 'rgba(255,255,255,0.9)',
+  /** The same white cast in Liquid Glass. */
+  liquidTint: 'rgba(255,255,255,0.6)',
+  /** Shows for the moment before the photo draws. */
+  photoBase: '#D3DDEA',
+} as const
+
 /** The artwork of the plan badges (PlanBadge): the gift of a free trial, the gem of a paid plan. */
 export const planBadge = {
   gift: { box: '#0F766E', lid: '#17958A', ribbon: '#F5B83D', ribbonShade: '#E09E1F' },
@@ -246,6 +257,14 @@ export const fontFamily = {
   sansMed: 'Inter_500Medium',
   sansSemi: 'Inter_600SemiBold',
   mono: 'JetBrainsMono_400Regular',
+  // The paywall's headline and prices, in place of `display` (paywallType).
+  brand: 'BricolageGrotesque_600SemiBold',
+} as const
+
+/** The paywall's large type, on 8pt line heights. Set tight, as type reads looser the bigger it gets. */
+export const paywallType = {
+  display: { fontFamily: fontFamily.brand, fontSize: 40, lineHeight: 48, letterSpacing: -1 },
+  price: { fontFamily: fontFamily.brand, fontSize: 24, lineHeight: 32, letterSpacing: -0.5 },
 } as const
 
 export const fontSize = {

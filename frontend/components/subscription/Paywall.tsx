@@ -1,17 +1,15 @@
 import { useEffect, useState, type ComponentProps, type ReactNode } from 'react'
 import { router } from 'expo-router'
-import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native'
+import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { colors, shadow, spacing } from '@/constants/theme'
+import { colors, glassPane, paywallType, shadow, spacing } from '@/constants/theme'
 import { PRIVACY_POLICY_URL, TERMS_URL } from '@/constants/links'
-import { HeroBackground } from '@/components/home/HeroBackground'
 import { PlanChoice } from '@/components/subscription/PlanChoice'
 import { TourLink } from '@/components/subscription/TourLink'
 import { Button } from '@/components/ui/Button'
-import { Card } from '@/components/ui/Card'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { GlassButton } from '@/components/ui/GlassButton'
-import { PageBackdrop } from '@/components/ui/PageBackdrop'
+import { GlassPane } from '@/components/ui/GlassPane'
 import { TintedIcon } from '@/components/ui/TintedIcon'
 import { usePlanPurchase } from '@/hooks/usePlanPurchase'
 import { readNotificationPermission } from '@/lib/notifications/permission'
@@ -22,17 +20,12 @@ import { trialReminderDate } from '@/lib/subscription/trialReminder'
 const DAY_MS = 24 * 60 * 60 * 1000
 const ICON_SIZE = 32
 const APP_ICON_SIZE = 64
-/** The white sheet riding up over the tinted top, as on Home. */
-const SHEET_OVERLAP = 24
-const SHEET_CORNERS = { borderTopLeftRadius: 28, borderTopRightRadius: 28 }
-const SHEET_SHADOW = { shadowColor: '#000', shadowOffset: { width: 0, height: -6 }, shadowOpacity: 0.1, shadowRadius: 18 }
 /**
- * Heights that decide whether the app icon fits above the sheet. The sheet's is fixed here rather than measured: it
+ * Heights that decide whether the app icon fits above the card. The card's is fixed here rather than measured: it
  * grows once the prices load, and the icon would vanish as they did.
  */
-const SHEET_HEIGHT = 480
-const ROOM_FOR_ICON = 200
-const ENDED_LINE_HEIGHT = 32
+const CARD_HEIGHT = 464
+const ROOM_FOR_ICON = 208
 /** The plans and the button, held open while the prices load. */
 const OFFER_HEIGHT = 184
 
@@ -52,7 +45,7 @@ const BENEFITS: Point[] = [
 /** The points, one line each. A trial's are joined by a line, since they happen in that order. */
 function Points({ points, isTimeline }: { points: Point[]; isTimeline: boolean }) {
   return (
-    <Card style={{ padding: spacing[4] }}>
+    <View>
       {points.map(({ icon, title, date }, i) => (
         <View key={title}>
           {i > 0 ? (
@@ -67,14 +60,14 @@ function Points({ points, isTimeline }: { points: Point[]; isTimeline: boolean }
           </View>
         </View>
       ))}
-    </Card>
+    </View>
   )
 }
 
 function FooterLink({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
   return (
     <Pressable onPress={onPress} disabled={disabled} hitSlop={12} accessibilityRole="button">
-      <Text className="font-sansMed text-sm leading-[16px] text-textSecondary">{label}</Text>
+      <Text className="font-sansMed text-sm leading-[16px] text-textPrimary">{label}</Text>
     </Pressable>
   )
 }
@@ -112,17 +105,16 @@ interface PaywallProps {
 }
 
 /**
- * Laid out as Home is: the offer on its tinted top, and a white sheet over it with what a plan gives or how the trial
- * works, the plans, and one button. Everything about price comes from Apple. App Review needs each plan's price and
- * length, and the Terms and Privacy links, to stay on it.
+ * A photo with the app's icon and the offer on it, over one glass card holding the app's own controls: what a plan
+ * gives or how the trial works, the plans, and one button. Everything about price comes from Apple. App Review needs
+ * each plan's price and length, and the Terms and Privacy links, to stay on it.
  */
 export function Paywall({ onActive, onClose, endedPlan, insets, children }: PaywallProps) {
   const [cycle, setCycle] = useState<PlanCycle>('monthly')
   const { isAvailable, offers, loadFailed, retry, busy, error, dismissError, buy, restore } = usePlanPurchase(onActive)
   const canRemind = useCanRemind()
   const bottomGap = Math.max(insets.bottom, spacing[2])
-  const room = useWindowDimensions().height - insets.top - bottomGap - SHEET_HEIGHT
-  const hasIcon = room >= ROOM_FOR_ICON + (endedPlan?.connectionsRemovedAt ? ENDED_LINE_HEIGHT : 0)
+  const room = useWindowDimensions().height - insets.top - bottomGap - CARD_HEIGHT
   const offer = offers?.find((o) => o.cycle === cycle) ?? offers?.[0]
 
   const trialEnds = offer?.trialDays ? new Date(Date.now() + offer.trialDays * DAY_MS) : null
@@ -141,43 +133,51 @@ export function Paywall({ onActive, onClose, endedPlan, insets, children }: Payw
   const trialLength = offer?.trialDays ? `${offer.trialDays} ${offer.trialDays === 1 ? 'day' : 'days'}` : null
 
   return (
-    <View className="flex-1 bg-surface">
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }} alwaysBounceVertical={false}>
-        <View className="flex-1" style={{ paddingTop: insets.top, paddingBottom: SHEET_OVERLAP }}>
-          <HeroBackground />
-          <View className="flex-1 items-center justify-center gap-4 px-4 py-2">
-            {hasIcon ? (
-              <View style={[shadow.chip, { borderRadius: 16 }]}>
-                <Image
-                  source={require('../../assets/icon.png')}
-                  accessible={false}
-                  accessibilityIgnoresInvertColors
-                  style={{ width: APP_ICON_SIZE, height: APP_ICON_SIZE, borderRadius: 16 }}
-                />
-              </View>
-            ) : null}
-            <View className="gap-2 self-stretch">
-              <Text
-                accessibilityRole="header"
-                numberOfLines={2}
-                adjustsFontSizeToFit
-                className="text-center font-display text-2xl leading-[40px] text-textPrimary"
-              >
-                {trialLength
-                  ? `Try ToFi\nfree for ${trialLength}`
-                  : endedPlan
-                    ? `Your ${endedPlan.period === 'trial' ? 'trial' : 'plan'} ended`
-                    : 'Your money\nin one place'}
-              </Text>
-              {endedPlan?.connectionsRemovedAt ? (
-                <Text className="text-center font-sansMed text-base leading-[24px] text-textPrimary">{accountsBackBy(endedPlan.connectionsRemovedAt)}</Text>
-              ) : null}
+    <View className="flex-1" style={{ backgroundColor: glassPane.photoBase }}>
+      <Image
+        source={require('../../assets/paywall/coast.jpg')}
+        resizeMode="cover"
+        accessible={false}
+        accessibilityIgnoresInvertColors
+        style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]}
+      />
+      <ScrollView
+        contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top, paddingBottom: bottomGap }}
+        contentContainerClassName="px-4"
+        alwaysBounceVertical={false}
+      >
+        <View className="flex-1 items-center justify-center gap-4 pb-4 pt-2">
+          {room >= ROOM_FOR_ICON ? (
+            <View style={[shadow.md, { borderRadius: 16 }]}>
+              <Image
+                source={require('../../assets/icon.png')}
+                accessible={false}
+                accessibilityIgnoresInvertColors
+                style={{ width: APP_ICON_SIZE, height: APP_ICON_SIZE, borderRadius: 16 }}
+              />
             </View>
+          ) : null}
+          <View className="gap-2 self-stretch">
+            <Text
+              accessibilityRole="header"
+              numberOfLines={2}
+              adjustsFontSizeToFit
+              className="text-center text-textPrimary"
+              style={paywallType.display}
+            >
+              {trialLength
+                ? `Try ToFi\nfree for ${trialLength}`
+                : endedPlan
+                  ? `Your ${endedPlan.period === 'trial' ? 'trial' : 'plan'} ended`
+                  : 'Your money\nin one place'}
+            </Text>
+            {endedPlan?.connectionsRemovedAt ? (
+              <Text className="text-center font-sansMed text-base leading-[24px] text-textPrimary">{accountsBackBy(endedPlan.connectionsRemovedAt)}</Text>
+            ) : null}
           </View>
         </View>
 
-        <View style={[{ marginTop: -SHEET_OVERLAP, paddingBottom: bottomGap }, SHEET_SHADOW, SHEET_CORNERS]}>
-          <PageBackdrop variant="sheet" rim cornerStyle={SHEET_CORNERS} />
+        <GlassPane>
           <View className="gap-4 p-4">
             <Points points={points} isTimeline={trialEnds !== null} />
             {/* A message takes the tour's spot while it's up, right above the plans it's about. */}
@@ -208,7 +208,7 @@ export function Paywall({ onActive, onClose, endedPlan, insets, children }: Payw
                   disabled={busy !== null}
                 />
                 {trialLength ? (
-                  <Text className="-mt-2 text-center font-sans text-sm leading-[16px] text-textSecondary">
+                  <Text className="-mt-2 text-center font-sansMed text-xs leading-[16px] text-textPrimary">
                     Free for {trialLength}, then {perCycle(offer)}. Cancel any time.
                   </Text>
                 ) : null}
@@ -227,7 +227,7 @@ export function Paywall({ onActive, onClose, endedPlan, insets, children }: Payw
               </View>
             </View>
           </View>
-        </View>
+        </GlassPane>
       </ScrollView>
 
       {/* Last, so the page scrolls beneath it. */}
