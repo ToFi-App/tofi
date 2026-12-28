@@ -720,7 +720,9 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
   (`GroupCard`, as in the current look but rounder), its icon, name and total on a soft band of its colour; there's no
   separate card for what's owned and owed.
 - **Settings** sits on Home's sheet colour. Every row's icon is teal on a wash of it (`IconTile`), red for signing out
-  and deleting the account; only the banks' logos and the categories' icons bring colours of their own.
+  and deleting the account; only the banks' logos, the categories' icons and the plan's badge bring colours of their
+  own. The plan's card is as above with this look's titles, the trial's ring the size of the badge, and no rows on a
+  paid plan: the Banks card under it has the count.
 - **Colour still means health.** The budget bar is amber or rose as everywhere else; on track it's
   the savings' green on Home's sheet, and teal elsewhere. Ordinary spending is written
   in the text colour, not red, on Calendar's rows; its days and the month's total keep red, and money in stays green.

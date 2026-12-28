@@ -442,15 +442,10 @@ export const newTabs = {
     settings: '#F1F6F4',
   },
   rule: '#ECEEEA',
-  /** Light to deep, for the trial's ring. */
-  gradients: {
-    teal: ['#5CCDB9', '#0F766E'],
-  },
   /** The way into the year in review: the year in a lighter shade of its flat card. */
   year: { card: '#0F5F58', numeral: '#1B7A71' },
 } as const
 
-export type NewTabsGradient = keyof typeof newTabs.gradients
 export type PageTintName = keyof typeof newTabs.tints
 
 /** The redesigned tabs' figures and titles, in the paywall's typeface, on 4pt line heights. */
