@@ -127,7 +127,7 @@ export default function CategoriesScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: heroGradient.stops[0] }} edges={['top']}>
-      <ScrollView>
+      <ScrollView contentInsetAdjustmentBehavior="automatic">
         {/* The top section, on Home's mint: back, title and month across the top, the total under it. */}
         <View style={{ paddingHorizontal: SCREEN_PADDING, paddingTop: 8, paddingBottom: SHEET_OVERLAP + 28, gap: 20 }}>
           <HeroBackground />
