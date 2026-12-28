@@ -716,7 +716,8 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
 - **Calendar**'s month is a card of clear glass (`GlassPane isClear`), its days drawn as in the current look on white of
   their own, over Home's hills at midday where Home is early morning (`RidgeBackdrop`). They show through the lower weeks,
   drawn from this month's days and last month's, grow as Home's do, and run out into the page under the groups and
-  transactions. White rises from the card's foot like mist, so the totals read.
+  transactions. White rises from the card's foot like mist, so the totals read. The
+  cards under it are nearly white with a bright edge (`useFrost`), without a blur of their own.
 - **Home and Calendar are one walk through the same land in a day.** Home sets out among the hills in the early morning;
   Calendar is further along at midday. The ridges are always real: a month's spending, day by day.
 - **Net Worth** has no hills: its chart is the picture. The page is white behind it and eases into a pale tint under it

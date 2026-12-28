@@ -2,6 +2,7 @@ import { memo } from 'react'
 import { View } from 'react-native'
 import { DayGroupHeader } from './DayGroupHeader'
 import { TransactionRow } from './TransactionRow'
+import { useFrost } from '@/components/widgets/PageTint'
 import { colors, shadow } from '@/constants/theme'
 import { groupByDay } from '@/lib/transactions/groupByDay'
 import type { FeedItem } from '@/lib/transactions/resolveFeed'
@@ -63,13 +64,14 @@ function DayGroupedTransactionsComponent({
   groupFor,
   onGroupPress,
 }: DayGroupedTransactionsProps) {
+  const frost = useFrost()
   return (
     <>
       {groupByDay(items).map((day) => (
         <View
           key={day.date}
           className={cardClassName}
-          style={shadow.sm}
+          style={frost ?? shadow.sm}
           onLayout={onDayLayout ? (event) => onDayLayout(day.date, event.nativeEvent.layout.y, event.nativeEvent.layout.height) : undefined}
         >
           <DayGroupHeader date={day.date} items={day.items} />

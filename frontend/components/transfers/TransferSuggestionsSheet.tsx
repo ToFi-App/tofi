@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { BottomSheet, useSheetScroll } from '@/components/ui/BottomSheet'
+import { useFrost } from '@/components/widgets/PageTint'
 import { colors, hexToRgba } from '@/constants/theme'
 import { TRANSFER_TYPES } from '@/lib/transfers/registry'
 import { formatAmount } from '@/lib/format/money'
@@ -29,11 +30,13 @@ interface TransferSuggestionsBannerProps {
 }
 
 export function TransferSuggestionsBanner({ count, onPress }: TransferSuggestionsBannerProps) {
+  const frost = useFrost()
   if (count === 0) return null
   return (
     <Pressable
       onPress={onPress}
       className="flex-row items-center gap-2 rounded-xl bg-surface px-4 py-3"
+      style={frost}
     >
       <Ionicons name="sparkles-outline" size={16} color={colors.transfer} />
       <Text className="flex-1 font-sansMed text-base text-textPrimary">

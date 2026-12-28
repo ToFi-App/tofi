@@ -444,6 +444,11 @@ export const newTabs = {
     settings: '#F1F6F4',
   },
   rule: '#ECEEEA',
+  /**
+   * Calendar's cards under its month: white enough to read as white, with a little of the hills coming through and a
+   * bright edge like the month's. No blur, since what's behind has no shape there and there can be thirty of them.
+   */
+  frost: { backgroundColor: 'rgba(255,255,255,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.85)', boxShadow: '0px 6px 18px rgba(20,60,54,0.08)' },
   /** The same on clear glass, where a fixed grey would sink into what's behind it. */
   glassRule: 'rgba(28,70,64,0.16)',
   /** White rising from the foot of Calendar's glass, so its totals read over the hills: a mist they stand in. */
