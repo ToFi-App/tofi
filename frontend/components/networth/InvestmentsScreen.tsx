@@ -4,8 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import { borderRadius, colors, flowColors, newTabs, pageBackdrop, shadow } from '@/constants/theme'
 import { LookoutBackdrop } from '@/components/widgets/LookoutBackdrop'
-import { GlassPane } from '@/components/ui/GlassPane'
-import { PageTintContext, usePageTint } from '@/components/widgets/PageTint'
+import { PageTintContext } from '@/components/widgets/PageTint'
 import { useNewTabs } from '@/lib/featureFlags/newTabs'
 import { MONTHS_BEHIND, useMonthsBehind } from '@/hooks/useMonthHills'
 import { useTransactionFeed } from '@/hooks/useTransactionFeed'
@@ -492,15 +491,13 @@ export function InvestmentsScreen() {
 function MoverTile({ mover, isMasked, onPress }: { mover: Mover; isMasked: boolean; onPress: () => void }) {
   const { holding, change } = mover
   const label = holdingLabel(holding)
-  // With new-tabs on, glass over the page's hills.
-  const isGlass = usePageTint() != null
-  const tile = (
+  return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${label}, ${formatGainPct(change.pct)}`}
       className="flex-1"
-      style={isGlass ? undefined : [shadow.sm, { borderRadius: borderRadius.md, backgroundColor: colors.surface }]}
+      style={[shadow.sm, { borderRadius: borderRadius.md, backgroundColor: colors.surface }]}
     >
       {/* Grows to fill the tile, so a row of tiles keeps one height, but from its content's size:
           flex-1 would start it at zero, and the tile collapses whenever the page re-measures. */}
@@ -523,13 +520,6 @@ function MoverTile({ mover, isMasked, onPress }: { mover: Mover; isMasked: boole
         </View>
       </View>
     </Pressable>
-  )
-  return isGlass ? (
-    <GlassPane look="thin" radius={borderRadius.lg} style={{ flex: 1 }}>
-      {tile}
-    </GlassPane>
-  ) : (
-    tile
   )
 }
 

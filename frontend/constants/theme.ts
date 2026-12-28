@@ -117,12 +117,12 @@ export const skyBackdrop = {
 /** The paywall's glass over its photo (GlassPane). */
 export const glassPane = {
   /** Light falling across a pane from its top left. White enough that the photo never muddies small text. */
-  frosted: { sheen: ['rgba(255,255,255,0.8)', 'rgba(255,255,255,0.6)'], liquidTint: 'rgba(255,255,255,0.6)', blur: 100 },
+  sheen: ['rgba(255,255,255,0.8)', 'rgba(255,255,255,0.6)'],
   rim: 'rgba(255,255,255,0.9)',
+  /** The same white cast in Liquid Glass. */
+  liquidTint: 'rgba(255,255,255,0.6)',
   /** Clearer, over a drawn page plain enough that text keeps its contrast without so much white. */
-  clear: { sheen: ['rgba(255,255,255,0.62)', 'rgba(255,255,255,0.28)'], liquidTint: 'rgba(255,255,255,0.3)', blur: 100 },
-  /** Thinner still, and blurred less, so the shape of the hills behind it shows and not just their colour. */
-  thin: { sheen: ['rgba(255,255,255,0.64)', 'rgba(255,255,255,0.56)'], liquidTint: 'rgba(255,255,255,0.45)', blur: 35 },
+  clear: { sheen: ['rgba(255,255,255,0.62)', 'rgba(255,255,255,0.28)'], liquidTint: 'rgba(255,255,255,0.3)' },
 } as const
 
 /** The artwork of the plan badges (PlanBadge): the gift of a free trial, the gem of a paid plan. */
@@ -427,11 +427,11 @@ export const newTabs = {
   /**
    * Net Worth's ridges, farthest to nearest, and the page they run out into, by which way the chart went. Up is day, in
    * Home's and Calendar's teals; down is golden hour, the far ones catching the light and the near ones already in shade.
-   * The first three stand behind the chart, so they're only just off its white.
+   * All of them are under the chart, so even the farthest has enough colour to show against its white.
    */
   lookout: {
-    up: { ridges: ['#F6FAF9', '#EDF6F3', '#DFF0EB', '#BFE2DA', '#97CFC3', '#6FBCAF'], page: '#F1F6F4' },
-    down: { ridges: ['#FEF9F5', '#FDF1E8', '#FBE5D5', '#F0C8AC', '#A5B8A8', '#3F8D82'], page: '#FAF3ED' },
+    up: { ridges: ['#E3F2EE', '#D0E9E3', '#B9DFD6', '#A0D3C8', '#87C7BB', '#6FBCAF'], page: '#F1F6F4' },
+    down: { ridges: ['#FCEADD', '#F8DAC5', '#F0C8AC', '#CDBFA6', '#8FAE9E', '#3F8D82'], page: '#FAF3ED' },
   },
   /** The same land in green, behind Income. */
   incomeHills: { far: '#D3EFDC', middle: '#AFE0C2', near: '#6CC797' },

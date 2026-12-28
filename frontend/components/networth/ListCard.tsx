@@ -1,8 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { Pressable, Text, View, type DimensionValue } from 'react-native'
-import { useIsOnGlass } from '@/components/ui/OnGlass'
 import { usePageTint } from '@/components/widgets/PageTint'
-import { colors, hexToRgba, newTabs, newTabsType } from '@/constants/theme'
+import { colors, hexToRgba, newTabsType } from '@/constants/theme'
 import { ScrollingText } from '@/components/ui/ScrollingText'
 
 /** A row's corners: rounder than a rule, squarer than the app's cards. */
@@ -93,8 +92,7 @@ export function ListCard({
   const isPressed = showsPressed && pressedState
   const isInset = useContext(ListCardInset)
   // What's behind the name, which its fades are painted in: they must match it or show as a box.
-  const isOnGlass = useIsOnGlass()
-  const background = isOnGlass ? (isPressed ? hexToRgba(colors.surface, 0.4) : 'transparent') : isPressed ? colors.surfaceRaised : isInset ? colors.surface : colors.surfaceRow
+  const background = isPressed ? colors.surfaceRaised : isInset ? colors.surface : colors.surfaceRow
   const press = {
     onPress,
     onLongPress,
@@ -114,11 +112,11 @@ export function ListCard({
       className={isInset ? 'flex-row items-center justify-between px-4' : 'flex-row items-center justify-between px-3.5'}
       style={
         isInset
-          ? // Opaque off glass: a row lifted to reorder slides over the others. ReorderableList backs a lifted one on it.
+          ? // Opaque, not see-through: a row lifted to reorder slides over the others.
             {
               paddingVertical: ROW_PADDING,
               borderTopWidth: isFirst ? 0 : 1,
-              borderColor: isOnGlass ? newTabs.glassRule : colors.primaryHairline,
+              borderColor: colors.primaryHairline,
               backgroundColor: background,
             }
           : { paddingVertical: ROW_PADDING, borderRadius: ROW_RADIUS, borderWidth: 1, borderColor: colors.borderCard, backgroundColor: background }

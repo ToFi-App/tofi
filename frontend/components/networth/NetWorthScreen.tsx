@@ -36,7 +36,7 @@ import { TabBarSpacer } from '@/components/navigation/FloatingTabs'
 import { PageBackdrop } from '@/components/ui/PageBackdrop'
 import { LOOKOUT_Y, LookoutBackdrop } from '@/components/widgets/LookoutBackdrop'
 import { PageTintContext } from '@/components/widgets/PageTint'
-import { GlassPane } from '@/components/ui/GlassPane'
+import { Widget } from '@/components/widgets/Widget'
 import { MONTHS_BEHIND, useMonthsBehind } from '@/hooks/useMonthHills'
 import { useNetWorthHistory } from '@/hooks/useNetWorthHistory'
 import { useNewTabs } from '@/lib/featureFlags/newTabs'
@@ -371,14 +371,15 @@ export function NetWorthScreen() {
         {/* Every account, grouped by the kind of money it holds. Cash is always rendered: its
             built-in Cash row is present even with nothing linked. */}
         {isNew ? (
-          <GlassPane look="thin" radius={newTabs.widgetRadius} style={{ paddingTop: 16, paddingBottom: 14 }}>
+          // Deep enough at the foot that the last row's square corners clear the card's round ones.
+          <Widget isFlush style={{ paddingBottom: 22 }}>
             <View className="justify-center px-4" style={{ minHeight: 32 }}>
               <Text style={[newTabsType.small, { color: colors.textPrimary }]} accessibilityRole="header">
                 Accounts
               </Text>
             </View>
             {accountGroups}
-          </GlassPane>
+          </Widget>
         ) : (
           <View className="gap-4">
             <SectionTitle title="Your accounts" />
