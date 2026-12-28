@@ -73,6 +73,13 @@ everyone else gets production only. Target it by email. Where `subscription-mode
 `own-plaid-keys` too. Turning it off takes nothing away: sandbox keys already saved keep working and can
 still be updated. A local backend ignores it and always uses the sandbox.
 
+## `new-tabs`
+
+App only. The redesigned Home, Calendar, Net Worth and Settings tabs ([design.md](design.md), "Redesigned tabs").
+Off, all four are as they were. The sheets and pages they open, and the tour, are the same either way.
+
+To see it without PostHog, run demo mode with `EXPO_PUBLIC_DEMO_FLAGS=new-tabs` ([demo-mode.md](demo-mode.md)).
+
 ## How it's wired
 
 - `lib/featureFlags/client.ts` creates the one PostHog client, configured for flags only: no

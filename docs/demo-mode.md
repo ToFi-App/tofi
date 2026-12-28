@@ -13,6 +13,12 @@ It uses its own Metro port, so it can run beside `npm start`. Edits work and las
 restarts. Open the app any other way and it's back to normal, with your own sign-in and data as
 you left them. Connecting a bank and deleting the account are off.
 
+Feature flags read as off. To show some as on, name them, with commas between:
+
+```bash
+EXPO_PUBLIC_DEMO_FLAGS=new-tabs,year-wrap npm run demo
+```
+
 ## Screenshots
 
 ```bash

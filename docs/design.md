@@ -683,6 +683,26 @@ New screen. Reached from Settings, and auto-routed to from any "Link your bank" 
 
 ---
 
+## Redesigned tabs
+
+Behind the `new-tabs` flag. The layouts and controls people know, with each fact drawn as a **widget**: a white card
+(`Widget`), named in its own colour with a small icon, over one clear picture. Tokens are `newTabs` and `newTabsType`
+in `constants/theme.ts`; the pieces are in `components/widgets`.
+
+- **Home** alone has a sheet. Behind the month's net stand hills (`HillsBackdrop`): the front range is the month's
+  spending day by day, the two behind it the months before, all to one scale. An ordinary big day sets that scale, or
+  rent would be the only hill. The sheet holds spending against last month, budget, savings, where it went, the last
+  seven days, the year in review, and ways to income and cash flow.
+- **Calendar, Net Worth and Settings** sit on a page tinted at the top and nearly white below (`PageTint`). Net Worth's
+  tint follows its chart: green up, peach down.
+- **Colour still means health.** The budget ring is teal, amber or rose as everywhere else. Ordinary spending is written
+  in the text colour, not red, on Calendar's days and rows; money in stays green.
+- **Figures** are in Bricolage Grotesque, everything else in Inter.
+- **Shared pieces** (calendar days, transaction rows, the Net Worth header) ask `usePageTint` which way to look, so the
+  tour and the sheets keep the current look.
+
+---
+
 ## Motion & Animation
 
 - **Category card ring**: drawn with `react-native-svg` arc, animated with `react-native-reanimated` on mount (ring fills from 0 to budget% over 600ms, easeOut)
