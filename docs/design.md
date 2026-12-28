@@ -683,6 +683,55 @@ New screen. Reached from Settings, and auto-routed to from any "Link your bank" 
 
 ---
 
+## Redesigned tabs
+
+Behind the `new-tabs` flag. The layouts and controls people know, with facts on the other tabs drawn as **widgets**: a white card
+(`Widget`), named in its own colour with a small icon, over one clear picture. Tokens are `newTabs` and `newTabsType`
+in `constants/theme.ts`; the pieces are in `components/widgets`.
+
+- **Home** alone has a sheet. Behind the month's net stand hills (`HillsBackdrop`): the front range is the month's
+  spending day by day, the two behind it the months before, all to one scale set by the biggest day,
+  though no day stands far over the rest (`isLow`), or the rent is a cliff at the left edge. The
+  sheet is a shade off white, with a white card (`Widget`) for each thing on it, 12 apart:
+  - **The year in review** at the top, while it's on.
+  - **Budget** (`BudgetProgress`), the largest: what's left, over a bar of what's spent, with how that stands
+    against an even pace in words.
+  - **Savings and spending** (`MonthGlance`): two half-width cards on one layout, so they weigh the same: title, figure
+    with a word beside it, and a picture in solid colour, all from the title's edge. Savings is a block of dots, 2% of income each, green
+    for what was kept, or rose for how far spending went past it. Spending is two bars, this month over last month to the
+    same day, green while it's the shorter and amber once it's the longer. They open nothing, so they have no arrow; every
+    card that does has one.
+  - **Expenses, then Income** (`CategorySection`), one design for both: a row a category, filled across in its colour
+    against the biggest. The fill is never narrower than the icon, so the smallest rows are filled further than their
+    share.
+  - **Cash flow**, a card that only opens its page, after the two it connects.
+- **Expenses and Income**, opened from Home, carry its hills on (`components/home/categories`), drawn from
+  the month's spending, or in green from its income. Over them `MonthTotal` is the total
+  with last month's difference and what's left in the budget in pills under it. Every category is then a block of its colour (`categoryBlocks`), biggest first and roughly bigger by share, with
+  its budget as a ring round its icon. Budgets, a category's own sheet and Cash flow keep the current look.
+- **Charts are flat colour**, one per thing; no gradients across a donut or a gauge.
+- **Calendar**'s month is a white card, its days drawn as in the current look, over Home's hills at midday
+  where Home is early morning (`RidgeBackdrop`): they stand behind the card's foot, drawn from this month's days and last
+  month's, and run out into the page under the groups and transactions.
+- **Home and Calendar are one walk through the same land in a day.** Home sets out among the hills in the early morning;
+  Calendar is further along at midday. The ridges are always real: a month's spending, day by day.
+- **Net Worth** has no hills: its chart is the picture. The page is white behind it and eases into a pale tint under it
+  (`ChartPageFade`), cool while the line's up and warm while it's down. Below is a card for each kind of money
+  (`GroupCard`, as in the current look but rounder), its icon, name and total on a soft band of its colour; there's no
+  separate card for what's owned and owed.
+- **Settings** sits on Home's sheet colour. Every row's icon is teal on a wash of it (`IconTile`), red for signing out
+  and deleting the account; only the banks' logos, the categories' icons and the plan's badge bring colours of their
+  own. The plan's card is as above with this look's titles, the trial's ring the size of the badge, and no rows on a
+  paid plan: the Banks card under it has the count.
+- **Colour still means health.** The budget bar is amber or rose as everywhere else; on track it's
+  the savings' green on Home's sheet, and teal elsewhere. Ordinary spending is written
+  in the text colour, not red, on Calendar's rows; its days and the month's total keep red, and money in stays green.
+- **Figures** are in Bricolage Grotesque, everything else in Inter.
+- **Shared pieces** (transaction rows, the Net Worth header) ask `usePageTint` which way to look, so the
+  tour and the sheets keep the current look.
+
+---
+
 ## Motion & Animation
 
 - **Category card ring**: drawn with `react-native-svg` arc, animated with `react-native-reanimated` on mount (ring fills from 0 to budget% over 600ms, easeOut)

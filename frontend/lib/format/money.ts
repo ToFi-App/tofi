@@ -39,3 +39,15 @@ export function formatCompactAmount(amount: number): string {
 export function formatCompactMaskableAmount(amount: number, isMasked: boolean): string {
   return isMasked ? MASKED_AMOUNT : formatCompactAmount(amount)
 }
+
+/** Whole dollars, for a summary where cents are noise: "$1,234". */
+export function wholeDollars(amount: number, isMasked = false): string {
+  if (isMasked) return MASKED_AMOUNT
+  return `${amount < 0 && Math.round(amount) !== 0 ? '-' : ''}$${Math.round(Math.abs(amount)).toLocaleString('en-US')}`
+}
+
+/** Whole dollars where there's little room: "$9,999", then three figures of the compact form, "$12.4k", "$151k". */
+export function shortDollars(amount: number, isMasked = false): string {
+  if (isMasked || Math.round(Math.abs(amount)) < 10_000) return wholeDollars(amount, isMasked)
+  return formatCompactAmount(Number(amount.toPrecision(3)))
+}

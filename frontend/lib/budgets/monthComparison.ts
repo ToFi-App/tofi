@@ -52,17 +52,27 @@ export function compareDailySpend(currentDays: DayPoint[], previousDays: DayPoin
  * evening the day's purchases can already be dated tomorrow. Dropping those left this total short
  * of Home's for the same month.
  */
-function dailySpend(monthFeed: FeedItem[], month: YearMonth, today: Date): DayPoint[] {
+export function dailySpend(monthFeed: FeedItem[], month: YearMonth, today: Date): DayPoint[] {
+  return dailyAmounts(monthFeed, month, today, (net) => net)
+}
+
+/** Income per day, counted the way Home's Income total counts it, over the same days. */
+export function dailyIncome(monthFeed: FeedItem[], month: YearMonth, today: Date): DayPoint[] {
+  return dailyAmounts(monthFeed, month, today, (net) => -net)
+}
+
+/** `amountOf` turns a row's net (positive out, negative in) into what's being added up; what it leaves at or below zero is skipped. */
+function dailyAmounts(monthFeed: FeedItem[], month: YearMonth, today: Date, amountOf: (net: number) => number): DayPoint[] {
   const daysInMonth = new Date(month.year, month.month, 0).getDate()
   const isCurrentMonth = month.year === today.getFullYear() && month.month === today.getMonth() + 1
   let lastDay = isCurrentMonth ? today.getDate() : daysInMonth
   const amounts = new Map<number, number>()
   for (const item of monthFeed) {
     if (!countsTowardTotals(item)) continue
-    const net = item.netAmount ?? item.amount
-    if (net <= 0) continue
+    const amount = amountOf(item.netAmount ?? item.amount)
+    if (amount <= 0) continue
     const day = parseInt(item.date.split('-')[2], 10)
-    amounts.set(day, (amounts.get(day) ?? 0) + net)
+    amounts.set(day, (amounts.get(day) ?? 0) + amount)
     lastDay = Math.max(lastDay, day)
   }
   return Array.from({ length: Math.min(lastDay, daysInMonth) }, (_, i) => ({ day: i + 1, amount: amounts.get(i + 1) ?? 0 }))

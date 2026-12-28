@@ -1,6 +1,7 @@
 import type { DimensionValue } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
-import { hexToRgba, pageBackdrop } from '@/constants/theme'
+import { usePageTopColor } from '@/components/widgets/PageTint'
+import { hexToRgba } from '@/constants/theme'
 
 /** How far below a pinned bar the content fades out, rather than being cut off at its edge. */
 export const BAR_EDGE_FADE = 28
@@ -12,10 +13,11 @@ export const BAR_EDGE_FADE = 28
  * solid in the same colour, so the two read as one. Touches pass through it.
  */
 export function BarEdgeFade({ top, visible = true }: { top: DimensionValue; visible?: boolean }) {
+  const color = usePageTopColor()
   return (
     <LinearGradient
       pointerEvents="none"
-      colors={[pageBackdrop.stops[0], hexToRgba(pageBackdrop.stops[0], 0)]}
+      colors={[color, hexToRgba(color, 0)]}
       style={{ position: 'absolute', top, left: 0, right: 0, height: BAR_EDGE_FADE, opacity: visible ? 1 : 0 }}
     />
   )

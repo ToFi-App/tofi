@@ -15,15 +15,16 @@ interface GlassPaneProps {
 }
 
 /**
- * A pane of glass over a photo: Liquid Glass from iOS 26, a system material under a white sheen before. Nothing on it
+ * A pane of glass over a photo (the paywall): Liquid Glass from iOS 26, a system material under a white sheen before. Nothing on it
  * should be glass too: glass can't sample other glass, so controls on it take plain fills.
  */
 export function GlassPane({ children, radius = borderRadius.xl, style }: GlassPaneProps) {
+  const { sheen, liquidTint } = glassPane
   if (HAS_LIQUID_GLASS) {
     return (
       <View style={style}>
         {/* Behind the content rather than around it, so the content lays out the same on every iOS. */}
-        <GlassView colorScheme="light" tintColor={glassPane.liquidTint} style={[StyleSheet.absoluteFill, { borderRadius: radius }]} />
+        <GlassView colorScheme="light" tintColor={liquidTint} style={[StyleSheet.absoluteFill, { borderRadius: radius }]} />
         {children}
       </View>
     )
@@ -33,7 +34,7 @@ export function GlassPane({ children, radius = borderRadius.xl, style }: GlassPa
     <View style={[{ borderRadius: radius }, shadow.lift, style]}>
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' }]}>
         <BlurView intensity={100} tint="systemUltraThinMaterialLight" style={StyleSheet.absoluteFill} />
-        <LinearGradient colors={glassPane.sheen} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={sheen} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         <View style={[StyleSheet.absoluteFill, { borderRadius: radius, borderWidth: 1, borderColor: glassPane.rim }]} />
       </View>
       {children}

@@ -24,6 +24,8 @@ export const demoMode = {
   /** Either sign-in button, after signing out. */
   signIn: async () => (await supabase.auth.signInWithIdToken({ provider: 'apple', token: 'demo' })).data,
   financeKitModule,
+  /** Feature flags to show as on, named with commas between: EXPO_PUBLIC_DEMO_FLAGS=new-tabs,year-wrap */
+  flags: new Set((process.env.EXPO_PUBLIC_DEMO_FLAGS ?? '').split(',').filter(Boolean)),
 }
 
 export type DemoMode = typeof demoMode

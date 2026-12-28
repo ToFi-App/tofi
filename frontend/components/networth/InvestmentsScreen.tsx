@@ -2,7 +2,10 @@ import { useMemo, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
-import { borderRadius, colors, flowColors, pageBackdrop, shadow } from '@/constants/theme'
+import { borderRadius, colors, flowColors, newTabs, pageBackdrop, shadow } from '@/constants/theme'
+import { ChartPageFade } from '@/components/widgets/ChartPageFade'
+import { PageTintContext, usePageTint } from '@/components/widgets/PageTint'
+import { useNewTabs } from '@/lib/featureFlags/newTabs'
 import { useTransactionFeed } from '@/hooks/useTransactionFeed'
 import { usePullToRefresh } from '@/hooks/usePullToRefresh'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
@@ -246,7 +249,10 @@ export function InvestmentsScreen() {
     }
     return moved.sort((a, b) => Math.abs(b.change.pct) - Math.abs(a.change.pct)).slice(0, MOVER_COUNT)
   }, [positionChange, holdings])
+  // With new-tabs on, the page is tinted the way its chart went, as the Overview's is.
+  const isNew = useNewTabs()
   const windowUp = ((visible.length >= 2 ? rangeGain(visible, visible[0].date)?.gain : 0) ?? 0) >= 0
+  const tint = isNew ? (windowUp ? 'up' : 'down') : null
   // Trend reads the chart's window, like Net Worth; breakdown reads the whole history, what trend
   // shows on ALL. Both fall back to total return until the line exists.
   const shown = isTrend
@@ -273,7 +279,7 @@ export function InvestmentsScreen() {
           <View className="items-center justify-center" style={{ width: 44, height: 44 }}>
             <View
               className="items-center justify-center rounded-full"
-              style={{ width: 36, height: 36, borderWidth: 1, borderColor: colors.borderCard }}
+              style={isNew ? { width: 40, height: 40, backgroundColor: colors.surface, ...shadow.chip } : { width: 36, height: 36, borderWidth: 1, borderColor: colors.borderCard }}
             >
               <AccountsFilterDropdown
                 accounts={investmentAccounts}
@@ -305,12 +311,14 @@ export function InvestmentsScreen() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: pageBackdrop.stops[0] }} edges={['top']}>
-      <PageBackdrop />
+    <PageTintContext.Provider value={tint}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: tint ? newTabs.tints[tint] : pageBackdrop.stops[0] }} edges={['top']}>
+      {tint ? null : <PageBackdrop />}
       <LazyImageScope scope={lazyImages}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="pb-10 pt-3"
+        style={tint ? { backgroundColor: newTabs.chartPage[tint].page } : undefined}
         refreshControl={refreshControl}
         // The view tabs stay at the top as the page scrolls.
         stickyHeaderIndices={[0]}
@@ -322,6 +330,7 @@ export function InvestmentsScreen() {
         scrollEventThrottle={16}
       >
         {header}
+        {tint ? <ChartPageFade tint={tint} /> : null}
 
         {/* 8pt under the tabs, as on the Overview. */}
         <View className="mt-2">
@@ -468,6 +477,7 @@ export function InvestmentsScreen() {
       </ScrollView>
       </LazyImageScope>
     </SafeAreaView>
+    </PageTintContext.Provider>
   )
 }
 
@@ -479,13 +489,14 @@ export function InvestmentsScreen() {
 function MoverTile({ mover, isMasked, onPress }: { mover: Mover; isMasked: boolean; onPress: () => void }) {
   const { holding, change } = mover
   const label = holdingLabel(holding)
+  const isNew = usePageTint() != null
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${label}, ${formatGainPct(change.pct)}`}
       className="flex-1"
-      style={[shadow.sm, { borderRadius: borderRadius.md, backgroundColor: colors.surface }]}
+      style={[isNew ? shadow.lift : shadow.sm, { borderRadius: isNew ? newTabs.groupRadius : borderRadius.md, backgroundColor: colors.surface }]}
     >
       {/* Grows to fill the tile, so a row of tiles keeps one height, but from its content's size:
           flex-1 would start it at zero, and the tile collapses whenever the page re-measures. */}

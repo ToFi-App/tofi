@@ -6,3 +6,6 @@ export const SUBSCRIPTION_MODEL_FLAG = 'subscription-model'
 
 /** Lets someone new add their own Plaid keys while subscription-model is on. Existing keys never need it. */
 export const OWN_PLAID_KEYS_FLAG = 'own-plaid-keys'
+
+/** The redesigned Home, Calendar, Net Worth and Settings tabs. App only; off, all four are as they were. */
+export const NEW_TABS_FLAG = 'new-tabs'

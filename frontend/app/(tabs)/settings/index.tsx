@@ -1,4 +1,4 @@
-import { router } from 'expo-router'
+import { router, Stack } from 'expo-router'
 import { useState } from 'react'
 import { Alert, Linking, ScrollView } from 'react-native'
 import { signOut } from '@/lib/supabase/auth'
@@ -12,8 +12,11 @@ import { SettingsPlan } from '@/components/subscription/SettingsPlan'
 import { TabBarSpacer } from '@/components/navigation/FloatingTabs'
 import { useLockAvailability } from '@/hooks/useLockAvailability'
 import { useSubscription } from '@/hooks/useSubscription'
+import { SettingsWidgetsPage } from '@/components/settings/SettingsWidgetsPage'
+import { useNewTabs } from '@/lib/featureFlags/newTabs'
 
 export default function SettingsIndexScreen() {
+  const isNew = useNewTabs()
   const [error, setError] = useState<string | null>(null)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const lock = useLockAvailability()
@@ -40,6 +43,21 @@ export default function SettingsIndexScreen() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not sign out. Try again.')
     }
+  }
+
+  if (isNew) {
+    return (
+      <>
+        {/* The page has its own large title. */}
+        <Stack.Screen options={{ headerShown: false }} />
+        <SettingsWidgetsPage
+          banner={error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
+          onSignOut={handleSignOut}
+          onDeleteAccount={() => setIsDeleteOpen(true)}
+        />
+        <DeleteAccountDialog visible={isDeleteOpen} onClose={() => setIsDeleteOpen(false)} />
+      </>
+    )
   }
 
   return (

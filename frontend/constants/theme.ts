@@ -401,3 +401,59 @@ export const yearWrapColors = {
   banner: { stops: ['#F97316', '#EC4899'], ink: '#FFFFFF' },
   confetti: ['#FDE047', '#FFFFFF', '#5EEAD4', '#FB923C', '#F9A8D4', '#86EFAC'],
 } as const
+
+/**
+ * The redesigned tabs (the new-tabs flag): white widgets on a tinted page, each with its own colour and
+ * one clear picture. Home keeps its sheet, under hills drawn from the month's spending.
+ */
+export const newTabs = {
+  /** A card headed by a band of colour (GroupCard), tighter so a folded one isn't a pill. */
+  groupRadius: 20,
+  widgetRadius: 26,
+  /** Home's sheet, a shade off white so its cards stand out on it. */
+  sheet: '#F1F6F4',
+  hills: { sky: [heroGradient.stops[0], '#F4F8F1', '#FDF3E4'], far: '#D5E8E3', middle: '#B5D8D1', near: '#7DBBB1', mist: '#FDF3E4' },
+  /**
+   * Calendar's: Home's land at midday, where Home is early morning. A clearer, bluer mint overhead with no warmth at
+   * the horizon, and the same teal hills in full light, running out into Home's sheet colour.
+   */
+  ridge: {
+    sky: ['#CBE8EA', '#E2F3F1', '#F6FBF8'],
+    far: '#B4DDD5',
+    haze: '#DDF0EB',
+    near: '#6FBCAF',
+    ground: '#F1F6F4',
+  },
+  /** Net Worth, by which way its chart went: white behind the chart, easing into the page under it (ChartPageFade). */
+  chartPage: {
+    up: { top: '#FFFFFF', page: '#F1F6F4' },
+    down: { top: '#FFFFFF', page: '#FAF3ED' },
+  },
+  /** The same land in green, behind Income. */
+  incomeHills: { far: '#D3EFDC', middle: '#AFE0C2', near: '#6CC797' },
+  /** The colour at the top of each page, for the status bar and what's pinned under it. Net Worth's follows its chart. */
+  tints: {
+    // The top of its sky: RidgeBackdrop draws the page.
+    calendar: '#CBE8EA',
+    // Plain, so the chart is all the colour there is on its half of the page: ChartPageFade draws the rest.
+    up: '#FFFFFF',
+    down: '#FFFFFF',
+    // The whole page, as Home's sheet.
+    settings: '#F1F6F4',
+  },
+  rule: '#ECEEEA',
+  /** The way into the year in review: the year in a lighter shade of its flat card. */
+  year: { card: '#0F5F58', numeral: '#1B7A71' },
+} as const
+
+export type PageTintName = keyof typeof newTabs.tints
+
+/** The redesigned tabs' figures and titles, in the paywall's typeface, on 4pt line heights. */
+export const newTabsType = {
+  numeral: { fontFamily: fontFamily.brand, fontSize: 128, lineHeight: 128, letterSpacing: -7 },
+  hero: { fontFamily: fontFamily.brand, fontSize: 52, lineHeight: 60, letterSpacing: -1.6 },
+  balance: { fontFamily: fontFamily.brand, fontSize: 44, lineHeight: 52, letterSpacing: -1.3 },
+  title: { fontFamily: fontFamily.brand, fontSize: 34, lineHeight: 40, letterSpacing: -1 },
+  figure: { fontFamily: fontFamily.brand, fontSize: 28, lineHeight: 36, letterSpacing: -0.8 },
+  small: { fontFamily: fontFamily.brand, fontSize: 20, lineHeight: 24, letterSpacing: -0.5 },
+} as const

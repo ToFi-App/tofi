@@ -1,7 +1,8 @@
 import { memo } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { colors, shadow } from '@/constants/theme'
+import { usePageTint } from '@/components/widgets/PageTint'
+import { colors, newTabsType, shadow } from '@/constants/theme'
 import { MASKED_AMOUNT, formatAmount, formatMaskableAmount } from '@/lib/format/money'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { transactionCountLabel, type GroupSummary } from '@/lib/groups/groups'
@@ -16,11 +17,17 @@ import { GroupIcon } from './GroupIcon'
  */
 function GroupsCardComponent({ summaries, onOpen }: { summaries: GroupSummary[]; onOpen: (groupId: string) => void }) {
   const { isMasked } = useAmountsMasked()
+  const isNew = usePageTint() != null
   if (summaries.length === 0) return null
   return (
-    <View className="mx-5 mb-3 rounded-xl bg-surface px-4" style={shadow.sm}>
-      <View className="pb-1 pt-3">
-        <Text className="font-sansSemi text-base text-textPrimary">Groups</Text>
+    <View className={`mx-5 rounded-xl bg-surface px-4 ${isNew ? 'mb-6' : 'mb-3'}`} style={shadow.sm}>
+      <View className={isNew ? 'pb-3 pt-4' : 'pb-1 pt-3'}>
+        <Text
+          className={isNew ? undefined : 'font-sansSemi text-base text-textPrimary'}
+          style={isNew ? [newTabsType.small, { color: colors.textPrimary }] : undefined}
+        >
+          Groups
+        </Text>
       </View>
       {summaries.map((summary) => (
         <Pressable
@@ -41,10 +48,10 @@ function GroupsCardComponent({ summaries, onOpen }: { summaries: GroupSummary[];
             </Text>
           </View>
           <Text
-            className="font-mono text-base"
-            style={{ color: summary.net < 0 ? colors.expense : summary.net > 0 ? colors.income : colors.textPrimary }}
+            className={isNew ? 'font-sansSemi text-base' : 'font-mono text-base'}
+            style={{ color: summary.net < 0 && !isNew ? colors.expense : summary.net > 0 ? colors.income : colors.textPrimary }}
           >
-            {isMasked ? MASKED_AMOUNT : `${summary.net > 0 ? '+' : ''}${formatAmount(summary.net)}`}
+            {isMasked ? MASKED_AMOUNT : `${summary.net > 0 ? '+' : ''}${formatAmount(isNew ? Math.abs(summary.net) : summary.net)}`}
           </Text>
           <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
         </Pressable>

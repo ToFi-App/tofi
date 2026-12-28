@@ -3,7 +3,8 @@ import { Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { SettingsCard } from '@/components/settings/SettingsBlocks'
 import { PlanBadge, type PlanBadgeKind } from '@/components/subscription/PlanBadge'
-import { colors } from '@/constants/theme'
+import { usePageTint } from '@/components/widgets/PageTint'
+import { colors, newTabsType } from '@/constants/theme'
 
 /** The card every state of the plan is shown on: a Settings card, so it sits with the ones around it. */
 export function PlanCardFrame({ children }: { children: ReactNode }) {
@@ -27,13 +28,20 @@ interface PlanCardHeadProps {
 
 /** The badge, the plan's name and, where there's something to say, one line about it. */
 export function PlanCardHead({ badge, title, titleLabel, detail, accessory }: PlanCardHeadProps) {
+  const isNew = usePageTint() != null
   return (
     <View className="flex-row items-center gap-3">
       {typeof badge === 'string' ? <PlanBadge kind={badge} /> : badge}
       <View className="flex-1">
         {/* The control shares the name's line, so it centres on the name rather than on both lines. */}
         <View className="min-h-7 flex-row items-center justify-between gap-3">
-          <Text className="shrink font-display text-lg text-textPrimary" accessibilityLabel={titleLabel}>{title}</Text>
+          <Text
+            className={isNew ? 'shrink' : 'shrink font-display text-lg text-textPrimary'}
+            style={isNew ? [newTabsType.small, { color: colors.textPrimary }] : undefined}
+            accessibilityLabel={titleLabel}
+          >
+            {title}
+          </Text>
           {accessory}
         </View>
         {detail ? <Text className="font-sansMed text-sm text-textPrimary">{detail}</Text> : null}

@@ -1,10 +1,13 @@
 import { memo } from 'react'
 import { Pressable, Text } from 'react-native'
 import { colors } from '@/constants/theme'
-import { MASKED_AMOUNT } from '@/lib/format/money'
+import { MASKED_AMOUNT, shortDollars } from '@/lib/format/money'
+import { figureWidth } from '@/lib/home/fitScale'
 import type { CalendarShade, DayHeat, DaySquare } from '@/lib/transactions/daySquares'
 import { DayShade } from './DayShade'
 import { haptics } from '@/lib/ui/haptics'
+
+const AMOUNT_SIZE = 9
 
 interface CalendarCellProps {
   /** Passed back to onPress so the grid can share one callback across all 42 cells. */
@@ -21,6 +24,8 @@ interface CalendarCellProps {
   heat: DayHeat
   /** How the calendar shades its days (Settings), read once by the grid like isMasked. */
   shadeMode: CalendarShade
+  /** The room an amount has, where the day may be too narrow for one with cents: it's then shortened to fit. */
+  amountRoom?: number
   /** The app-wide hide toggle, read once by the grid rather than in each of the 42 cells. */
   isMasked: boolean
 }
@@ -35,9 +40,11 @@ function CalendarCellComponent({
   squares,
   heat,
   shadeMode,
+  amountRoom,
   isMasked,
 }: CalendarCellProps) {
   const amountColor = netAmount == null ? colors.textMuted : netAmount < 0 ? colors.income : colors.expense
+  const amount = netAmount == null ? '' : `$${Math.abs(netAmount).toFixed(netAmount > 999 ? 0 : 2)}`
   const dateColor = isToday ? colors.textInverse : colors.textPrimary
 
   return (
@@ -77,8 +84,8 @@ function CalendarCellComponent({
         {day}
       </Text>
       {netAmount != null ? (
-        <Text className="font-sans" style={{ color: amountColor, fontSize: 9, marginTop: 2 }}>
-          {isMasked ? MASKED_AMOUNT : `$${Math.abs(netAmount).toFixed(netAmount > 999 ? 0 : 2)}`}
+        <Text className="font-sans" style={{ color: amountColor, fontSize: AMOUNT_SIZE, marginTop: 2 }}>
+          {isMasked ? MASKED_AMOUNT : amountRoom != null && figureWidth(amount, AMOUNT_SIZE) > amountRoom ? shortDollars(Math.abs(netAmount)) : amount}
         </Text>
       ) : null}
     </Pressable>

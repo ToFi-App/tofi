@@ -2,9 +2,10 @@ import { memo, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, Text, View, type ViewStyle } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { runOnJS, useAnimatedReaction, type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
-import { colors, pageBackdrop } from '@/constants/theme'
+import { colors } from '@/constants/theme'
 import { CollapsingBar } from '@/components/ui/CollapsingBar'
 import { BarEdgeFade } from '@/components/ui/BarEdgeFade'
+import { usePageTint, usePageTopColor } from '@/components/widgets/PageTint'
 import { HeroSurfaceContext } from '@/components/ui/HeroGlass'
 import { DayShade } from '@/components/transactions/DayShade'
 import { monthLabel, type YearMonth } from '@/lib/transactions/filterByMonth'
@@ -79,6 +80,8 @@ export function CollapsedCalendarBar({
   isInteractive,
   style,
 }: CollapsedCalendarBarProps) {
+  const pageColor = usePageTopColor()
+  const isTinted = usePageTint() != null
   const [activeDay, setActiveDay] = useState<string | null>(null)
   const stripRef = useRef<ScrollView>(null)
   const [stripWidth, setStripWidth] = useState(0)
@@ -118,13 +121,13 @@ export function CollapsedCalendarBar({
           gap: GAP,
           // Solid, in the page's colour (as the status bar band above it is), and the fade below
           // carries it on: the list softens out of sight before the bar instead of being sliced by it.
-          backgroundColor: pageBackdrop.stops[0],
+          backgroundColor: pageColor,
         },
         style,
       ]}
     >
       <BarEdgeFade top={CALENDAR_BAR_HEIGHT} />
-      <HeroSurfaceContext.Provider value="plain">
+      <HeroSurfaceContext.Provider value={isTinted ? 'tinted' : 'plain'}>
         <View className="flex-row items-center justify-between px-5" style={{ height: TOP_ROW }}>
           <Pressable
             onPress={onExpand}

@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { Pressable, Text, View, type DimensionValue } from 'react-native'
-import { colors, hexToRgba } from '@/constants/theme'
+import { usePageTint } from '@/components/widgets/PageTint'
+import { colors, hexToRgba, newTabsType } from '@/constants/theme'
 import { ScrollingText } from '@/components/ui/ScrollingText'
 
 /** A row's corners: rounder than a rule, squarer than the app's cards. */
@@ -174,9 +175,10 @@ export function LetterMark({ letter, color, size = 36 }: { letter: string; color
 
 /** A list's heading inside the tab: the section's name, with room on the right for a total or a link. */
 export function SectionTitle({ title, right }: { title: string; right?: ReactNode }) {
+  const isNew = usePageTint() != null
   return (
     <View className="flex-row items-center justify-between">
-      <Text className="font-display text-md text-textPrimary" accessibilityRole="header">
+      <Text className={isNew ? undefined : 'font-display text-md text-textPrimary'} style={isNew ? [newTabsType.small, { color: colors.textPrimary }] : undefined} accessibilityRole="header">
         {title}
       </Text>
       {right}

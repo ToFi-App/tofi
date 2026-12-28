@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import { Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { usePageTint } from '@/components/widgets/PageTint'
 import { colors } from '@/constants/theme'
 import { formatMaskableAmount } from '@/lib/format/money'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
@@ -52,40 +53,44 @@ function DayGroupHeaderComponent({ date, items, className, totalsFor = dayTotals
   // Read here, not passed in, so every list with day headers honours the hide toggle.
   const { isMasked } = useAmountsMasked()
   const money = (amount: number) => formatMaskableAmount(amount, isMasked)
+  // The redesign writes the day's figures plainly: money in green with a plus, money out in the text colour.
+  const isNew = usePageTint() != null
+  const mono = isNew ? 'font-sansSemi' : 'font-mono'
+  const outColor = isNew ? 'text-textPrimary' : 'text-expense'
 
   return (
     <View className={className ?? 'flex-row items-center justify-between py-3'}>
       {/* Read here rather than passed in: threading a `now` prop through every list that renders a
           day header would churn five call sites to decide whether to print four characters, and
           this component is memoized on its props, so reading the clock does not add a render. */}
-      <Text className="mr-3 font-sansSemi text-sm text-textPrimary">{formatDayLabel(date, Date.now(), 'short')}</Text>
+      <Text className={`mr-3 font-sansSemi text-sm ${isNew ? 'text-textSecondary' : 'text-textPrimary'}`}>{formatDayLabel(date, Date.now(), 'short')}</Text>
       {hasTotals ? (
         // One Text, not a row of them, so adjustsFontSizeToFit shrinks every figure together and
         // the line keeps one size. Each label takes its amount's colour, so IN and OUT read as a pair.
         <Text
-          className="shrink font-sansMed text-xs text-textPrimary"
+          className={`shrink font-sansMed text-textPrimary ${isNew ? 'text-sm' : 'text-xs'}`}
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={FIGURES_MIN_SCALE}
         >
           {income > 0 ? (
             <>
-              <Text className="text-income">IN </Text>
-              <Text className="font-mono text-income">{money(income)}</Text>
+              <Text className="text-income">{isNew ? '+' : 'IN '}</Text>
+              <Text className={`${mono} text-income`}>{money(income)}</Text>
             </>
           ) : null}
           {income > 0 && expense > 0 ? '   ' : null}
           {expense > 0 ? (
             <>
-              <Text className="text-expense">OUT </Text>
-              <Text className="font-mono text-expense">{money(expense)}</Text>
+              {isNew ? null : <Text className="text-expense">OUT </Text>}
+              <Text className={`${mono} ${outColor}`}>{money(expense)}</Text>
             </>
           ) : null}
           {(income > 0 || expense > 0) && pendingNet !== 0 ? '   ' : null}
           {pendingNet !== 0 ? (
             <>
               <Ionicons name="time-outline" size={11} color={colors.textSecondary} />{' '}
-              <Text className="font-mono text-textSecondary">
+              <Text className={`${mono} text-textSecondary`}>
                 {isMasked ? '' : pendingNet < 0 ? '+' : '-'}
                 {money(Math.abs(pendingNet))}
               </Text>
@@ -93,7 +98,7 @@ function DayGroupHeaderComponent({ date, items, className, totalsFor = dayTotals
           ) : null}
         </Text>
       ) : (
-        <Text className="font-mono text-xs text-textMuted">{money(0)}</Text>
+        <Text className={`${mono} text-xs text-textMuted`}>{money(0)}</Text>
       )}
     </View>
   )

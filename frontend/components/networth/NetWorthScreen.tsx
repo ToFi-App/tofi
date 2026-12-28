@@ -3,7 +3,7 @@ import { router } from 'expo-router'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { colors, pageBackdrop } from '@/constants/theme'
+import { colors, newTabs, pageBackdrop } from '@/constants/theme'
 import { useAccountOrder } from '@/hooks/useAccountOrder'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { useTransactionFeed } from '@/hooks/useTransactionFeed'
@@ -34,10 +34,22 @@ import { CASH_ON_HAND_KEY } from '@/lib/accounts/composition'
 import type { Account } from '@/types/domain'
 import { TabBarSpacer } from '@/components/navigation/FloatingTabs'
 import { PageBackdrop } from '@/components/ui/PageBackdrop'
+import { CHART_FOOT_Y, ChartPageFade } from '@/components/widgets/ChartPageFade'
+import { PageTintContext } from '@/components/widgets/PageTint'
+import { useNetWorthHistory } from '@/hooks/useNetWorthHistory'
+import { useNewTabs } from '@/lib/featureFlags/newTabs'
 
 const EMPTY_ACCOUNTS: Account[] = []
+/** Where the balance and chart start with nothing above them but the tabs: 12 over the 44pt row, 12 under it. */
+const PANEL_Y = 68
+const FADE_BELOW_PANEL_TOP = CHART_FOOT_Y - PANEL_Y
 
 export function NetWorthScreen() {
+  const isNew = useNewTabs()
+  // Which way the chart's window went: with new-tabs on, the page is tinted to match.
+  const [isUp, setIsUp] = useState(true)
+  const tint = isNew ? (isUp ? 'up' : 'down') : null
+  const [panelY, setPanelY] = useState(PANEL_Y)
   const [cashOpen, setCashOpen] = useState(true)
   const [investOpen, setInvestOpen] = useState(true)
   const [creditOpen, setCreditOpen] = useState(true)
@@ -76,6 +88,7 @@ export function NetWorthScreen() {
     for (const [accountId, state] of investmentHistories) if (state.history) series.set(accountId, state.history.points)
     return series
   }, [investmentHistories])
+  const history = useNetWorthHistory(liveAccounts ?? EMPTY_ACCOUNTS, feed, rebuiltSeries)
   const investmentsValue = useMemo(
     () => investmentAccounts.reduce((sum, a) => sum + (a.balances?.current ?? 0), 0),
     [investmentAccounts],
@@ -147,14 +160,127 @@ export function NetWorthScreen() {
     )
   }
 
+  const accountGroups = (
+    <>
+      <AccountGroup
+        kind="cash"
+        title="Cash"
+        total={totalAssets - investmentsValue}
+        isMasked={isMasked}
+        isOpen={cashOpen}
+        onToggle={() => setCashOpen((v) => !v)}
+      >
+        <View>
+          <ReorderableList
+            items={cashAccounts}
+            keyExtractor={(account) => account.account_id}
+            onDragStateChange={setIsDragging}
+            onReorder={(next) => accountOrder.setOrder(next.map((a) => a.account_id))}
+            renderItem={(account, { handlers }) => (
+              <AccountRow
+                isFirst={account === cashAccounts[0]}
+                name={account.name}
+                balance={account.balances?.current ?? 0}
+                variant="cash"
+                logo={account.institutionLogo}
+                itemId={account.itemId}
+                isMasked={isMasked}
+                onPress={() => setDetailTarget(account)}
+                {...handlers}
+              />
+            )}
+          />
+          <AccountRow
+            isFirst={cashAccounts.length === 0}
+            name="Cash"
+            balance={cashOnHand}
+            variant="cashOnHand"
+            isMasked={isMasked}
+            onPress={() => setDetailTarget('cash')}
+          />
+        </View>
+      </AccountGroup>
+
+      {investmentAccounts.length > 0 ? (
+        <AccountGroup
+          kind="investments"
+          title="Investments"
+          total={investmentsValue}
+          isMasked={isMasked}
+          isOpen={investOpen}
+          onToggle={() => setInvestOpen((v) => !v)}
+        >
+          <ReorderableList
+            items={investmentAccounts}
+            keyExtractor={(account) => account.account_id}
+            onDragStateChange={setIsDragging}
+            onReorder={(next) => accountOrder.setOrder(next.map((a) => a.account_id))}
+            renderItem={(account, { handlers }) => (
+              <AccountRow
+                isFirst={account === investmentAccounts[0]}
+                name={account.name}
+                balance={account.balances?.current ?? 0}
+                variant="investment"
+                logo={account.institutionLogo}
+                itemId={account.itemId}
+                isMasked={isMasked}
+                // Straight to the account's performance: the Investments view, filtered to it.
+                onPress={() => {
+                  setInvestmentAccountFilter(account.account_id)
+                  setNetWorthScope('investments')
+                }}
+                {...handlers}
+              />
+            )}
+          />
+        </AccountGroup>
+      ) : null}
+
+      {creditAccounts.length > 0 ? (
+        <AccountGroup
+          kind="credit"
+          title="Credit"
+          total={totalLiabilities}
+          isMasked={isMasked}
+          isOpen={creditOpen}
+          onToggle={() => setCreditOpen((v) => !v)}
+        >
+          <ReorderableList
+            items={creditAccounts}
+            keyExtractor={(account) => account.account_id}
+            onDragStateChange={setIsDragging}
+            onReorder={(next) => accountOrder.setOrder(next.map((a) => a.account_id))}
+            renderItem={(account, { handlers }) => (
+              <AccountRow
+                isFirst={account === creditAccounts[0]}
+                name={account.name}
+                balance={account.balances?.current ?? 0}
+                variant="credit"
+                limit={account.balances?.limit ?? null}
+                logo={account.institutionLogo}
+                itemId={account.itemId}
+                isMasked={isMasked}
+                onPress={() => setDetailTarget(account)}
+                {...handlers}
+              />
+            )}
+          />
+        </AccountGroup>
+      ) : null}
+    </>
+  )
+
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: pageBackdrop.stops[0] }} edges={['top']}>
-      <PageBackdrop />
+    <PageTintContext.Provider value={tint}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: tint ? newTabs.tints[tint] : pageBackdrop.stops[0] }} edges={['top']}>
+      {tint ? null : <PageBackdrop />}
       <LazyImageScope scope={lazyImages}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerClassName="gap-6 px-5 pb-4 pt-3"
+        contentContainerClassName={isNew ? 'gap-3 px-5 pb-4 pt-3' : 'gap-6 px-5 pb-4 pt-3'}
         refreshControl={refreshControl}
+        // The colour the hills run out into, for the rest of the page and past its end.
+        style={tint ? { backgroundColor: newTabs.chartPage[tint].page } : undefined}
         scrollEnabled={!isDragging}
         // The view tabs stay at the top as the page scrolls.
         stickyHeaderIndices={[0]}
@@ -168,7 +294,7 @@ export function NetWorthScreen() {
         {/* Edge to edge, past the page's side padding, so the pinned row covers what scrolls under it.
             Pulled up 16pt against the page's 24pt gap, so the balance sits 8pt under the tabs, as on
             Investments. */}
-        <View className="-mx-5 -mb-4">
+        <View className={isNew ? '-mx-5' : '-mx-5 -mb-4'}>
           <NetWorthHeader
             isScrolled={isScrolled}
             actions={
@@ -178,6 +304,9 @@ export function NetWorthScreen() {
             }
           />
         </View>
+
+        {/* After the pinned row, which has to come first, and lower with the chart when a notice pushes it down. */}
+        {tint ? <ChartPageFade tint={tint} y={panelY + FADE_BELOW_PANEL_TOP} /> : null}
 
         {error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
         <LoadErrorBanner />
@@ -225,126 +354,31 @@ export function NetWorthScreen() {
           </View>
         ))}
 
-        <NetWorthPanel
-          accounts={liveAccounts ?? EMPTY_ACCOUNTS}
-          feed={feed}
-          netWorth={netWorth}
-          isLoading={accounts.isLoading}
-          isHistoryLoading={accounts.isLoading || feedIsLoading}
-          isMasked={isMasked}
-          investmentHistories={rebuiltSeries}
-        />
+        <View onLayout={(e) => setPanelY(e.nativeEvent.layout.y)}>
+          <NetWorthPanel
+            history={history}
+            onDirection={setIsUp}
+            netWorth={netWorth}
+            isLoading={accounts.isLoading}
+            isHistoryLoading={accounts.isLoading || feedIsLoading}
+            isMasked={isMasked}
+          />
+        </View>
 
         {/* Every account, grouped by the kind of money it holds. Cash is always rendered: its
             built-in Cash row is present even with nothing linked. */}
-        <View className="gap-4">
-          <SectionTitle title="Your accounts" />
-          <AccountGroup
-            kind="cash"
-            title="Cash"
-            total={totalAssets - investmentsValue}
-            isMasked={isMasked}
-            isOpen={cashOpen}
-            onToggle={() => setCashOpen((v) => !v)}
-          >
-            <View>
-              <ReorderableList
-                items={cashAccounts}
-                keyExtractor={(account) => account.account_id}
-                onDragStateChange={setIsDragging}
-                onReorder={(next) => accountOrder.setOrder(next.map((a) => a.account_id))}
-                renderItem={(account, { handlers }) => (
-                  <AccountRow
-                    isFirst={account === cashAccounts[0]}
-                    name={account.name}
-                    balance={account.balances?.current ?? 0}
-                    variant="cash"
-                    logo={account.institutionLogo}
-                    itemId={account.itemId}
-                    isMasked={isMasked}
-                    onPress={() => setDetailTarget(account)}
-                    {...handlers}
-                  />
-                )}
-              />
-              <AccountRow
-                isFirst={cashAccounts.length === 0}
-                name="Cash"
-                balance={cashOnHand}
-                variant="cashOnHand"
-                isMasked={isMasked}
-                onPress={() => setDetailTarget('cash')}
-              />
-            </View>
-          </AccountGroup>
-
-          {investmentAccounts.length > 0 ? (
-            <AccountGroup
-              kind="investments"
-              title="Investments"
-              total={investmentsValue}
-              isMasked={isMasked}
-              isOpen={investOpen}
-              onToggle={() => setInvestOpen((v) => !v)}
-            >
-              <ReorderableList
-                items={investmentAccounts}
-                keyExtractor={(account) => account.account_id}
-                onDragStateChange={setIsDragging}
-                onReorder={(next) => accountOrder.setOrder(next.map((a) => a.account_id))}
-                renderItem={(account, { handlers }) => (
-                  <AccountRow
-                    isFirst={account === investmentAccounts[0]}
-                    name={account.name}
-                    balance={account.balances?.current ?? 0}
-                    variant="investment"
-                    logo={account.institutionLogo}
-                    itemId={account.itemId}
-                    isMasked={isMasked}
-                    // Straight to the account's performance: the Investments view, filtered to it.
-                    onPress={() => {
-                      setInvestmentAccountFilter(account.account_id)
-                      setNetWorthScope('investments')
-                    }}
-                    {...handlers}
-                  />
-                )}
-              />
-            </AccountGroup>
-          ) : null}
-
-          {creditAccounts.length > 0 ? (
-            <AccountGroup
-              kind="credit"
-              title="Credit"
-              total={totalLiabilities}
-              isMasked={isMasked}
-              isOpen={creditOpen}
-              onToggle={() => setCreditOpen((v) => !v)}
-            >
-              <ReorderableList
-                items={creditAccounts}
-                keyExtractor={(account) => account.account_id}
-                onDragStateChange={setIsDragging}
-                onReorder={(next) => accountOrder.setOrder(next.map((a) => a.account_id))}
-                renderItem={(account, { handlers }) => (
-                  <AccountRow
-                    isFirst={account === creditAccounts[0]}
-                    name={account.name}
-                    balance={account.balances?.current ?? 0}
-                    variant="credit"
-                    limit={account.balances?.limit ?? null}
-                    logo={account.institutionLogo}
-                    itemId={account.itemId}
-                    isMasked={isMasked}
-                    onPress={() => setDetailTarget(account)}
-                    {...handlers}
-                  />
-                )}
-              />
-            </AccountGroup>
-          ) : null}
-        </View>
+        {isNew ? (
+          // Its title over the cards, as Investments' are.
+          <View className="gap-3 pt-3">
+            <SectionTitle title="Accounts" />
+            {accountGroups}
+          </View>
+        ) : (
+          <View className="gap-4">
+            <SectionTitle title="Your accounts" />
+            {accountGroups}
+          </View>
+        )}
         <TabBarSpacer />
       </ScrollView>
       </LazyImageScope>
@@ -366,5 +400,6 @@ export function NetWorthScreen() {
         onClose={() => setDetailTarget(null)}
       />
     </SafeAreaView>
+    </PageTintContext.Provider>
   )
 }
