@@ -1,11 +1,9 @@
 /** How far a day's spending spreads into the days beside it, in days: wide enough that a peak has slopes. */
 const SPREAD = 1.4
-/** Flattens the range, or a month's rent leaves every other day level ground. */
+/** Narrows the range: rent still stands over the month, with low hills after it rather than level ground. */
 const CURVE = 0.55
 /** Pixels between the points of a ridge. */
 const STEP = 3
-/** How far in from each side the month starts and ends, as a share of the width, so a first-of-the-month hill has both slopes. */
-const INSET = 0.08
 
 /** A repeatable wobble, about -0.5 to 0.5, so a ridge reads as land rather than as a drawn curve. */
 function terrain(seed: number) {
@@ -30,20 +28,9 @@ function terrain(seed: number) {
   }
 }
 
-/**
- * The day that reaches full height, over every month being drawn so the ridges compare. Not simply the biggest:
- * rent would then be the only hill in the month. It's twice an ordinary big day, and anything past it is as tall.
- */
-export function fullHeightDay(months: number[][]): number {
-  const spent = months.flat().filter((amount) => amount > 0).sort((a, b) => a - b)
-  if (spent.length === 0) return 0
-  const bigDay = spent[Math.floor((spent.length - 1) * 0.8)]
-  return Math.min(spent[spent.length - 1], bigDay * 2)
-}
-
-/** Each day's height, 0 to 1, against the day that reaches full height. */
-export function dayHeights(days: number[], fullHeight: number): number[] {
-  return days.map((amount) => (fullHeight > 0 && amount > 0 ? Math.min(1, amount / fullHeight) ** CURVE : 0))
+/** Each day's height, 0 to 1, against the biggest day of every month being drawn, so the ridges compare. */
+export function dayHeights(days: number[], biggest: number): number[] {
+  return days.map((amount) => (biggest > 0 && amount > 0 ? Math.min(1, amount / biggest) ** CURVE : 0))
 }
 
 interface Ridge {
@@ -66,7 +53,7 @@ export function ridgePath({ heights, width, baseY, rise, floorY, seed }: Ridge):
   const roughness = 6 + rise * 0.22
   const lastDay = Math.max(1, heights.length - 1)
   const heightAt = (x: number) => {
-    const day = ((x / width - INSET) / (1 - 2 * INSET)) * lastDay
+    const day = (x / width) * lastDay
     // The tallest slope over this point rather than an average, so a peak reaches its day's own height.
     let height = 0
     for (let i = 0; i < heights.length; i++) {

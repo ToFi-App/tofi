@@ -13,6 +13,8 @@ interface WidgetProps {
   color?: string
   /** A quiet word at the end of the title's line. */
   note?: string
+  /** A chevron at the end of the title's line, for a widget that opens a page. */
+  hasArrow?: boolean
   children?: ReactNode
   onPress?: () => void
   accessibilityLabel?: string
@@ -24,7 +26,7 @@ interface WidgetProps {
 }
 
 /** One thing worth knowing, on a white card: named in its own colour, over a single clear picture of it. */
-export function Widget({ icon, title, color = colors.textPrimary, note, children, onPress, accessibilityLabel, isFlush, grow, style }: WidgetProps) {
+export function Widget({ icon, title, color = colors.textPrimary, note, hasArrow, children, onPress, accessibilityLabel, isFlush, grow, style }: WidgetProps) {
   const body = (
     <View style={[shadow.lift, { borderRadius: newTabs.widgetRadius, backgroundColor: colors.surface, paddingVertical: 16, paddingHorizontal: isFlush ? 0 : 16 }, grow ? { flex: 1 } : null, style]}>
       {title ? (
@@ -34,6 +36,11 @@ export function Widget({ icon, title, color = colors.textPrimary, note, children
             {title}
           </Text>
           {note ? <Text className="ml-auto font-sansMed text-sm text-textSecondary">{note}</Text> : null}
+          {hasArrow ? (
+            <View className="ml-auto">
+              <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
+            </View>
+          ) : null}
         </View>
       ) : null}
       {children}

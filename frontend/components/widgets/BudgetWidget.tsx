@@ -24,7 +24,7 @@ export function BudgetWidget({ budget, onPress }: { budget: MonthBudget | null; 
   const caption = budget ? `${wholeDollars(Math.abs(left), isMasked)} ${left < 0 ? 'over' : 'left'}` : 'Set a budget'
 
   return (
-    <Widget grow icon="wallet" title="Budget" color={color} onPress={onPress} accessibilityLabel={budget ? `Budget. ${Math.round(used * 100)}% used, ${caption}` : 'Set a monthly budget'}>
+    <Widget grow hasArrow icon="wallet" title="Budget" color={color} onPress={onPress} accessibilityLabel={budget ? `Budget. ${Math.round(used * 100)}% used, ${caption}` : 'Set a monthly budget'}>
       <View className="mt-3 items-center gap-2">
         <GradientRing id="budget-ring" fraction={used} gradient={budget ? gradientFor(budget.status) : 'teal'} size={104} stroke={14}>
           {budget ? (

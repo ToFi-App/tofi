@@ -43,9 +43,9 @@ export function SavingsWidget({ income, expense }: { income: number; expense: nu
           <Svg width={WIDTH} height={HEIGHT}>
             <Defs>
               <LinearGradient id="savings-gauge" x1="0" y1="0" x2="1" y2="0">
-                <Stop offset="0" stopColor={newTabs.gradients.rose[1]} />
-                <Stop offset="0.5" stopColor={newTabs.gradients.amber[0]} />
-                <Stop offset="1" stopColor={newTabs.gradients.green[1]} />
+                {newTabs.gauge.map((color, i) => (
+                  <Stop key={color} offset={i / (newTabs.gauge.length - 1)} stopColor={color} />
+                ))}
               </LinearGradient>
             </Defs>
             <Path d={track} fill="none" stroke={rate == null ? newTabs.rule : 'url(#savings-gauge)'} strokeWidth={STROKE} strokeLinecap="round" />

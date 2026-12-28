@@ -15,11 +15,11 @@ export function WeekWidget({ days }: { days: DaySpend[] }) {
   const total = days.reduce((sum, d) => sum + d.amount, 0)
   const biggest = Math.max(...days.map((d) => d.amount))
   return (
-    <Widget grow icon="bar-chart" title="Last 7 days" color={BLUE[1]} accessibilityLabel={`Last 7 days. ${wholeDollars(total, isMasked)} spent`} style={{ minHeight: 168 }}>
+    <Widget icon="bar-chart" title="Last 7 days" color={BLUE[1]} accessibilityLabel={`Last 7 days. ${wholeDollars(total, isMasked)} spent`}>
       <Text className="mt-1" style={[newTabsType.figure, TABULAR, { color: colors.textPrimary }]}>
         {wholeDollars(total, isMasked)}
       </Text>
-      <View className="mt-auto flex-row gap-1.5 pt-2">
+      <View className="mt-3 flex-row gap-3">
         {days.map((day, i) => (
           <View key={day.dateKey} className="flex-1 items-center gap-1">
             <View className="w-full justify-end" style={{ height: BAR_HEIGHT }}>

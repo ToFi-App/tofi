@@ -35,18 +35,14 @@ export function HomeWidgets({ month, comparison, budget, totalIncome, totalExpen
   const showsYear = useYearWrapShown()
   return (
     <>
+      {showsYear ? <YearWrapBanner look="widget" /> : null}
       <SpendingWidget month={month} comparison={comparison} />
       <WidgetRow>
         <BudgetWidget budget={budget} onPress={onBudgets} />
         <SavingsWidget income={totalIncome} expense={totalExpense} />
       </WidgetRow>
       <CategoriesWidget categories={expenseTiles.map((t) => ({ id: t.id, name: t.name, color: t.color, amount: t.spent }))} onPress={onExpenses} />
-      {week || showsYear ? (
-        <WidgetRow>
-          {week ? <WeekWidget days={week} /> : null}
-          {showsYear ? <YearWrapBanner look="widget" /> : null}
-        </WidgetRow>
-      ) : null}
+      {week ? <WeekWidget days={week} /> : null}
       <LinksWidget
         links={[
           { icon: 'arrow-down', gradient: 'green', label: 'Money in', value: wholeDollars(totalIncome, isMasked), onPress: onIncome },

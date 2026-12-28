@@ -1,21 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { dayHeights, fullHeightDay, ridgePath } from './hills'
+import { dayHeights, ridgePath } from './hills'
 
 const outline = (path: string) => [...path.matchAll(/L (\S+) (\S+)/g)].map(([, x, y]) => ({ x: Number(x), y: Number(y) })).slice(0, -1)
 const ridge = (heights: number[]) => ridgePath({ heights, width: 300, baseY: 100, rise: 80, floorY: 160, seed: 5 })
-
-describe('fullHeightDay', () => {
-  it('keeps rent from flattening the rest of the month', () => {
-    const month = [1650, 20, 40, 60, 80, 100, 30, 50, 70, 90]
-    const heights = dayHeights(month, fullHeightDay([month]))
-    expect(heights[0]).toBe(1)
-    expect(heights[5]).toBeGreaterThan(0.6)
-  })
-  it('never asks for more than the biggest day, and has none with nothing spent', () => {
-    expect(fullHeightDay([[10], [10]])).toBe(10)
-    expect(fullHeightDay([[0, 0]])).toBe(0)
-  })
-})
 
 describe('dayHeights', () => {
   it('measures every month against the same biggest day', () => {

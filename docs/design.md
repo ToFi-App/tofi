@@ -690,9 +690,9 @@ Behind the `new-tabs` flag. The layouts and controls people know, with each fact
 in `constants/theme.ts`; the pieces are in `components/widgets`.
 
 - **Home** alone has a sheet. Behind the month's net stand hills (`HillsBackdrop`): the front range is the month's
-  spending day by day, the two behind it the months before, all to one scale. An ordinary big day sets that scale, or
-  rent would be the only hill. The sheet holds spending against last month, budget, savings, where it went, the last
-  seven days, the year in review, and ways to income and cash flow.
+  spending day by day, the two behind it the months before, all to one scale set by the biggest day. The
+  year in review heads the sheet while it's on, over spending against last month, budget, savings, where it
+  went, the last seven days, and ways to income and cash flow.
 - **Calendar, Net Worth and Settings** sit on a page tinted at the top and nearly white below (`PageTint`). Net Worth's
   tint follows its chart: green up, peach down.
 - **Colour still means health.** The budget ring is teal, amber or rose as everywhere else. Ordinary spending is written

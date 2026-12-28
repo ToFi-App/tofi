@@ -433,6 +433,10 @@ export const newTabs = {
     slate: ['#A9B2BF', '#6B7683'],
     ink: ['#5A5A60', '#1C1C1E'],
   },
+  /** The savings gauge, overspending to everything kept. Each step is a clear colour, so none of it muddies. */
+  gauge: ['#FF3B6B', '#FF7A45', '#FFC83D', '#7ED957', '#12B886', '#0CA5A0'],
+  /** Everything past the categories a chart names. */
+  rest: ['#E3E6DF', '#C4C9C0'],
   year: { sky: ['#0C5D57', '#1C9384', '#8AD3C0'], sun: '#FFE2B0', far: '#4FB3A3', near: '#0F6F66' },
 } as const
 

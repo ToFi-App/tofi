@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg'
 import { newTabs } from '@/constants/theme'
-import { dayHeights, fullHeightDay, ridgePath } from '@/lib/home/hills'
+import { dayHeights, ridgePath } from '@/lib/home/hills'
 
 interface HillsBackdropProps {
   /** Spending on each day of the month in view, and of the two before it. */
@@ -22,10 +22,10 @@ export function HillsBackdrop({ month, previous, earlier, covered }: HillsBackdr
   const { sky, far, middle, near, mist } = newTabs.hills
 
   const ridges = useMemo(() => {
-    const fullHeight = fullHeightDay([month, previous, earlier])
+    const biggest = Math.max(0, ...month, ...previous, ...earlier)
     const ground = height - covered
     const draw = (days: number[], baseY: number, rise: number, seed: number) =>
-      ridgePath({ heights: dayHeights(days, fullHeight), width, baseY, rise, floorY: height, seed })
+      ridgePath({ heights: dayHeights(days, biggest), width, baseY, rise, floorY: height, seed })
     return [
       { id: 'far', color: far, top: ground - 86, path: draw(earlier, ground - 38, 48, 7) },
       { id: 'middle', color: middle, top: ground - 64, path: draw(previous, ground - 20, 44, 3) },

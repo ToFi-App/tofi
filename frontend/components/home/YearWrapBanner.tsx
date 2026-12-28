@@ -38,7 +38,7 @@ export function YearWrapBanner({ look = 'banner' }: { look?: 'banner' | 'widget'
         }}
         accessibilityRole="button"
         accessibilityLabel={`Your ${year} in ToFi. Open your year in review`}
-        style={look === 'widget' ? { flex: 1 } : ({ pressed }) => [{ borderRadius: borderRadius.lg, ...shadow.lift, opacity: pressed ? 0.9 : 1 }]}
+        style={look === 'widget' ? undefined : ({ pressed }) => [{ borderRadius: borderRadius.lg, ...shadow.lift, opacity: pressed ? 0.9 : 1 }]}
       >
         {look === 'widget' ? (
           <YearWidget year={year} />
