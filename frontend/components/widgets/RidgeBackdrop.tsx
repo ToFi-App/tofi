@@ -11,7 +11,7 @@ const STAND = 0.55
 
 /**
  * Behind Calendar: Home's hills from further along, at midday. They fill what holds them and stay put while the page
- * scrolls over them, seen through its glass. The nearest is the month in view, day by day, the one behind it the month
+ * scrolls over them, faint through its cards. The nearest is the month in view, day by day, the one behind it the month
  * before; under them the land pales to the page's colour at the bottom.
  */
 export function RidgeBackdrop({ month, previous }: Pick<MonthHills, 'month' | 'previous'>) {

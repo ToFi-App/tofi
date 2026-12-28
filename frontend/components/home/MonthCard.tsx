@@ -1,9 +1,7 @@
 import { useMemo } from 'react'
 import { Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native'
-import { LinearGradient } from 'expo-linear-gradient'
 import { CalendarCell } from '@/components/transactions/CalendarCell'
 import { CountUp } from '@/components/ui/CountUp'
-import { GlassPane } from '@/components/ui/GlassPane'
 import { usePageTint } from '@/components/widgets/PageTint'
 import { colors, fontSize, newTabs, shadow } from '@/constants/theme'
 import { formatMaskableAmount, shortDollars } from '@/lib/format/money'
@@ -18,8 +16,6 @@ const NO_HEAT: DayHeat = { tone: 'expense', intensity: 0 }
 
 /** A day's margins and border, either side of its amount. */
 const DAY_EDGES = 5
-/** How far up the card the mist behind the totals rises. */
-const FOOT = 78
 /** Between a total and the one before it. */
 const TOTAL_INSET = 12
 
@@ -48,7 +44,7 @@ interface MonthCardProps {
 /**
  * The Calendar's month: a card like the day cards below it, lifted by the same shadow so it holds its
  * own on a white page, with each day shaded by what it spent and the month's totals at its foot. With
- * new-tabs on it's clear glass, with the page's hills showing through.
+ * new-tabs on it's nearly white, with a little of the page's hills coming through.
  */
 export function MonthCard({
   month,
@@ -102,7 +98,7 @@ export function MonthCard({
         ))}
       </View>
 
-      <View className={isNew ? 'mx-1 mt-1 border-t pt-2.5' : 'mt-3 border-t px-2 pt-3'} style={{ borderColor: isNew ? newTabs.glassRule : colors.border }}>
+      <View className={isNew ? 'mx-1 mt-1 border-t pt-2.5' : 'mt-3 border-t px-2 pt-3'} style={{ borderColor: colors.border }}>
         {isNew ? (
           <CountUp value={totalIncome}>
             {(income) => (
@@ -121,12 +117,7 @@ export function MonthCard({
   if (isNew) {
     return (
       <View className="mx-5 mb-4" onLayout={onLayout}>
-        <GlassPane isClear radius={newTabs.widgetRadius} style={{ padding: 12 }}>
-          <View pointerEvents="none" className="absolute bottom-0 left-0 right-0 overflow-hidden" style={{ height: FOOT, borderBottomLeftRadius: newTabs.widgetRadius, borderBottomRightRadius: newTabs.widgetRadius }}>
-            <LinearGradient colors={newTabs.glassFoot} locations={[0, 0.45, 1]} style={{ flex: 1 }} />
-          </View>
-          {contents}
-        </GlassPane>
+        <View style={[newTabs.frost, { borderRadius: newTabs.widgetRadius, padding: 12 }]}>{contents}</View>
       </View>
     )
   }

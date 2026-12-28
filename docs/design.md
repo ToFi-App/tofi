@@ -713,11 +713,10 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
   height. An expense takes all three from 50% of the month, two from 15% and one below (`sizedRows`); income is all ones. Its share is at the top right and
   its budget as a ring round its icon. Budgets, a category's own sheet and Cash flow keep the current look.
 - **Charts are flat colour**, one per thing; no gradients across a donut or a gauge.
-- **Calendar**'s month is a card of clear glass (`GlassPane isClear`), its days drawn as in the current look on white of
-  their own, over Home's hills at midday where Home is early morning (`RidgeBackdrop`). They show through the lower weeks,
-  drawn from this month's days and last month's, grow as Home's do, and stay where they are on the screen while
-  the page scrolls over them. White rises from the card's foot like mist, so the totals read. The
-  cards under it are nearly white with a bright edge (`useFrost`), without a blur of their own.
+- **Calendar**'s cards, the month's and those under it, are 90% white with a bright edge (`newTabs.frost`), so a little of the
+  hills comes through. They're Home's hills at midday where Home is early morning (`RidgeBackdrop`), drawn from this
+  month's days and last month's. They grow as Home's do, and stay where they are on the screen while the page scrolls over
+  them. The month's days are drawn as in the current look, on white of their own.
 - **Home and Calendar are one walk through the same land in a day.** Home sets out among the hills in the early morning;
   Calendar is further along at midday. The ridges are always real: a month's spending, day by day.
 - **Net Worth** has no hills: its chart is the picture. The page is white behind it and eases into a pale tint under it

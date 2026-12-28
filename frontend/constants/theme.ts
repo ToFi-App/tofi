@@ -119,8 +119,6 @@ export const glassPane = {
   /** Light falling across a pane from its top left. White enough that the photo never muddies small text. */
   sheen: ['rgba(255,255,255,0.8)', 'rgba(255,255,255,0.6)'],
   rim: 'rgba(255,255,255,0.9)',
-  /** Clear enough to see a drawn page through, over one plain enough that text keeps its contrast. */
-  clear: { sheen: ['rgba(255,255,255,0.42)', 'rgba(255,255,255,0.3)'], blur: 16, boxShadow: '0px 8px 24px rgba(20,60,54,0.16)' },
   /** The same white cast in Liquid Glass. */
   liquidTint: 'rgba(255,255,255,0.6)',
 } as const
@@ -445,14 +443,10 @@ export const newTabs = {
   },
   rule: '#ECEEEA',
   /**
-   * Calendar's cards under its month: white enough to read as white, with a little of the hills coming through and a
-   * bright edge like the month's. No blur: there can be thirty of them, sliding.
+   * Calendar's cards, the month's too: white, with a little of the hills coming through and a bright edge. No blur: there
+   * can be thirty of them, sliding.
    */
-  frost: { backgroundColor: 'rgba(255,255,255,0.93)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.85)', boxShadow: '0px 6px 18px rgba(20,60,54,0.08)' },
-  /** The same on clear glass, where a fixed grey would sink into what's behind it. */
-  glassRule: 'rgba(28,70,64,0.16)',
-  /** White rising from the foot of Calendar's glass, so its totals read over the hills: a mist they stand in. */
-  glassFoot: ['rgba(255,255,255,0)', 'rgba(255,255,255,0.72)', 'rgba(255,255,255,0.8)'],
+  frost: { backgroundColor: 'rgba(255,255,255,0.9)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.85)', boxShadow: '0px 6px 18px rgba(20,60,54,0.08)' },
   /** The way into the year in review: the year in a lighter shade of its flat card. */
   year: { card: '#0F5F58', numeral: '#1B7A71' },
 } as const
