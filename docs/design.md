@@ -695,8 +695,9 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
   - **The year in review** at the top, while it's on.
   - **Budget** (`BudgetProgress`), the largest: what's left, over a bar of what's spent, with how that stands
     against an even pace in words.
-  - **Savings and spending** (`MonthGlance`), two small cards: a ring of what was kept, and two columns for last month to the same
-    day and this one.
+  - **Savings and spending** (`MonthGlance`): two tiles that open nothing, so they're flat colour with no shadow or
+    arrow, unlike the cards. One fills from the bottom by the share kept; the other has a bar for this month over last
+    month's to the same day, teal while it's shorter and amber once it's longer.
   - **Expenses, then Income** (`CategorySection`), one design for both: a row a category, filled across in its colour
     against the biggest. The fill is never narrower than the icon, so the smallest rows are filled further than their
     share.
