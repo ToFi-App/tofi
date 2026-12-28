@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Text, useWindowDimensions, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { CountUp } from '@/components/ui/CountUp'
 import { FitText } from '@/components/ui/FitText'
 import { TABULAR } from '@/components/widgets/Widget'
 import { colors, newTabsType, shadow } from '@/constants/theme'
@@ -38,7 +39,18 @@ export function MonthTotal({ title, total, previousTotal, previousName, budgetLe
           {title}
         </Text>
       </View>
-      <FitText text={formatMaskableAmount(total, isMasked)} type={newTabsType.hero} room={width - PAGE_SIDES * 2} className="text-textPrimary" style={TABULAR} />
+      <CountUp value={total}>
+        {(shown) => (
+          <FitText
+            text={formatMaskableAmount(shown, isMasked)}
+            widest={formatMaskableAmount(total, isMasked)}
+            type={newTabsType.hero}
+            room={width - PAGE_SIDES * 2}
+            className="text-textPrimary"
+            style={TABULAR}
+          />
+        )}
+      </CountUp>
       {previousTotal > 0 || budgetLeft != null ? (
         <View className="mt-2 flex-row flex-wrap gap-2">
           {previousTotal > 0 ? (

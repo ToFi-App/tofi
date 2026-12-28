@@ -4,6 +4,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 import type { MonthBudget } from '@/components/home/BudgetLine'
 import { statusColor } from '@/components/budgets/statusColor'
 import { SectionTitle } from '@/components/home/sheet/SectionTitle'
+import { CountUp } from '@/components/ui/CountUp'
 import { TABULAR, Widget } from '@/components/widgets/Widget'
 import { colors, newTabsType } from '@/constants/theme'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
@@ -47,7 +48,11 @@ export function BudgetProgress({ budget, onPress }: BudgetProgressProps) {
         {budget ? (
           // The context drops to its own line where a big budget leaves no room beside it.
           <View className="mt-1 flex-row flex-wrap items-baseline gap-x-2">
-            <Text style={[newTabsType.balance, TABULAR, { color: isOver ? colors.expense : colors.textPrimary }]}>{figure}</Text>
+            <CountUp value={Math.abs(total - spent)}>
+              {(shown) => (
+                <Text style={[newTabsType.balance, TABULAR, { color: isOver ? colors.expense : colors.textPrimary }]}>{wholeDollars(shown, isMasked)}</Text>
+              )}
+            </CountUp>
             <Text style={[newTabsType.small, TABULAR, { color: colors.textSecondary }]}>{context}</Text>
           </View>
         ) : (

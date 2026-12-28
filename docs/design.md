@@ -730,6 +730,11 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
   the savings' green on Home's sheet, and teal elsewhere. Spending is red and money in
   green wherever an amount shows.
 - **Figures** are in Bricolage Grotesque, everything else in Inter.
+- **Figures run to a new value** (`CountUp`) in 0.9s, rather than jump: Home's, Calendar's totals, a page's total and Net
+  Worth's balances. One that changed while its screen was away waits and runs when it's back, and Net Worth's also counts
+  from what was last seen before the app closed. Nothing runs while a chart is being read.
+- **Home's hills grow** (`GrowingRidge`) from the 1st to the last day when they first show, and move from one month's shape
+  to the next. Reduce Motion turns this and the counting off.
 - **Shared pieces** (transaction rows, the Net Worth header) ask `usePageTint` which way to look, so the
   sheets keep the current look. The tour's phone sets it for each of its pages (`TourPhone`), with that page's backdrop.
 

@@ -4,6 +4,7 @@ import { spacing } from '@/constants/theme'
 import { trendNetWorth, type Granularity, type TrendPoint, type TrendRange } from '@/lib/accounts/netWorthHistory'
 import { dayOf, viewportBuckets, visiblePoints } from '@/lib/accounts/trendViewport'
 import { TrendChart, trendIsUp } from '@/components/visualizations/TrendChart'
+import { useNetWorthScope } from '@/hooks/useNetWorthScope'
 import { useTrendViewport } from '@/hooks/useTrendViewport'
 import { RangeTabs } from '@/components/networth/RangeTabs'
 import { BalanceHeadline } from '@/components/networth/BalanceHeadline'
@@ -76,6 +77,8 @@ export function NetWorthPanel({
   // percentage has no meaningful base.
   const headlinePct = baseline > 0 ? headlineChange / baseline : null
 
+  const [scope] = useNetWorthScope()
+
   // The chart runs the panel's full width, so it waits for the panel to be measured.
   const [panelWidth, setPanelWidth] = useState(0)
 
@@ -99,6 +102,10 @@ export function NetWorthPanel({
           isLoading={isLoading}
           change={reading ? { amount: headlineChange, pct: headlinePct } : null}
           isMasked={isMasked}
+          seenKey="net-worth"
+          // A point being read, or a window moved by hand, isn't today's balance changing.
+          isInstant={selectedIndex != null || activeRange == null}
+          isHidden={scope !== 'overview'}
         />
       </View>
 

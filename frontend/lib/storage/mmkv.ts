@@ -290,6 +290,17 @@ export function setCachedSplits(symbol: string, splits: Split[]): void {
   storage.set(priceSplitsKey(symbol), JSON.stringify(splits))
 }
 
+const seenBalanceKey = (name: string) => `seen-balance:${name}`
+
+/** A balance as it was last shown (CountUp). Here and not in preferences, since it's money: it goes when the user does. */
+export function getSeenBalance(name: string): number | undefined {
+  return storage.getNumber(seenBalanceKey(name))
+}
+
+export function setSeenBalance(name: string, balance: number): void {
+  storage.set(seenBalanceKey(name), balance)
+}
+
 /**
  * Drops every cached transaction, investment transaction, cursor and pending removal for this
  * device.

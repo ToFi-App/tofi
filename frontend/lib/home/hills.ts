@@ -46,9 +46,8 @@ interface Ridge {
   seed: number
 }
 
-/** A month of spending as the outline of a hill, closed along the floor. */
-export function ridgePath({ heights, width, baseY, rise, floorY, seed }: Ridge): string {
-  if (width <= 0) return ''
+/** How high the hill's outline is, down from the top, at every STEP across: what outline draws. */
+export function ridgeLine({ heights, width, baseY, rise, seed }: Omit<Ridge, 'floorY'>): number[] {
   const wobble = terrain(seed)
   const roughness = 6 + rise * 0.22
   const lastDay = Math.max(1, heights.length - 1)
@@ -61,10 +60,39 @@ export function ridgePath({ heights, width, baseY, rise, floorY, seed }: Ridge):
     }
     return height
   }
-  let path = `M 0 ${floorY}`
+  const line: number[] = []
   for (let x = 0; x <= width + STEP; x += STEP) {
     const at = Math.min(x, width)
-    path += ` L ${at.toFixed(1)} ${(baseY - rise * heightAt(at) - roughness * wobble(at)).toFixed(1)}`
+    line.push(baseY - rise * heightAt(at) - roughness * wobble(at))
   }
+  return line
+}
+
+/** A line as the outline of a hill, closed along the floor. */
+export function outline(line: number[], width: number, floorY: number): string {
+  'worklet'
+  if (width <= 0) return ''
+  let path = `M 0 ${floorY}`
+  for (let i = 0; i < line.length; i++) path += ` L ${Math.min(i * STEP, width).toFixed(1)} ${line[i].toFixed(1)}`
   return `${path} L ${width} ${floorY} Z`
+}
+
+/** A month of spending as the outline of a hill. */
+export function ridgePath({ floorY, ...ridge }: Ridge): string {
+  return ridge.width <= 0 ? '' : outline(ridgeLine(ridge), ridge.width, floorY)
+}
+
+/** How much of the time the last day waits for the first, when hills grow. */
+const LAG = 0.55
+
+/** A line partway from one shape to another, `progress` 0 to 1: the 1st goes first and the last day last. */
+export function growing(from: number[], to: number[], progress: number): number[] {
+  'worklet'
+  const line: number[] = []
+  for (let i = 0; i < to.length; i++) {
+    const across = i / Math.max(1, to.length - 1)
+    const own = Math.min(1, Math.max(0, (progress - across * LAG) / (1 - LAG)))
+    line.push(from[i] + (to[i] - from[i]) * (1 - (1 - own) ** 3))
+  }
+  return line
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayHeights, ridgePath } from './hills'
+import { dayHeights, growing, ridgePath } from './hills'
 
 const outline = (path: string) => [...path.matchAll(/L (\S+) (\S+)/g)].map(([, x, y]) => ({ x: Number(x), y: Number(y) })).slice(0, -1)
 const ridge = (heights: number[]) => ridgePath({ heights, width: 300, baseY: 100, rise: 80, floorY: 160, seed: 5 })
@@ -27,5 +27,20 @@ describe('ridgePath', () => {
   })
   it('is the same land every time', () => {
     expect(ridge([0, 1, 0])).toBe(ridge([0, 1, 0]))
+  })
+})
+
+describe('growing', () => {
+  const from = Array<number>(30).fill(100)
+  const to = Array.from({ length: 30 }, (_, i) => 40 + i)
+  it('starts as one shape and ends exactly as the other', () => {
+    expect(growing(from, to, 0)).toEqual(from)
+    growing(from, to, 1).forEach((y, i) => expect(y).toBeCloseTo(to[i]))
+  })
+  it('raises the 1st first and the last day last', () => {
+    const half = growing(from, to, 0.5)
+    const share = (i: number) => (from[i] - half[i]) / (from[i] - to[i])
+    expect(share(0)).toBeGreaterThan(share(15))
+    expect(share(15)).toBeGreaterThan(share(29))
   })
 })

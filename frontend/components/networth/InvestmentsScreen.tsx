@@ -11,6 +11,7 @@ import { usePullToRefresh } from '@/hooks/usePullToRefresh'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { useHoldings } from '@/hooks/useHoldings'
 import { useInvestmentScope } from '@/hooks/useInvestmentScope'
+import { useNetWorthScope } from '@/hooks/useNetWorthScope'
 import { useInvestmentAccountFilter } from '@/hooks/useInvestmentAccountFilter'
 import { useTrendViewport } from '@/hooks/useTrendViewport'
 import { HoldingRows, type HoldingChange } from '@/components/accounts/HoldingRows'
@@ -79,6 +80,7 @@ type Mover = { holding: Holding; change: HoldingChange & { pct: number } }
  */
 export function InvestmentsScreen() {
   const [filterId, setFilterId] = useInvestmentAccountFilter()
+  const [scope] = useNetWorthScope()
   const { isFlagOn, access } = useSubscription()
   const {
     portfolio,
@@ -340,6 +342,10 @@ export function InvestmentsScreen() {
             change={shown ? { amount: shown.gain, pct: shown.pct } : null}
             caption={shown ? headlineCaption : undefined}
             isMasked={isMasked}
+            // Only the whole portfolio is remembered: one account's balance would count from everyone's.
+            seenKey={filterId == null ? 'investments' : undefined}
+            isInstant={isTrend && (selectedIndex != null || activeRange == null)}
+            isHidden={scope !== 'investments'}
             info={hasHoldings ? <FreshnessInfo itemIds={shownItemIds} pricedAsOf={holdingsPricedAsOf(holdings)} /> : undefined}
             // Trend or Allocation, as a small icon switch at the end of the change line.
             accessory={hasHoldings ? <IconSwitch options={VIEW_OPTIONS} value={view} onChange={setView} size="sm" /> : undefined}

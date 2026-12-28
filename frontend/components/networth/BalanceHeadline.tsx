@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Text, useWindowDimensions, View } from 'react-native'
 import { usePageTint } from '@/components/widgets/PageTint'
 import { colors, newTabsType } from '@/constants/theme'
+import { CountUp } from '@/components/ui/CountUp'
 import { FitText } from '@/components/ui/FitText'
 import { MaskToggle } from '@/components/ui/MaskToggle'
 import { ChangeLabel } from '@/components/networth/ChangeLabel'
@@ -26,6 +27,10 @@ interface BalanceHeadlineProps {
   info?: ReactNode
   /** Pinned to the right of the change line: the view's own control, like the trend/allocation switch. */
   accessory?: ReactNode
+  /** How the figure runs to a new value on the redesigned page (CountUp). */
+  seenKey?: string
+  isInstant?: boolean
+  isHidden?: boolean
 }
 
 /**
@@ -33,7 +38,7 @@ interface BalanceHeadlineProps {
  * it moved over the chart's window in gain green or loss red. Hidden, only the percentage stays:
  * direction without magnitude.
  */
-export function BalanceHeadline({ label, value, isLoading, change, caption, isMasked, info, accessory }: BalanceHeadlineProps) {
+export function BalanceHeadline({ label, value, isLoading, change, caption, isMasked, info, accessory, seenKey, isInstant, isHidden }: BalanceHeadlineProps) {
   const isNew = usePageTint() != null
   const { width } = useWindowDimensions()
   return (
@@ -48,13 +53,18 @@ export function BalanceHeadline({ label, value, isLoading, change, caption, isMa
           {isLoading ? (
             <View className="h-10 w-44 rounded-md bg-surfaceRaised" />
           ) : isNew ? (
-            <FitText
-              text={formatMaskableAmount(value, isMasked)}
-              type={newTabsType.balance}
-              room={width - AROUND}
-              className="shrink text-textPrimary"
-              style={{ fontVariant: ['tabular-nums'] }}
-            />
+            <CountUp value={value} seenKey={seenKey} isInstant={isInstant} isHidden={isHidden}>
+              {(shown) => (
+                <FitText
+                  text={formatMaskableAmount(shown, isMasked)}
+                  widest={formatMaskableAmount(value, isMasked)}
+                  type={newTabsType.balance}
+                  room={width - AROUND}
+                  className="shrink text-textPrimary"
+                  style={{ fontVariant: ['tabular-nums'] }}
+                />
+              )}
+            </CountUp>
           ) : (
             <Text
               className="shrink font-display text-2xl text-textPrimary"
