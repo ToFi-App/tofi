@@ -29,7 +29,7 @@ interface TourPage {
 
 const PAGES: TourPage[] = [
   { title: 'Your month in color', body: 'Each day takes the colors of what you bought.', Screen: CalendarScreen, tint: 'calendar' },
-  { title: 'Transfers don’t count', body: 'Moves between your accounts link themselves.', Screen: TransfersScreen, tint: 'settings' },
+  { title: 'Count what’s real', body: 'Moves between your accounts link themselves.', Screen: TransfersScreen, tint: 'settings' },
   { title: 'Count only your share', body: 'What friends pay you back comes off the bill.', Screen: PaybacksScreen, tint: 'settings' },
   { title: 'What the trip cost', body: 'The flight, the food and the paybacks, together.', Screen: GroupScreen, tint: 'settings' },
   { title: 'All your investments', body: 'Every account, added up into one line.', Screen: PortfolioScreen, tint: 'up' },
