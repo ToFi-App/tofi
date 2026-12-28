@@ -23,21 +23,20 @@ export function TransactionSummary({ item, group, onOpenGroup }: TransactionSumm
   const pillLabel = linkPillLabel(item)
 
   return (
-    <View className="items-center gap-3 pt-1">
+    <View className="items-center gap-2">
       <AccountMarkChip mark={accountMark} ringColor={amountColor} size={56} />
 
       <Text className="font-display text-2xl" style={{ color: amountColor }}>
         {amountSign(item)}{formatAmount(Math.abs(item.amount))}
       </Text>
-      <Text className="font-sansMed text-sm text-textSecondary">{formatFullDate(item.date)}</Text>
-
+      {/* Pending is a state, not something to tap, so it's said in the date's own type, as a row says it, not in a pill. */}
       {item.pending ? (
-        <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: hexToRgba(colors.textMuted, 0.14) }}>
-          <Text className="font-sansMed text-xs" style={{ color: colors.textMuted }}>
-            Pending — not yet reflected in the account balance
-          </Text>
+        <View className="flex-row items-center gap-1">
+          <Ionicons name="time-outline" size={16} color={colors.textPrimary} />
+          <Text className="font-sansMed text-sm text-textPrimary">Pending</Text>
         </View>
       ) : null}
+      <Text className="font-sansMed text-sm text-textPrimary">{formatFullDate(item.date)}</Text>
 
       {group ? (
         <Pressable
@@ -45,17 +44,17 @@ export function TransactionSummary({ item, group, onOpenGroup }: TransactionSumm
           hitSlop={6}
           accessibilityRole="button"
           accessibilityLabel={`Open group ${group.name}`}
-          className="flex-row items-center gap-0.5 rounded-full px-2.5 py-1"
+          className="h-[32px] flex-row items-center gap-1 rounded-full px-3"
           style={{ backgroundColor: hexToRgba(group.color, 0.14) }}
         >
-          <Text className="font-sansMed text-xs" numberOfLines={1} style={{ color: group.color }}>
+          <Text className="font-sansMed text-sm" numberOfLines={1} style={{ color: group.color }}>
             Group: {group.name}
           </Text>
-          <Ionicons name="chevron-forward" size={11} color={group.color} />
+          <Ionicons name="chevron-forward" size={12} color={group.color} />
         </Pressable>
       ) : pillLabel ? (
-        <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: hexToRgba(colors.reimbursed, 0.14) }}>
-          <Text className="font-sansMed text-xs" style={{ color: colors.reimbursed }}>{pillLabel}</Text>
+        <View className="h-[32px] justify-center rounded-full px-3" style={{ backgroundColor: hexToRgba(colors.reimbursed, 0.14) }}>
+          <Text className="font-sansMed text-sm" style={{ color: colors.reimbursed }}>{pillLabel}</Text>
         </View>
       ) : null}
     </View>

@@ -65,7 +65,7 @@ export function NewGroupSheet({ visible, onClose, onCreated }: { visible: boolea
         />
         <GroupEmojiCircle value={icon} color={color} onChange={setIcon} />
         <View className="gap-2">
-          <Text className="font-sansMed text-sm text-textSecondary">Colour</Text>
+          <Text className="font-sansSemi text-sm text-textPrimary">Colour</Text>
           <ColorSwatches value={color} onChange={setColor} />
         </View>
         <Button label="Create group" onPress={create} disabled={!trimmed} />

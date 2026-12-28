@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react'
-import { Pressable, ScrollView, Switch, Text, View } from 'react-native'
+import { Pressable, ScrollView, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import type { SheetScroll } from '@/components/ui/BottomSheet'
 import { CategoryIcon } from '@/components/categories/CategoryIcon'
 import { CategoryPicker } from '@/components/categories/CategoryPicker'
 import { LinkedTransactions } from '@/components/transactions/LinkedTransactions'
 import { TransactionSummary } from '@/components/transactions/TransactionSummary'
+import { ChoiceChip, ChoiceChips } from '@/components/ui/ChoiceChip'
+import { FormSection, ToggleRow } from '@/components/ui/FormSection'
 import { Button } from '@/components/ui/Button'
 import { TextField } from '@/components/ui/TextField'
 import { formatAmount } from '@/lib/format/money'
-import { colors, hexToRgba } from '@/constants/theme'
+import { colors, fieldFill, hexToRgba } from '@/constants/theme'
 import { TRANSFER_TYPES } from '@/lib/transfers/registry'
 import type { FeedItem, FeedLink } from '@/lib/transactions/resolveFeed'
 import type { Category, Subcategory, TransferKind } from '@/types/domain'
@@ -118,23 +120,23 @@ export function TransactionDetailSheet({ sheetScroll, item, categories, subcateg
     <>
       <SheetHeader title={item.merchantName} onClose={onClose} />
 
-      <ScrollView {...sheetScroll.scrollProps} className="px-5" contentContainerClassName="gap-4 pb-10">
+      <ScrollView {...sheetScroll.scrollProps} className="px-6" contentContainerClassName="gap-6 pb-10">
         <TransactionSummary item={item} group={groupPill} onOpenGroup={onOpenGroup} />
 
         {/* The category is settled far more often than it's changed, so the sheet shows what it
             currently is and keeps the picker — a wide scrolling strip of tiles — behind a tap. */}
-        <View className="gap-2">
-          <Text className="font-sansMed text-sm text-textSecondary">Category</Text>
+        <FormSection label="Category">
           <Pressable
             onPress={() => setPickerOpen((open) => !open)}
             accessibilityRole="button"
             accessibilityState={{ expanded: pickerOpen }}
-            className="flex-row items-center justify-between rounded-md border border-border px-3 py-3"
+            className="h-[48px] flex-row items-center justify-between rounded-full pl-2 pr-4"
+            // Washed in the category's own colour, its icon on white.
+            style={{ backgroundColor: selectedCategory ? hexToRgba(selectedCategory.color, 0.14) : fieldFill }}
           >
             <View className="flex-row items-center gap-2">
               <View
-                className="h-8 w-8 items-center justify-center rounded-full"
-                style={{ backgroundColor: hexToRgba(selectedCategory?.color ?? colors.textMuted, 0.18) }}
+                className="h-8 w-8 items-center justify-center rounded-full bg-surface"
               >
                 <CategoryIcon icon={selectedCategory?.icon ?? null} size={16} color={selectedCategory?.color} />
               </View>
@@ -142,11 +144,12 @@ export function TransactionDetailSheet({ sheetScroll, item, categories, subcateg
                 {selectedCategory?.name ?? 'Uncategorized'}
               </Text>
             </View>
-            <Ionicons name={pickerOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
+            <Ionicons name={pickerOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textPrimary} />
           </Pressable>
 
           {pickerOpen ? (
             <CategoryPicker
+              isFullBleed
               categories={categories}
               selectedCategoryId={categoryId}
               onSelect={(id) => {
@@ -158,57 +161,38 @@ export function TransactionDetailSheet({ sheetScroll, item, categories, subcateg
               }}
             />
           ) : null}
-        </View>
 
-        {availableSubcategories.length > 0 ? (
-          <View className="flex-row flex-wrap gap-2">
-            {availableSubcategories.map((sub) => (
-              <Text
-                key={sub.id}
-                onPress={() => setSubcategoryId(sub.id)}
-                className={`rounded-full border px-3 py-2 font-sansMed text-sm ${
-                  subcategoryId === sub.id ? 'border-primary bg-primaryMuted text-primary' : 'border-border text-textSecondary'
-                }`}
-              >
-                {sub.name}
-              </Text>
-            ))}
-          </View>
-        ) : null}
+          {availableSubcategories.length > 0 ? (
+            <ChoiceChips>
+              {availableSubcategories.map((sub) => (
+                <ChoiceChip key={sub.id} label={sub.name} selected={subcategoryId === sub.id} onPress={() => setSubcategoryId(sub.id)} />
+              ))}
+            </ChoiceChips>
+          ) : null}
 
-        {categoryChanged ? (
-          <View className="flex-row items-center justify-between py-1">
-            <Text className="flex-1 pr-3 font-sans text-base text-textPrimary" numberOfLines={2}>
-              Apply to all future {item.merchantName}?
-            </Text>
-            <Switch value={applyToVendor} onValueChange={setApplyToVendor} />
-          </View>
-        ) : null}
+          {categoryChanged ? (
+            <ToggleRow label={`Apply to all future ${item.merchantName}?`} value={applyToVendor} onChange={setApplyToVendor} />
+          ) : null}
+        </FormSection>
 
         {/* The placeholder is the name the row currently shows — what a saved note replaces. */}
-        <TextField
-          label="Note (optional)"
-          value={note}
-          onChangeText={setNote}
-          placeholder={item.merchantName}
-        />
+        <FormSection>
+          <TextField label="Note" value={note} onChangeText={setNote} placeholder={item.merchantName} />
+        </FormSection>
 
         {/* In a group only through the expense it pays back, there's no membership to change here,
             and the pill under the amount already names the group. */}
         {canJoinGroup(item) && !(group && isGroupDerived) ? <GroupField itemId={item.id} memberRef={memberRefFor(item)} /> : null}
 
         {isLinkedReimbursement ? null : (
-          <>
-          {/* Both sides can start a reimbursement: an income is "this money paid me back", an
-              expense is "this cost got paid back" — the expense side is also where several
-              incomes can be linked against one cost in a single pass. */}
-          <View className="flex-row items-center justify-between py-3">
-            <Text className="flex-1 pr-3 font-sans text-base text-textPrimary">
-              {item.amount > 0 ? 'Mark as Reimbursed' : 'Mark as Reimbursement'}
-            </Text>
-            <Switch
+          <FormSection>
+            {/* Both sides can start a reimbursement: an income is "this money paid me back", an
+                expense is "this cost got paid back" — the expense side is also where several
+                incomes can be linked against one cost in a single pass. */}
+            <ToggleRow
+              label={item.amount > 0 ? 'Mark as Reimbursed' : 'Mark as Reimbursement'}
               value={effectiveMarkReimbursed}
-              onValueChange={(next) => {
+              onChange={(next) => {
                 setMarkReimbursed(next)
                 if (next) {
                   setMarkTransfer(false)
@@ -219,33 +203,31 @@ export function TransactionDetailSheet({ sheetScroll, item, categories, subcateg
                 }
               }}
             />
-          </View>
 
-          {isReimbursementPending && transferType ? (
-            <View className="rounded-lg border px-3 py-3" style={{ borderColor: transferType.color, backgroundColor: hexToRgba(transferType.color, 0.08) }}>
-              <View className="flex-row items-center gap-2">
-                <Ionicons name={transferType.icon} size={14} color={transferType.color} />
-                <Text className="font-sansMed text-sm" style={{ color: transferType.color }}>{transferType.label}</Text>
+            {isReimbursementPending && transferType ? (
+              <View className="rounded-lg border p-4" style={{ borderColor: transferType.color, backgroundColor: hexToRgba(transferType.color, 0.08) }}>
+                <View className="flex-row items-center gap-2">
+                  <Ionicons name={transferType.icon} size={14} color={transferType.color} />
+                  <Text className="font-sansMed text-sm" style={{ color: transferType.color }}>{transferType.label}</Text>
+                </View>
+                {pendingTransfer.counterpartItems.length > 0 ? (
+                  // A split income names each charge's share of its total, so the summary reads as the
+                  // allocation the user just made.
+                  pendingTransfer.counterpartItems.map((linked) => (
+                    <Text key={linked.id} className="mt-1 font-sans text-sm text-textSecondary" numberOfLines={1}>
+                      {linked.merchantName} · {pendingTransfer.amounts?.[linked.id] != null
+                      ? `${formatAmount(pendingTransfer.amounts[linked.id])} of ${formatAmount(Math.abs(linked.amount))}`
+                      : formatAmount(Math.abs(linked.amount))}
+                    </Text>
+                  ))
+                ) : null}
               </View>
-              {pendingTransfer.counterpartItems.length > 0 ? (
-                // A split income names each charge's share of its total, so the summary reads as the
-                // allocation the user just made.
-                pendingTransfer.counterpartItems.map((linked) => (
-                  <Text key={linked.id} className="mt-1 font-sans text-sm text-textSecondary" numberOfLines={1}>
-                    {linked.merchantName} · {pendingTransfer.amounts?.[linked.id] != null
-                    ? `${formatAmount(pendingTransfer.amounts[linked.id])} of ${formatAmount(Math.abs(linked.amount))}`
-                    : formatAmount(Math.abs(linked.amount))}
-                  </Text>
-                ))
-              ) : null}
-            </View>
-          ) : null}
+            ) : null}
 
-          <View className="flex-row items-center justify-between py-3">
-            <Text className="flex-1 pr-3 font-sans text-base text-textPrimary">Mark as Transfer</Text>
-            <Switch
+            <ToggleRow
+              label="Mark as Transfer"
               value={effectiveMarkTransfer}
-              onValueChange={(next) => {
+              onChange={(next) => {
                 setMarkTransfer(next)
                 if (next) {
                   setMarkReimbursed(false)
@@ -256,31 +238,30 @@ export function TransactionDetailSheet({ sheetScroll, item, categories, subcateg
                 }
               }}
             />
-          </View>
 
-          {isTransferPending && transferType ? (
-            <View className="rounded-lg border px-3 py-3" style={{ borderColor: transferType.color, backgroundColor: hexToRgba(transferType.color, 0.08) }}>
-              <View className="flex-row items-center gap-2">
-                <Ionicons name={transferType.icon} size={14} color={transferType.color} />
-                <Text className="font-sansMed text-sm" style={{ color: transferType.color }}>{transferType.label}</Text>
+            {isTransferPending && transferType ? (
+              <View className="rounded-lg border p-4" style={{ borderColor: transferType.color, backgroundColor: hexToRgba(transferType.color, 0.08) }}>
+                <View className="flex-row items-center gap-2">
+                  <Ionicons name={transferType.icon} size={14} color={transferType.color} />
+                  <Text className="font-sansMed text-sm" style={{ color: transferType.color }}>{transferType.label}</Text>
+                </View>
+                {pendingTransfer.counterpartItems.length > 0 ? (
+                  pendingTransfer.counterpartItems.map((linked) => (
+                    <Text key={linked.id} className="mt-1 font-sans text-sm text-textSecondary" numberOfLines={1}>
+                      Linked to {linked.merchantName} · {formatAmount(Math.abs(linked.amount))}
+                    </Text>
+                  ))
+                ) : (
+                  <Text className="mt-1 font-sans text-sm text-textMuted">No match selected</Text>
+                )}
               </View>
-              {pendingTransfer.counterpartItems.length > 0 ? (
-                pendingTransfer.counterpartItems.map((linked) => (
-                  <Text key={linked.id} className="mt-1 font-sans text-sm text-textSecondary" numberOfLines={1}>
-                    Linked to {linked.merchantName} · {formatAmount(Math.abs(linked.amount))}
-                  </Text>
-                ))
-              ) : (
-                <Text className="mt-1 font-sans text-sm text-textMuted">No match selected</Text>
-              )}
-            </View>
-          ) : null}
-          </>
+            ) : null}
+          </FormSection>
         )}
 
         <LinkedTransactions item={item} onUnlink={onUnlink} onOpen={onOpenLink} />
 
-        <Button label="Save Changes" onPress={handleSave} />
+        <Button size="large" label="Save Changes" onPress={handleSave} />
       </ScrollView>
     </>
   )

@@ -8,11 +8,13 @@ interface CategoryPickerProps {
   categories: Category[]
   selectedCategoryId: string | null
   onSelect: (categoryId: string) => void
+  /** In a sheet with 24 at its sides: runs out to the sheet's edges, starting in line with what's over it. */
+  isFullBleed?: boolean
 }
 
-export function CategoryPicker({ categories, selectedCategoryId, onSelect }: CategoryPickerProps) {
+export function CategoryPicker({ categories, selectedCategoryId, onSelect, isFullBleed = false }: CategoryPickerProps) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3">
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} className={isFullBleed ? '-mx-6' : undefined} contentContainerClassName={isFullBleed ? 'gap-2 px-6' : 'gap-3'}>
       {categories.map((category) => {
         const isSelected = category.id === selectedCategoryId
         return (

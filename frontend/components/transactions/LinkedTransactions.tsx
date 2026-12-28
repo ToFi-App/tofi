@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { colors, hexToRgba } from '@/constants/theme'
@@ -26,6 +27,8 @@ export function LinkedTransactions({ item, onUnlink, onOpen }: LinkedTransaction
   // Rides the shared accounts query cache, same as TransactionRow. Called before the early return
   // below so the hook order stays fixed across renders.
   const accountMarks = useAccountMarks()
+  // The card under a finger. In state, since NativeWind's Pressable drops a style given as a function of `pressed`.
+  const [pressedId, setPressedId] = useState<string | null>(null)
   const markFor = (link: FeedLink) => (link.accountId ? accountMarks.get(link.accountId) ?? null : null)
 
   if (item.links.length === 0) return null
@@ -38,7 +41,7 @@ export function LinkedTransactions({ item, onUnlink, onOpen }: LinkedTransaction
   const isReimbursement = item.links[0].kind === 'reimbursement'
 
   return (
-    <View className="gap-3">
+    <View className="gap-4">
       {/* A titled rule rather than a boxed callout: this sits at the foot of the sheet, where a
           divider reads as "and here is what it's tied to" without walling the section off. */}
       <View className="flex-row items-center gap-3">
@@ -66,11 +69,13 @@ export function LinkedTransactions({ item, onUnlink, onOpen }: LinkedTransaction
           <Pressable
             key={link.recordId}
             onPress={canOpen ? () => onOpen(link) : undefined}
+            onPressIn={() => setPressedId(link.recordId)}
+            onPressOut={() => setPressedId(null)}
             disabled={!canOpen}
             accessibilityRole={canOpen ? 'button' : undefined}
             accessibilityLabel={canOpen ? `Open ${link.merchantName ?? 'linked transaction'}` : undefined}
-            className="gap-2 rounded-xl px-3 py-3"
-            style={({ pressed }) => ({ backgroundColor: hexToRgba(type.color, pressed ? 0.16 : 0.1) })}
+            className="gap-2 rounded-xl p-4"
+            style={{ backgroundColor: hexToRgba(type.color, pressedId === link.recordId ? 0.16 : 0.1) }}
           >
             <View className="flex-row items-center justify-between gap-3">
               {/* No counterpart means an unpaired transfer, or one outside the synced window. Worth
@@ -80,7 +85,7 @@ export function LinkedTransactions({ item, onUnlink, onOpen }: LinkedTransaction
               </Text>
               {link.itemId ? (
                 <View className="flex-row items-center gap-1.5">
-                  <Text className="font-mono text-base text-textPrimary">
+                  <Text className="font-sansSemi text-base text-textPrimary" style={{ fontVariant: ['tabular-nums'] }}>
                     {counterpartSign}{formatAmount(counterpartAmount)}
                   </Text>
                   {/* The same bank chip the feed row wears, so the counterpart is identifiable by
