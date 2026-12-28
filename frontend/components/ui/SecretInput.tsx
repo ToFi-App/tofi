@@ -17,11 +17,11 @@ export function SecretInput({ value, onChangeText, error, placeholder }: SecretI
   const [isRevealed, setIsRevealed] = useState(false)
 
   const showPlaintext = isRevealed && isFocused
-  const borderColor = error ? colors.expense : isFocused ? colors.primary : colors.border
+  const borderColor = error ? colors.expense : isFocused ? colors.primary : colors.borderField
 
   return (
     <View className="gap-2">
-      <Text className="font-sansMed text-sm text-textSecondary">Secret</Text>
+      <Text className="font-sansSemi text-sm text-textPrimary">Secret</Text>
       <View
         style={{ borderColor }}
         className="h-[52px] flex-row items-center rounded-md border bg-surface px-4"
@@ -38,7 +38,7 @@ export function SecretInput({ value, onChangeText, error, placeholder }: SecretI
           textContentType="none"
           autoComplete="off"
           placeholder={placeholder}
-          placeholderTextColor={colors.textMuted}
+          placeholderTextColor={colors.textSecondary}
           autoCapitalize="none"
           autoCorrect={false}
           style={{
@@ -70,8 +70,8 @@ export function SecretInput({ value, onChangeText, error, placeholder }: SecretI
 export function SavedSecretPlaceholder({ onReplace }: { onReplace: () => void }) {
   return (
     <View className="gap-2">
-      <Text className="font-sansMed text-sm text-textSecondary">Secret</Text>
-      <View className="h-[52px] flex-row items-center justify-between rounded-md border border-border bg-surface px-4">
+      <Text className="font-sansSemi text-sm text-textPrimary">Secret</Text>
+      <View className="h-[52px] flex-row items-center justify-between rounded-md border border-borderField bg-surface px-4">
         <Text className="font-mono text-base text-textMuted">••••••••••••••••••••••••••••</Text>
         <Pressable onPress={onReplace} hitSlop={8}>
           <Text className="font-sansMed text-sm text-primary">Replace</Text>

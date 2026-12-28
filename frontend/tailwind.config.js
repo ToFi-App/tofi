@@ -19,6 +19,7 @@ module.exports = {
         borderCard: '#ECECE6',
         surfaceRow: '#FCFCFA',
         borderStrong: '#D3D3CA',
+        borderField: '#B4B4A9',
 
         primary: '#0F766E',
         primaryDim: '#0B5C56',

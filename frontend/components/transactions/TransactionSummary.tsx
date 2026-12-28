@@ -29,7 +29,7 @@ export function TransactionSummary({ item, group, onOpenGroup }: TransactionSumm
       <Text className="font-display text-2xl" style={{ color: amountColor }}>
         {amountSign(item)}{formatAmount(Math.abs(item.amount))}
       </Text>
-      <Text className="font-sansMed text-sm text-textSecondary">{formatFullDate(item.date)}</Text>
+      <Text className="font-sansMed text-sm text-textPrimary">{formatFullDate(item.date)}</Text>
 
       {item.pending ? (
         <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: hexToRgba(colors.textMuted, 0.14) }}>

@@ -46,7 +46,7 @@ export function GroupField({ itemId, memberRef }: { itemId: string; memberRef: M
     const name = groups.groupById.get(currentGroupId)?.name ?? 'a group'
     return (
       <View className="gap-1">
-        <Text className="font-sansMed text-sm text-textSecondary">Group</Text>
+        <Text className="font-sansSemi text-sm text-textPrimary">Group</Text>
         <Text className="font-sans text-base text-textPrimary">In {name}</Text>
         <Text className="font-sans text-sm text-textSecondary">Because it pays back an expense in that group. Unlink the reimbursement to take it out.</Text>
       </View>
@@ -70,7 +70,7 @@ export function GroupField({ itemId, memberRef }: { itemId: string; memberRef: M
 
   return (
     <View className="gap-2">
-      <Text className="font-sansMed text-sm text-textSecondary">Group</Text>
+      <Text className="font-sansSemi text-sm text-textPrimary">Group</Text>
       <View className="flex-row flex-wrap gap-2">
         <Chip label="None" selected={currentGroupId === null} color={colors.primary} onPress={() => void choose(null)} />
         {options.map((group) => (
@@ -96,11 +96,11 @@ function Chip({ label, selected, color, onPress }: { label: string; selected: bo
       accessibilityState={{ selected }}
       className="rounded-full border px-3 py-2"
       style={{
-        borderColor: selected ? color : colors.border,
+        borderColor: selected ? color : colors.borderField,
         backgroundColor: selected ? hexToRgba(color, 0.12) : 'transparent',
       }}
     >
-      <Text className="font-sansMed text-sm" style={{ color: selected ? color : colors.textSecondary }}>
+      <Text className="font-sansMed text-sm" style={{ color: selected ? color : colors.textPrimary }}>
         {label}
       </Text>
     </Pressable>

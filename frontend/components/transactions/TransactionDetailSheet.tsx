@@ -124,12 +124,12 @@ export function TransactionDetailSheet({ sheetScroll, item, categories, subcateg
         {/* The category is settled far more often than it's changed, so the sheet shows what it
             currently is and keeps the picker — a wide scrolling strip of tiles — behind a tap. */}
         <View className="gap-2">
-          <Text className="font-sansMed text-sm text-textSecondary">Category</Text>
+          <Text className="font-sansSemi text-sm text-textPrimary">Category</Text>
           <Pressable
             onPress={() => setPickerOpen((open) => !open)}
             accessibilityRole="button"
             accessibilityState={{ expanded: pickerOpen }}
-            className="flex-row items-center justify-between rounded-md border border-border px-3 py-3"
+            className="flex-row items-center justify-between rounded-md border border-borderField px-3 py-3"
           >
             <View className="flex-row items-center gap-2">
               <View
@@ -142,7 +142,7 @@ export function TransactionDetailSheet({ sheetScroll, item, categories, subcateg
                 {selectedCategory?.name ?? 'Uncategorized'}
               </Text>
             </View>
-            <Ionicons name={pickerOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
+            <Ionicons name={pickerOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textPrimary} />
           </Pressable>
 
           {pickerOpen ? (
@@ -167,7 +167,7 @@ export function TransactionDetailSheet({ sheetScroll, item, categories, subcateg
                 key={sub.id}
                 onPress={() => setSubcategoryId(sub.id)}
                 className={`rounded-full border px-3 py-2 font-sansMed text-sm ${
-                  subcategoryId === sub.id ? 'border-primary bg-primaryMuted text-primary' : 'border-border text-textSecondary'
+                  subcategoryId === sub.id ? 'border-primary bg-primaryMuted text-primary' : 'border-borderField text-textPrimary'
                 }`}
               >
                 {sub.name}

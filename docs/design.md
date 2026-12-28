@@ -29,7 +29,8 @@ background       #FAFAF8    App background (warm near-white, never pure #FFF)
 surface          #FFFFFF    Cards, sheets, bottom sheets
 surfaceRaised    #F3F3EF    Elevated elements, dropdowns, modals, pressed states
 border           #E8E8E2    Dividers, input borders
-borderStrong     #D3D3CA    Stronger dividers, focused inputs
+borderStrong     #D3D3CA    Stronger dividers
+borderField      #B4B4A9    Form fields and choice chips, under a semibold textPrimary label
 ```
 
 ### Brand

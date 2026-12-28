@@ -11,11 +11,11 @@ interface TextFieldProps extends TextInputProps {
 export function TextField({ label, error, mono, ...inputProps }: TextFieldProps) {
   const [isFocused, setIsFocused] = useState(false)
 
-  const borderColor = error ? colors.expense : isFocused ? colors.primary : colors.border
+  const borderColor = error ? colors.expense : isFocused ? colors.primary : colors.borderField
 
   return (
     <View className="gap-2">
-      <Text className="font-sansMed text-sm text-textSecondary">{label}</Text>
+      <Text className="font-sansSemi text-sm text-textPrimary">{label}</Text>
       <TextInput
         {...inputProps}
         onFocus={(event) => {
@@ -28,7 +28,7 @@ export function TextField({ label, error, mono, ...inputProps }: TextFieldProps)
         }}
         textContentType="none"
         autoComplete="off"
-        placeholderTextColor={colors.textMuted}
+        placeholderTextColor={colors.textSecondary}
         style={{
           height: 52,
           borderRadius: borderRadius.sm,

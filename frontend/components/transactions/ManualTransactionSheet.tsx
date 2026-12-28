@@ -179,7 +179,7 @@ export function ManualTransactionSheet({
         />
 
         <View className="my-4 items-center">
-          <Text className="font-sansMed text-sm text-textSecondary">Amount</Text>
+          <Text className="font-sansSemi text-sm text-textPrimary">Amount</Text>
           <TextInput
             value={amountText}
             onChangeText={setAmountText}
@@ -190,7 +190,7 @@ export function ManualTransactionSheet({
           />
         </View>
 
-        <Text className="mb-2 font-sansMed text-sm text-textSecondary">Category</Text>
+        <Text className="mb-2 font-sansSemi text-sm text-textPrimary">Category</Text>
         <CategoryPicker
           categories={categories}
           selectedCategoryId={categoryId}
@@ -207,7 +207,7 @@ export function ManualTransactionSheet({
                 key={sub.id}
                 onPress={() => setSubcategoryId(sub.id)}
                 className={`rounded-full border px-3 py-2 font-sansMed text-sm ${
-                  subcategoryId === sub.id ? 'border-primary bg-primaryMuted text-primary' : 'border-border text-textSecondary'
+                  subcategoryId === sub.id ? 'border-primary bg-primaryMuted text-primary' : 'border-borderField text-textPrimary'
                 }`}
               >
                 {sub.name}
@@ -217,7 +217,7 @@ export function ManualTransactionSheet({
         ) : null}
 
         <View className="my-4">
-          <Text className="mb-2 font-sansMed text-sm text-textSecondary">Date</Text>
+          <Text className="mb-2 font-sansSemi text-sm text-textPrimary">Date</Text>
           {Platform.OS === 'ios' ? (
             <DateTimePicker
               value={fromDateKey(date)}
@@ -227,7 +227,7 @@ export function ManualTransactionSheet({
             />
           ) : (
             <>
-              <Pressable onPress={() => setShowAndroidPicker(true)} className="rounded-lg border border-border px-3 py-3">
+              <Pressable onPress={() => setShowAndroidPicker(true)} className="rounded-lg border border-borderField px-3 py-3">
                 <Text className="font-sans text-base text-textPrimary">{date}</Text>
               </Pressable>
               {showAndroidPicker ? (
