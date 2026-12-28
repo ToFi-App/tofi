@@ -1,17 +1,17 @@
 import type { ReactNode } from 'react'
 import { Text, View } from 'react-native'
-import { TABULAR, WidgetRow } from '@/components/widgets/Widget'
-import { colors, hexToRgba, newTabs, newTabsType } from '@/constants/theme'
+import { TABULAR, Widget, WidgetRow } from '@/components/widgets/Widget'
+import { colors, hexToRgba, newTabsType } from '@/constants/theme'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { totalThrough, type MonthComparison } from '@/lib/budgets/monthComparison'
 import { wholeDollars } from '@/lib/format/money'
 import { formatSavingsRate, savingsRate } from '@/lib/home/savingsRate'
 import { monthName, shiftMonth, type YearMonth } from '@/lib/transactions/filterByMonth'
 
-const HEIGHT = 152
-const BAR = 28
-/** The tints the category rows are drawn in: the tile, and what fills it. */
-const PALE = 0.1
+const BAR = 32
+const BAR_RADIUS = 10
+/** The category rows' tints: the row, and what fills it. */
+const TRACK = 0.07
 const FILLED = 0.26
 /** Closer than this share of last month is "about the same". */
 const ABOUT_THE_SAME = 0.02
@@ -24,8 +24,8 @@ interface MonthGlanceProps {
 }
 
 /**
- * How much was kept, and spending against last month. Neither opens anything, so unlike the cards round them these
- * are flat colour with no shadow or arrow, and each tile is its own picture.
+ * How much was kept, and spending against last month: a card each, titled and filled in like the ones round them.
+ * Neither opens anything, so neither has an arrow.
  */
 export function MonthGlance({ month, income, expense, comparison }: MonthGlanceProps) {
   return (
@@ -36,29 +36,23 @@ export function MonthGlance({ month, income, expense, comparison }: MonthGlanceP
   )
 }
 
-/** Filled from the bottom by the share of income kept, in green; or in rose, by how far spending went past it. */
+/** What was kept, over what came in; or once spending is past the income, what went out over it, in rose. */
 function SavedTile({ income, expense }: { income: number; expense: number }) {
   const { isMasked } = useAmountsMasked()
   const rate = savingsRate(income, expense)
-  if (rate == null) {
-    return <Tile color={colors.textSecondary} value="—" label="No income yet" accessibilityLabel="Savings rate. No income yet this month" />
-  }
+  if (rate == null) return <Tile title="Savings" value="—" label="No income yet" accessibilityLabel="Savings rate. No income yet this month" />
   const isShort = rate < 0
-  const color = isShort ? colors.expense : colors.income
-  const kept = wholeDollars(Math.abs(income - expense), isMasked)
+  const colored = isShort ? expense : income - expense
+  const highest = Math.max(income, expense)
   return (
     <Tile
-      color={color}
-      level={Math.min(1, Math.abs(rate))}
-      value={isShort ? kept : formatSavingsRate(rate)}
-      label={isShort ? 'overspent' : 'saved'}
+      title="Savings"
+      value={isShort ? wholeDollars(expense - income, isMasked) : formatSavingsRate(rate)}
+      label={isShort ? 'overspent' : 'of income kept'}
       accessibilityLabel={`Savings rate ${formatSavingsRate(rate, { spoken: true })} of income`}
     >
-      {isShort ? null : (
-        <Text className="font-sansSemi text-sm text-textPrimary" style={TABULAR} numberOfLines={1}>
-          {kept} kept
-        </Text>
-      )}
+      <Bar name={isShort ? 'Out' : 'Kept'} amount={wholeDollars(colored, isMasked)} share={colored / highest} color={isShort ? colors.expense : colors.income} />
+      <Bar name="In" amount={wholeDollars(income, isMasked)} share={income / highest} color={colors.textSecondary} />
     </Tile>
   )
 }
@@ -81,21 +75,20 @@ function SpendingTile({ month, comparison }: { month: YearMonth; comparison: Mon
   const value = !hasBefore ? wholeDollars(spent, isMasked) : isLevel ? 'Level' : wholeDollars(Math.abs(gap), isMasked)
   const label = !hasBefore ? 'spent' : isLevel ? `with ${shortName}` : `${gap < 0 ? 'less' : 'more'} than ${shortName}`
   return (
-    <Tile color={color} value={value} label={label} accessibilityLabel={hasBefore && !isLevel ? `Spent ${value} ${label}` : `Spending. ${value} ${label}`}>
-      <View className="gap-1" style={{ marginHorizontal: -6, marginBottom: -4 }}>
-        <Bar name={monthName(month)} amount={wholeDollars(spent, isMasked)} share={spent / highest} color={hexToRgba(color, FILLED)} />
-        {hasBefore ? <Bar name={previousName} amount={wholeDollars(before, isMasked)} share={before / highest} color={hexToRgba(colors.textSecondary, 0.18)} /> : null}
-      </View>
+    <Tile title="Spending" value={value} label={label} accessibilityLabel={hasBefore && !isLevel ? `Spent ${value} ${label}` : `Spending. ${value} ${label}`}>
+      <Bar name={monthName(month).slice(0, 3)} amount={wholeDollars(spent, isMasked)} share={spent / highest} color={color} />
+      {hasBefore ? <Bar name={previousName.slice(0, 3)} amount={wholeDollars(before, isMasked)} share={before / highest} color={colors.textSecondary} /> : null}
     </Tile>
   )
 }
 
+/** Drawn as the category rows are, small. */
 function Bar({ name, amount, share, color }: { name: string; amount: string; share: number; color: string }) {
   return (
-    <View className="justify-center overflow-hidden" style={{ height: BAR, borderRadius: 10 }}>
-      <View className="absolute inset-y-0 left-0" style={{ width: `${share * 100}%`, borderRadius: 10, backgroundColor: color }} />
-      <View className="flex-row items-center justify-between px-2">
-        <Text className="font-sansMed text-xs text-textPrimary">{name.slice(0, 3)}</Text>
+    <View className="justify-center overflow-hidden" style={{ height: BAR, borderRadius: BAR_RADIUS, backgroundColor: hexToRgba(color, TRACK) }}>
+      <View className="absolute inset-y-0 left-0" style={{ width: `${share * 100}%`, borderRadius: BAR_RADIUS, backgroundColor: hexToRgba(color, FILLED) }} />
+      <View className="flex-row items-center justify-between px-2.5">
+        <Text className="font-sansMed text-xs text-textPrimary">{name}</Text>
         <Text className="font-sansSemi text-xs text-textPrimary" style={TABULAR}>
           {amount}
         </Text>
@@ -105,34 +98,29 @@ function Bar({ name, amount, share, color }: { name: string; amount: string; sha
 }
 
 interface TileProps {
-  color: string
-  /** How far up the tile is filled, 0 to 1. */
-  level?: number
+  title: string
   value: string
   label: string
   accessibilityLabel: string
-  /** At the foot of the tile. */
+  /** Its bars. */
   children?: ReactNode
 }
 
-function Tile({ color, level = 0, value, label, accessibilityLabel, children }: TileProps) {
+function Tile({ title, value, label, accessibilityLabel, children }: TileProps) {
   return (
-    <View
-      accessible
-      accessibilityLabel={accessibilityLabel}
-      className="flex-1 justify-between overflow-hidden px-4 pb-3 pt-3"
-      style={{ minHeight: HEIGHT, borderRadius: newTabs.widgetRadius, backgroundColor: hexToRgba(color, PALE) }}
-    >
-      {level > 0 ? <View className="absolute inset-x-0 bottom-0" style={{ height: `${level * 100}%`, backgroundColor: hexToRgba(color, FILLED) }} /> : null}
-      <View>
-        <Text style={[newTabsType.figure, TABULAR, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
-          {value}
-        </Text>
-        <Text className="font-sansMed text-sm text-textPrimary" numberOfLines={1} adjustsFontSizeToFit>
-          {label}
+    <Widget grow accessibilityLabel={accessibilityLabel}>
+      <View className="justify-center" style={{ minHeight: 32 }}>
+        <Text style={[newTabsType.small, { color: colors.textPrimary }]} numberOfLines={1}>
+          {title}
         </Text>
       </View>
-      {children}
-    </View>
+      <Text style={[newTabsType.figure, TABULAR, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+      </Text>
+      <Text className="font-sansMed text-sm text-textSecondary" numberOfLines={1} adjustsFontSizeToFit>
+        {label}
+      </Text>
+      {children ? <View className="mt-3 gap-1.5">{children}</View> : null}
+    </Widget>
   )
 }
