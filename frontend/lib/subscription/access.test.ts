@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { connectionAccess, keepsCharging, lockedReason, planDate, planNextStep, unlinkWarning, trialLength, usageLabel } from './access'
+import { connectionAccess, daysUntil, keepsCharging, lockedReason, planDate, planNextStep, unlinkWarning, trialLength, usageLabel } from './access'
 
 const plan = { period: 'trial' as const, active: true, expiresAt: '2027-01-10T12:00:00Z', willRenew: true, connectionsRemovedAt: null }
 const overview = {
@@ -62,12 +62,12 @@ it('writes dates without the year', () => {
 })
 
 describe('planNextStep', () => {
-  it('counts the days to what a trial turns into, or to its end', () => {
-    expect(planNextStep(plan)).toBe('Paid plan starts in 15 days')
-    expect(planNextStep({ ...plan, willRenew: false })).toBe('Ending in 15 days')
+  it('gives the date a trial turns into a paid plan, or ends', () => {
+    expect(planNextStep(plan)).toBe('Paid plan starts January 10')
+    expect(planNextStep({ ...plan, willRenew: false })).toBe('Ends January 10')
   })
   it('counts calendar days, down to today', () => {
-    const endingAt = (date: Date) => planNextStep({ ...plan, willRenew: false, expiresAt: date.toISOString() })
+    const endingAt = (date: Date) => planNextStep({ ...plan, period: 'paid', willRenew: false, expiresAt: date.toISOString() })
     vi.setSystemTime(new Date(2026, 11, 26, 22))
     expect(endingAt(new Date(2026, 11, 27, 1))).toBe('Ending in 1 day')
     expect(endingAt(new Date(2026, 11, 28, 23))).toBe('Ending in 2 days')
@@ -78,6 +78,11 @@ describe('planNextStep', () => {
     expect(planNextStep(paid)).toBe('Renews on January 10')
     expect(planNextStep({ ...paid, willRenew: false })).toBe('Ending in 15 days')
   })
+})
+
+it('counts the days left, never below none', () => {
+  expect(daysUntil('2027-01-10T12:00:00Z')).toBe(15)
+  expect(daysUntil('2026-12-20T12:00:00Z')).toBe(0)
 })
 
 describe('keepsCharging', () => {

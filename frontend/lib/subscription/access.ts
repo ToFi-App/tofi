@@ -32,19 +32,21 @@ export function lockedReason({ used, limit }: ConnectionUsage, plan: Pick<Plan, 
   return plan.willRenew ? `More available when your plan starts ${planDate(plan.expiresAt)}` : 'More available on a paid plan'
 }
 
-/** What happens to a running plan, and when: "Ending in 3 days". */
+/** What happens to a running plan, and when: "Renews on January 10". */
 export function planNextStep({ period, expiresAt, willRenew }: Pick<Plan, 'period' | 'expiresAt' | 'willRenew'>): string {
+  // The days a trial has left are counted beside this, so it gives the date.
+  if (period === 'trial') return `${willRenew ? 'Paid plan starts' : 'Ends'} ${planDate(expiresAt)}`
   // A renewal can be most of a year off, where a date says more than a count of days.
-  if (willRenew && period !== 'trial') return `Renews on ${planDate(expiresAt)}`
-  return `${willRenew ? 'Paid plan starts' : 'Ending'} ${daysAway(expiresAt)}`
+  if (willRenew) return `Renews on ${planDate(expiresAt)}`
+  const days = daysUntil(expiresAt)
+  return days === 0 ? 'Ending today' : `Ending in ${days} day${days === 1 ? '' : 's'}`
 }
 
-/** "today" or "in 3 days", by the phone's own calendar rather than in blocks of 24 hours. */
-function daysAway(iso: string | Date): string {
+/** Days from today, by the phone's own calendar rather than in blocks of 24 hours. Never below 0. */
+export function daysUntil(iso: string | Date): number {
   const midnight = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
   // Rounded, since a day the clocks change on isn't 24 hours long.
-  const days = Math.round((midnight(new Date(iso)) - midnight(new Date())) / (24 * 60 * 60 * 1000))
-  return days <= 0 ? 'today' : `in ${days} day${days === 1 ? '' : 's'}`
+  return Math.max(0, Math.round((midnight(new Date(iso)) - midnight(new Date())) / (24 * 60 * 60 * 1000)))
 }
 
 /** How long there is to subscribe again before a past plan's connections are gone. */

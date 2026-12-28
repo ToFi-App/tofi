@@ -327,7 +327,13 @@ ghost       no fill, primary label                 the quietest option under ano
 
 ### PlanCard (top of Settings)
 
-The subscription sits at the top of Settings as a card, not behind a row: the plan with a countdown under it ("Ending in 3 days"), connections as two figures (with a segment bar for a trial's limits), and a plain gear on the plan name's line that opens Apple's subscription screen. It wears a wide crop of the paywall's sky (`SkyBackdrop tone="card"`), under a white veil for its small text, with a white icon well and unused bar segments. The badge is custom art (`PlanBadge`): a gift for the free trial, a cut gem for a paid plan. What unlinking costs is said in the unlink alert, not here. With no plan, or one that ended, the same card (`PlanCardFrame`) says so, shows what a plan gives as three icons, and leads to the paywall. Hidden for anyone on their own Plaid keys.
+The subscription sits at the top of Settings as a card, not behind a row. It is a plain white `SettingsCard` like the ones around it, with no photo or gradient: at this size those are a busy strip with text over them.
+
+- **Free trial:** the days left in a ring (`TrialRing`), the date the paid plan starts, and how much of the trial's share of connections is used, with a segment bar for each. The ring is full until the last week, then empties a seventh a day, since only a trial's end is known.
+- **Paid plan:** the gem, when it renews, and a row each for banks and investments.
+- **Ended, or none yet** (`PlanEndedCard`, `PlanIntroCard`): what happened or what a plan is for, and one button to the paywall.
+
+A plain gear on the title's line opens Apple's subscription screen. The badge is custom art (`PlanBadge`) on a pale teal disc: a gift for a free trial that ended, a cut gem for a paid plan. What unlinking costs is said in the unlink alert, not here. Hidden for anyone on their own Plaid keys.
 
 ### Paywall
 

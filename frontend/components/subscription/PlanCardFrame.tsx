@@ -1,39 +1,39 @@
-import type { ReactNode } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { SettingsCard } from '@/components/settings/SettingsBlocks'
 import { PlanBadge, type PlanBadgeKind } from '@/components/subscription/PlanBadge'
-import { SkyBackdrop } from '@/components/subscription/SkyBackdrop'
-import { borderRadius, colors, shadow } from '@/constants/theme'
+import { colors } from '@/constants/theme'
 
-/** The card of sky every state of the plan is shown on, so having none looks as finished as having one. */
+/** The card every state of the plan is shown on: a Settings card, so it sits with the ones around it. */
 export function PlanCardFrame({ children }: { children: ReactNode }) {
   return (
-    <View style={[shadow.sm, { borderRadius: borderRadius.xl, backgroundColor: colors.surface }]}>
-      <View className="gap-5 overflow-hidden rounded-xl p-5">
-        <SkyBackdrop tone="card" />
-        {children}
-      </View>
-    </View>
+    <SettingsCard>
+      <View className="gap-4">{children}</View>
+    </SettingsCard>
   )
 }
 
 interface PlanCardHeadProps {
-  badge: PlanBadgeKind
+  /** Its own artwork, or something to stand in its place. */
+  badge: PlanBadgeKind | ReactElement
   title: string
+  /** Read out instead of the title, where the title leans on the badge. */
+  titleLabel?: string
   detail?: string
   /** A small control on the title's line. */
   accessory?: ReactNode
 }
 
 /** The badge, the plan's name and, where there's something to say, one line about it. */
-export function PlanCardHead({ badge, title, detail, accessory }: PlanCardHeadProps) {
+export function PlanCardHead({ badge, title, titleLabel, detail, accessory }: PlanCardHeadProps) {
   return (
     <View className="flex-row items-center gap-3">
-      <PlanBadge kind={badge} />
+      {typeof badge === 'string' ? <PlanBadge kind={badge} /> : badge}
       <View className="flex-1">
         {/* The control shares the name's line, so it centres on the name rather than on both lines. */}
         <View className="min-h-7 flex-row items-center justify-between gap-3">
-          <Text className="shrink font-display text-lg text-textPrimary">{title}</Text>
+          <Text className="shrink font-display text-lg text-textPrimary" accessibilityLabel={titleLabel}>{title}</Text>
           {accessory}
         </View>
         {detail ? <Text className="font-sansMed text-sm text-textPrimary">{detail}</Text> : null}

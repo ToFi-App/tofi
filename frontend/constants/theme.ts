@@ -108,12 +108,10 @@ export const heroGradient = {
   ink: readableInk(['#EEF8F3', '#F3FAF6', '#F7FCF9']),
 } as const
 
-/** The sky photo behind the paywall, the tour and Settings' plan card (SkyBackdrop). */
+/** The sky photo behind the paywall and the tour (SkyBackdrop). */
 export const skyBackdrop = {
   /** Shows for the moment before the photo draws. */
   base: '#ECEAE6',
-  /** White over the card's clouds, top to bottom, so the small text on them stays easy to read. */
-  cardVeil: ['rgba(255,255,255,0.4)', 'rgba(255,255,255,0.6)'],
 } as const
 
 /** The paywall's glass over its photo (GlassPane). */
