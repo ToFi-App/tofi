@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AccountIcon } from '@/components/accounts/AccountRow'
 import { BottomSheet } from '@/components/ui/BottomSheet'
 import { Button } from '@/components/ui/Button'
+import { ScrollingText } from '@/components/ui/ScrollingText'
 import { SheetHeader } from '@/components/ui/SheetHeader'
 import { useFrost } from '@/components/widgets/PageTint'
 import { colors, shadow } from '@/constants/theme'
@@ -166,9 +167,7 @@ function AccountLine({ item, accounts }: { item: FeedItem; accounts: Account[] }
       <AccountIcon size={LOGO} logo={account?.institutionLogo} variant={account && isLiabilityAccount(account) ? 'credit' : 'cash'} itemId={account?.itemId} />
       <View className="flex-1">
         {/* The merchant's own words only where the account isn't one of theirs. */}
-        <Text className="font-sansSemi text-base text-textPrimary" numberOfLines={1} ellipsizeMode="middle">
-          {account?.institutionName ?? item.merchantName}
-        </Text>
+        <ScrollingText className="font-sansSemi text-base text-textPrimary">{account?.institutionName ?? item.merchantName}</ScrollingText>
         {account?.mask ? <Text className="font-sans text-sm text-textSecondary">{`··${account.mask}`}</Text> : null}
       </View>
       <Text className="font-sansMed text-sm text-textSecondary">{formatShortDate(item.date, Date.now())}</Text>
