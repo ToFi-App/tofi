@@ -47,7 +47,7 @@ export function BudgetProgress({ budget, onPress }: BudgetProgressProps) {
         {budget ? (
           // The context drops to its own line where a big budget leaves no room beside it.
           <View className="mt-1 flex-row flex-wrap items-baseline gap-x-2">
-            <Text style={[newTabsType.hero, TABULAR, { color: isOver ? colors.expense : colors.textPrimary }]}>{figure}</Text>
+            <Text style={[newTabsType.balance, TABULAR, { color: isOver ? colors.expense : colors.textPrimary }]}>{figure}</Text>
             <Text style={[newTabsType.small, TABULAR, { color: colors.textSecondary }]}>{context}</Text>
           </View>
         ) : (
