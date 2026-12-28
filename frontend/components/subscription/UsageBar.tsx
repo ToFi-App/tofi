@@ -1,9 +1,9 @@
 import { View } from 'react-native'
 import { colors } from '@/constants/theme'
 
-/** Connections used out of those a trial includes, one segment each. White segments for unused ones on a gradient. */
-export function UsageBar({ used, limit, onGradient = false }: { used: number; limit: number; onGradient?: boolean }) {
-  const track = onGradient ? colors.surface : colors.border
+/** Connections used out of those a trial includes, one segment each. White segments for unused ones on the plan card's sky. */
+export function UsageBar({ used, limit, onSky = false }: { used: number; limit: number; onSky?: boolean }) {
+  const track = onSky ? colors.surface : colors.border
   return (
     <View className="flex-row gap-1" accessible={false}>
       {Array.from({ length: limit }, (_, i) => (

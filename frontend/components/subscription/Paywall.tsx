@@ -1,10 +1,11 @@
 import { useEffect, useState, type ComponentProps, type ReactNode } from 'react'
 import { router } from 'expo-router'
-import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { colors, glassPane, paywallType, shadow, spacing } from '@/constants/theme'
+import { colors, paywallType, shadow, spacing } from '@/constants/theme'
 import { PRIVACY_POLICY_URL, TERMS_URL } from '@/constants/links'
 import { PlanChoice } from '@/components/subscription/PlanChoice'
+import { SkyBackdrop } from '@/components/subscription/SkyBackdrop'
 import { TourLink } from '@/components/subscription/TourLink'
 import { Button } from '@/components/ui/Button'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
@@ -135,14 +136,8 @@ export function Paywall({ onActive, onClose, endedPlan, insets, children }: Payw
   const trialLength = offer?.trialDays ? `${offer.trialDays} ${offer.trialDays === 1 ? 'day' : 'days'}` : null
 
   return (
-    <View className="flex-1" style={{ backgroundColor: glassPane.photoBase }}>
-      <Image
-        source={require('../../assets/paywall/clouds.jpg')}
-        resizeMode="cover"
-        accessible={false}
-        accessibilityIgnoresInvertColors
-        style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]}
-      />
+    <View className="flex-1">
+      <SkyBackdrop />
       <ScrollView
         contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top, paddingBottom: bottomGap }}
         contentContainerClassName="px-4"

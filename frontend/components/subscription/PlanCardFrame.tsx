@@ -1,16 +1,16 @@
 import type { ReactNode } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { AuroraBackdrop } from '@/components/subscription/AuroraBackdrop'
 import { PlanBadge, type PlanBadgeKind } from '@/components/subscription/PlanBadge'
+import { SkyBackdrop } from '@/components/subscription/SkyBackdrop'
 import { borderRadius, colors, shadow } from '@/constants/theme'
 
-/** The gradient card every state of the plan is shown on, so having none looks as finished as having one. */
+/** The card of sky every state of the plan is shown on, so having none looks as finished as having one. */
 export function PlanCardFrame({ children }: { children: ReactNode }) {
   return (
     <View style={[shadow.sm, { borderRadius: borderRadius.xl, backgroundColor: colors.surface }]}>
       <View className="gap-5 overflow-hidden rounded-xl p-5">
-        <AuroraBackdrop tone="card" />
+        <SkyBackdrop tone="card" />
         {children}
       </View>
     </View>

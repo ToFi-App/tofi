@@ -20,7 +20,7 @@ function ConnectionStat({ kind, label, usage }: { kind: ConnectionKind; label: s
         <Text className="font-display text-lg text-textPrimary">{limit === null ? used : `${used} of ${limit}`}</Text>
         <Text className="font-sansMed text-sm text-textPrimary">{limit === null ? label : `${label} used`}</Text>
       </View>
-      {limit === null ? null : <UsageBar used={used} limit={limit} onGradient />}
+      {limit === null ? null : <UsageBar used={used} limit={limit} onSky />}
     </View>
   )
 }

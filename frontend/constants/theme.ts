@@ -108,20 +108,12 @@ export const heroGradient = {
   ink: readableInk(['#EEF8F3', '#F3FAF6', '#F7FCF9']),
 } as const
 
-/**
- * The backdrop of the tour and of Settings' plan card (AuroraBackdrop): the brand's mint with the same sky, lemon and lilac the app's
- * other backdrops hint at, here at full strength, and plain white by the foot of the page.
- */
-export const auroraBackdrop = {
-  stops: ['#DDF6EC', '#FFFFFF'],
-  pools: { mint: '#8FE3CF', sky: '#A9D8FF', lemon: '#FFF0A3', lilac: '#D9CCFF' },
-  strength: 1,
-  // The same colours a few shades deeper, for the plan card: at the tour's lightness a small card
-  // glows against the white page around it. Dark text still clears 7:1 on every one.
-  card: {
-    stops: ['#BADFD2', '#E6EFEC'],
-    pools: { mint: '#78C9B4', sky: '#8DBCE4', lemon: '#EBD88C', lilac: '#BDAFE6' },
-  },
+/** The sky photo behind the paywall, the tour and Settings' plan card (SkyBackdrop). */
+export const skyBackdrop = {
+  /** Shows for the moment before the photo draws. */
+  base: '#ECEAE6',
+  /** White over the card's clouds, top to bottom, so the small text on them stays easy to read. */
+  cardVeil: ['rgba(255,255,255,0.4)', 'rgba(255,255,255,0.6)'],
 } as const
 
 /** The paywall's glass over its photo (GlassPane). */
@@ -131,8 +123,6 @@ export const glassPane = {
   rim: 'rgba(255,255,255,0.9)',
   /** The same white cast in Liquid Glass. */
   liquidTint: 'rgba(255,255,255,0.6)',
-  /** Shows for the moment before the photo draws. */
-  photoBase: '#ECEAE6',
 } as const
 
 /** The artwork of the plan badges (PlanBadge): the gift of a free trial, the gem of a paid plan. */
@@ -257,13 +247,14 @@ export const fontFamily = {
   sansMed: 'Inter_500Medium',
   sansSemi: 'Inter_600SemiBold',
   mono: 'JetBrainsMono_400Regular',
-  // The paywall's headline and prices, in place of `display` (paywallType).
+  // The paywall's and the tour's headlines, and the paywall's prices, in place of `display` (paywallType).
   brand: 'BricolageGrotesque_600SemiBold',
 } as const
 
-/** The paywall's large type, on 8pt line heights. Set tight, as type reads looser the bigger it gets. */
+/** The paywall's and the tour's large type, on 8pt line heights. Set tight, as type reads looser the bigger it gets. */
 export const paywallType = {
   display: { fontFamily: fontFamily.brand, fontSize: 40, lineHeight: 48, letterSpacing: -1 },
+  tourTitle: { fontFamily: fontFamily.brand, fontSize: 32, lineHeight: 40, letterSpacing: -0.8 },
   price: { fontFamily: fontFamily.brand, fontSize: 24, lineHeight: 32, letterSpacing: -0.5 },
 } as const
 
