@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentType } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Pressable, Text, useWindowDimensions, View } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { SkyBackdrop } from '@/components/subscription/SkyBackdrop'
@@ -14,17 +14,30 @@ import {
   type TourScreenProps,
 } from '@/components/tour/TourScreens'
 import { Button } from '@/components/ui/Button'
+import { FitText } from '@/components/ui/FitText'
 import { SwipeViews } from '@/components/ui/SwipeViews'
-import { colors, hexToRgba, paywallType } from '@/constants/theme'
+import { colors, hexToRgba, paywallType, type PageTintName } from '@/constants/theme'
+import { useNewTabs } from '@/lib/featureFlags/newTabs'
 
-const PAGES: { title: string; body: string; Screen: ComponentType<TourScreenProps> }[] = [
-  { title: 'Your month in color', body: 'Each day takes the colors of what you bought.', Screen: CalendarScreen },
-  { title: 'Transfers don’t count', body: 'Moves between your accounts link themselves.', Screen: TransfersScreen },
-  { title: 'Count only your share', body: 'What friends pay you back comes off the bill.', Screen: PaybacksScreen },
-  { title: 'What the trip cost', body: 'The flight, the food and the paybacks, together.', Screen: GroupScreen },
-  { title: 'All your investments', body: 'Every account, added up into one line.', Screen: PortfolioScreen },
-  { title: 'Every buy and sell', body: 'Your trades, marked right on the price.', Screen: TradesScreen },
+interface TourPage {
+  title: string
+  body: string
+  Screen: ComponentType<TourScreenProps>
+  /** The redesigned page it's on, with new-tabs on. */
+  tint: PageTintName
+}
+
+const PAGES: TourPage[] = [
+  { title: 'Your month in color', body: 'Each day takes the colors of what you bought.', Screen: CalendarScreen, tint: 'calendar' },
+  { title: 'Transfers don’t count', body: 'Moves between your accounts link themselves.', Screen: TransfersScreen, tint: 'settings' },
+  { title: 'Count only your share', body: 'What friends pay you back comes off the bill.', Screen: PaybacksScreen, tint: 'settings' },
+  { title: 'What the trip cost', body: 'The flight, the food and the paybacks, together.', Screen: GroupScreen, tint: 'settings' },
+  { title: 'All your investments', body: 'Every account, added up into one line.', Screen: PortfolioScreen, tint: 'up' },
+  { title: 'Every buy and sell', body: 'Your trades, marked right on the price.', Screen: TradesScreen, tint: 'up' },
 ]
+
+/** The page's sides, px-5. */
+const PADDING = 20
 
 interface TourProps {
   /** The last page's button. */
@@ -37,6 +50,8 @@ interface TourProps {
 /** What ToFi does, shown by the app itself: each page is a real screen on made-up data, playing as it's swiped to. */
 export function Tour({ doneLabel, onDone, exits }: TourProps) {
   const insets = useSafeAreaInsets()
+  const isNew = useNewTabs()
+  const { width } = useWindowDimensions()
   const [index, setIndex] = useState(0)
   // Pages are heavy, so each is drawn only once it's next in line, and kept from then on.
   const [reached, setReached] = useState(1)
@@ -56,23 +71,15 @@ export function Tour({ doneLabel, onDone, exits }: TourProps) {
         </View>
 
         <SwipeViews index={index} onIndexChange={setIndex}>
-          {PAGES.map(({ title, body, Screen }, i) => (
+          {PAGES.map(({ title, body, Screen, tint }, i) => (
             // Every page stays mounted, so without this a screen reader would read all of them at once.
             <View key={title} className="flex-1 overflow-hidden" accessibilityElementsHidden={i !== index}>
               <View className="gap-2 px-5 pb-6 pt-4">
-                <Text
-                  accessibilityRole="header"
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  className="text-center text-textPrimary"
-                  style={paywallType.tourTitle}
-                >
-                  {title}
-                </Text>
+                <FitText isHeader text={title} type={paywallType.tourTitle} room={width - PADDING * 2} className="text-center text-textPrimary" />
                 <Text className="text-center font-sans text-base text-textPrimary">{body}</Text>
               </View>
               {i < reached ? (
-                <TourPhone>
+                <TourPhone tint={isNew ? tint : null}>
                   <Screen isPlaying={i === index} />
                 </TourPhone>
               ) : null}

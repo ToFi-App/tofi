@@ -1,10 +1,17 @@
-import { Pressable, Text, View } from 'react-native'
+import { Pressable, Text, useWindowDimensions, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { FitText } from '@/components/ui/FitText'
 import { borderRadius, colors, paywallType, shadow } from '@/constants/theme'
 import { perCycle, type PlanCycle, type PlanOffer } from '@/lib/subscription/purchases'
 import { haptics } from '@/lib/ui/haptics'
 
 const NAMES: Record<PlanCycle, string> = { monthly: 'Monthly', annual: 'Annual' }
+
+/** The page's sides and the glass's, outside the tiles. */
+const AROUND = (16 + 16) * 2
+const GAP = 8
+/** A tile's sides, its border counted in. */
+const TILE_SIDES = 16 * 2
 
 interface PlanChoiceProps {
   offers: PlanOffer[]
@@ -15,8 +22,10 @@ interface PlanChoiceProps {
 
 /** Monthly or annual, side by side on the paywall's glass. What Apple charges is the largest price on each, as App Review requires. */
 export function PlanChoice({ offers, selected, onSelect, disabled }: PlanChoiceProps) {
+  const { width } = useWindowDimensions()
+  const priceRoom = (width - AROUND - GAP * (offers.length - 1)) / offers.length - TILE_SIDES
   return (
-    <View className="flex-row gap-2" accessibilityRole="radiogroup">
+    <View className="flex-row" style={{ gap: GAP }} accessibilityRole="radiogroup">
       {offers.map((offer) => {
         const { cycle, savings, pricePerMonth } = offer
         const isSelected = cycle === selected
@@ -62,10 +71,7 @@ export function PlanChoice({ offers, selected, onSelect, disabled }: PlanChoiceP
               />
               <Text className="font-sansSemi text-base leading-[24px] text-textPrimary">{NAMES[cycle]}</Text>
             </View>
-            {/* However long the currency makes it, it never shrinks below the monthly breakdown under it. */}
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} className="mt-2 text-textPrimary" style={paywallType.price}>
-              {offer.price}
-            </Text>
+            <FitText text={offer.price} type={paywallType.price} room={priceRoom} className="mt-2 text-textPrimary" />
             <View className="flex-row flex-wrap justify-between">
               <Text className="font-sans text-sm leading-[16px] text-textPrimary">{cycle === 'annual' ? 'a year' : 'a month'}</Text>
               {pricePerMonth ? <Text className="font-sans text-sm leading-[16px] text-textPrimary">{pricePerMonth} / mo</Text> : null}

@@ -5,6 +5,7 @@ import { Widget } from '@/components/widgets/Widget'
 import { usePageTint } from '@/components/widgets/PageTint'
 import { colors, newTabs, newTabsType, shadow } from '@/constants/theme'
 import { formatMaskableAmount, shortDollars } from '@/lib/format/money'
+import { fitLine } from '@/lib/ui/fitLine'
 import { figureWidth } from '@/lib/home/fitScale'
 import type { MonthAggregate } from '@/lib/transactions/aggregateMonth'
 import type { CalendarShade, DayActivity, DayHeat, DaySquare } from '@/lib/transactions/daySquares'
@@ -129,33 +130,37 @@ export function MonthCard({
  * The redesign's totals under the month: side by side, dollars large and cents small. All three shorten together where
  * one of them wouldn't fit, so they still compare.
  */
-function MonthTotals({ income, expenses, width, isMasked }: { income: number; expenses: number; width: number; isMasked: boolean }) {
+export function MonthTotals({ income, expenses, width, isMasked }: { income: number; expenses: number; width: number; isMasked: boolean }) {
   const totals = [
     { label: 'Income', amount: income, color: colors.income },
     { label: 'Expenses', amount: expenses, color: colors.expense },
     { label: 'Balance', amount: income - expenses, color: colors.textPrimary },
   ]
-  const room = width / totals.length - TOTAL_INSET
+  const { fontScale } = useWindowDimensions()
+  const room = (width / totals.length - TOTAL_INSET) / fontScale
   const isShort = totals.some(({ amount }) => {
     const text = formatMaskableAmount(amount, false)
     return figureWidth(text.slice(0, -3), newTabsType.small.fontSize) + figureWidth(text.slice(-3), CENTS_SIZE) > room
   })
   return (
-    <View className="flex-row">
+    <View className="flex-row px-1">
       {totals.map(({ label, amount, color }, i) => {
         const text = formatMaskableAmount(amount, isMasked)
         const cents = isMasked || isShort ? '' : text.slice(-3)
         const dollars = isShort ? shortDollars(amount, isMasked) : cents ? text.slice(0, -3) : text
+        // With its cents it's known to fit; without, larger text on the phone can still need a smaller size.
+        const type = cents ? newTabsType.small : fitLine(dollars, newTabsType.small, room, 1)
         return (
           <View
             key={label}
             className="gap-1"
-            style={{ flex: 1, paddingLeft: i > 0 ? TOTAL_INSET : 4 }}
+            // Out to both edges of the card, with the middle one centred, so no side is left empty.
+            style={{ flex: 1, alignItems: (['flex-start', 'center', 'flex-end'] as const)[i] }}
             accessible
             accessibilityLabel={`${label} ${text}`}
           >
             <Text className="font-sansMed text-sm text-textSecondary">{label}</Text>
-            <Text style={[newTabsType.small, { color, fontVariant: ['tabular-nums'] }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+            <Text style={[type, { color, fontVariant: ['tabular-nums'] }]} numberOfLines={1}>
               {dollars}
               {cents ? <Text style={{ fontSize: CENTS_SIZE, letterSpacing: 0 }}>{cents}</Text> : null}
             </Text>

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Pressable, View } from 'react-native'
+import { Pressable, View, type StyleProp, type TextStyle } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { colors } from '@/constants/theme'
 import { ScrollingText } from './ScrollingText'
@@ -21,6 +21,7 @@ export function SheetHeader({
   right,
   closeDisabled = false,
   onBack,
+  titleStyle,
 }: {
   title: string
   onClose: () => void
@@ -30,6 +31,8 @@ export function SheetHeader({
   right?: ReactNode
   /** Holds the sheet open, e.g. while something irreversible is in flight. */
   closeDisabled?: boolean
+  /** Over the usual type, for the tour's redesigned pages. */
+  titleStyle?: StyleProp<TextStyle>
 }) {
   return (
     <View className="flex-row items-center gap-3 px-5 py-3">
@@ -43,7 +46,7 @@ export function SheetHeader({
         <Ionicons name={onBack ? 'chevron-back' : 'close'} size={SLOT} color={colors.textSecondary} />
       </Pressable>
       <View className="flex-1">
-        <ScrollingText align="center" className="font-display text-md text-textPrimary">
+        <ScrollingText align="center" className="font-display text-md text-textPrimary" textStyle={titleStyle}>
           {title}
         </ScrollingText>
       </View>

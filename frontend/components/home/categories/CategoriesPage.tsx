@@ -14,7 +14,7 @@ import { categoryBlocks } from '@/lib/home/categoryBlocks'
 const GAP = 6
 const PADDING = 20
 /** The open hills between the total and the first card, and how far they run on behind it. */
-const HILLS = 88
+const HILLS = 64
 const BEHIND_CARD = 100
 
 interface CategoriesPageProps {
@@ -37,11 +37,11 @@ export function CategoriesPage({ isIncome, header, total, previousTotal, previou
   const rows = categoryBlocks(tiles.map((tile) => ({ id: tile.id, amount: tile.spent, tile })), total)
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: heroGradient.stops[0] }} edges={['top']}>
-      <ScrollView style={{ backgroundColor: newTabs.sheet }}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: newTabs.sheet }} contentContainerStyle={{ paddingBottom: 24 }}>
         {/* The sky's top colour above the page too, so pulling down stays on it. */}
         <View style={{ position: 'absolute', top: -1000, left: 0, right: 0, height: 1000, backgroundColor: heroGradient.stops[0] }} />
         <View style={{ paddingHorizontal: PADDING, paddingTop: 8, paddingBottom: HILLS + BEHIND_CARD, gap: 20 }}>
-          <HillsBackdrop {...hills} covered={BEHIND_CARD} isIncome={isIncome} isSettling />
+          <HillsBackdrop {...hills} covered={BEHIND_CARD} isIncome={isIncome} isLow isSettling />
           {header}
           <MonthTotal title={isIncome ? 'Income' : 'Expenses'} total={total} previousTotal={previousTotal} previousName={previousName} budgetLeft={budgetLeft} />
         </View>

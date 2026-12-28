@@ -1,11 +1,15 @@
 import type { ReactNode } from 'react'
-import { Text, View } from 'react-native'
+import { Text, useWindowDimensions, View } from 'react-native'
 import { usePageTint } from '@/components/widgets/PageTint'
 import { colors, newTabsType } from '@/constants/theme'
+import { FitText } from '@/components/ui/FitText'
 import { MaskToggle } from '@/components/ui/MaskToggle'
 import { ChangeLabel } from '@/components/networth/ChangeLabel'
 import { formatGainPct } from '@/lib/accounts/holdings'
 import { formatAmount, formatMaskableAmount } from '@/lib/format/money'
+
+/** The page's sides, then the eye and the gap before it. */
+const AROUND = 20 * 2 + 28
 
 interface BalanceHeadlineProps {
   /** Names what the figure covers when it isn't the whole view, e.g. the one account filtered to. */
@@ -31,6 +35,7 @@ interface BalanceHeadlineProps {
  */
 export function BalanceHeadline({ label, value, isLoading, change, caption, isMasked, info, accessory }: BalanceHeadlineProps) {
   const isNew = usePageTint() != null
+  const { width } = useWindowDimensions()
   return (
     <View className="gap-1.5 px-5">
       {label ? (
@@ -42,10 +47,18 @@ export function BalanceHeadline({ label, value, isLoading, change, caption, isMa
         <MaskToggle color={colors.textSecondary}>
           {isLoading ? (
             <View className="h-10 w-44 rounded-md bg-surfaceRaised" />
+          ) : isNew ? (
+            <FitText
+              text={formatMaskableAmount(value, isMasked)}
+              type={newTabsType.balance}
+              room={width - AROUND}
+              className="shrink text-textPrimary"
+              style={{ fontVariant: ['tabular-nums'] }}
+            />
           ) : (
             <Text
-              className={isNew ? 'shrink text-textPrimary' : 'shrink font-display text-2xl text-textPrimary'}
-              style={[isNew ? newTabsType.balance : { letterSpacing: -0.6 }, { fontVariant: ['tabular-nums'] }]}
+              className="shrink font-display text-2xl text-textPrimary"
+              style={{ letterSpacing: -0.6, fontVariant: ['tabular-nums'] }}
               numberOfLines={1}
               adjustsFontSizeToFit
             >

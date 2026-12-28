@@ -49,9 +49,9 @@ function GroupsCardComponent({ summaries, onOpen }: { summaries: GroupSummary[];
           </View>
           <Text
             className={isNew ? 'font-sansSemi text-base' : 'font-mono text-base'}
-            style={{ color: summary.net < 0 && !isNew ? colors.expense : summary.net > 0 ? colors.income : colors.textPrimary }}
+            style={{ color: summary.net < 0 ? colors.expense : summary.net > 0 ? colors.income : colors.textPrimary }}
           >
-            {isMasked ? MASKED_AMOUNT : `${summary.net > 0 ? '+' : ''}${formatAmount(isNew ? Math.abs(summary.net) : summary.net)}`}
+            {isMasked ? MASKED_AMOUNT : `${summary.net > 0 ? '+' : ''}${formatAmount(summary.net)}`}
           </Text>
           <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
         </Pressable>

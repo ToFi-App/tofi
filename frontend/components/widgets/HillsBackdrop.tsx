@@ -7,6 +7,10 @@ import { dayHeights, ridgePath } from '@/lib/home/hills'
 
 /** As high as any one day stands where the hills are kept low, as a share of their rise: about a dear day that isn't the rent. */
 const LOW = 0.42
+/** How much further up low hills stand, so the nearest are whole over the sheet and not just their tops. */
+const LOW_LIFT = 18
+/** How much flatter a page's hills are, over its card, than Home's: there's less room between it and the total. */
+const PAGE_SCALE = 0.7
 
 interface HillsBackdropProps extends MonthHills {
   /** How much of the bottom is hidden, by Home's sheet or a page's first card. */
@@ -32,15 +36,16 @@ export function HillsBackdrop({ month, previous, earlier, covered, isIncome = fa
 
   const ridges = useMemo(() => {
     const biggest = Math.max(0, ...month, ...previous, ...earlier)
-    const ground = height - covered
-    const draw = (days: number[], baseY: number, rise: number, seed: number) =>
-      ridgePath({ heights: dayHeights(days, biggest).map((h) => (isLow ? Math.min(h, LOW) : h)), width, baseY, rise, floorY: height, seed })
+    const ground = height - covered - (isLow ? LOW_LIFT : 0)
+    const scale = isSettling ? PAGE_SCALE : 1
+    const draw = (days: number[], up: number, rise: number, seed: number) =>
+      ridgePath({ heights: dayHeights(days, biggest).map((h) => (isLow ? Math.min(h, LOW) : h)), width, baseY: ground - up * scale, rise: rise * scale, floorY: height, seed })
     return [
-      { id: 'far', color: far, top: ground - 86, path: draw(earlier, ground - 38, 48, 7) },
-      { id: 'middle', color: middle, top: ground - 64, path: draw(previous, ground - 20, 44, 3) },
-      { id: 'near', color: near, top: ground - 70, path: draw(month, ground + 4, 74, 5) },
+      { id: 'far', color: far, top: ground - 86 * scale, path: draw(earlier, 38, 48, 7) },
+      { id: 'middle', color: middle, top: ground - 64 * scale, path: draw(previous, 20, 44, 3) },
+      { id: 'near', color: near, top: ground - 70 * scale, path: draw(month, -4, 74, 5) },
     ]
-  }, [month, previous, earlier, width, height, covered, far, middle, near, isLow])
+  }, [month, previous, earlier, width, height, covered, far, middle, near, isLow, isSettling])
 
   return (
     <View

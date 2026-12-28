@@ -1,7 +1,8 @@
-import { Pressable, Text, View } from 'react-native'
+import { Pressable, Text, useWindowDimensions, View } from 'react-native'
 import { BudgetRing } from '@/components/categories/BudgetRing'
 import { CategoryIcon } from '@/components/categories/CategoryIcon'
 import type { GridTile } from '@/components/home/TileRows'
+import { FitText } from '@/components/ui/FitText'
 import { TABULAR } from '@/components/widgets/Widget'
 import { colors, hexToRgba, newTabsType } from '@/constants/theme'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
@@ -13,6 +14,10 @@ const RADIUS = 20
 const FILLED = 0.24
 const EMPTY = 0.09
 const RING_STROKE = 3.5
+
+const LARGE_PADDING = 14
+/** Around a large block's amount: the page's sides, the card's and its own. */
+const AROUND_LARGE = (20 + 16 + LARGE_PADDING) * 2
 
 interface CategoryBlockProps {
   tile: GridTile
@@ -28,6 +33,7 @@ interface CategoryBlockProps {
  */
 export function CategoryBlock({ tile, share, height, isLarge }: CategoryBlockProps) {
   const { isMasked } = useAmountsMasked()
+  const { width } = useWindowDimensions()
   const { name, icon, color, spent, budget, state, onPress } = tile
   const isOver = state === 'over'
   const ring = isLarge ? 46 : 34
@@ -35,6 +41,7 @@ export function CategoryBlock({ tile, share, height, isLarge }: CategoryBlockPro
   const well = budget != null ? ring - 11 : ring - 8
   const mark = budget != null ? ring : well
   const amount = formatMaskableAmount(spent, isMasked)
+  const amountStyle = [TABULAR, { color: isOver ? colors.expense : spent > 0 ? colors.textPrimary : colors.textSecondary }]
   const status = budget == null ? '' : isOver ? '. Over budget' : state === 'at-risk' ? '. Ahead of pace' : '. On budget'
   return (
     <Pressable
@@ -42,7 +49,7 @@ export function CategoryBlock({ tile, share, height, isLarge }: CategoryBlockPro
       accessibilityRole="button"
       accessibilityLabel={`${name}, ${amount}${spent > 0 ? `, ${shareLabel(share)}` : ''}${status}`}
       className="flex-1 justify-between active:opacity-60"
-      style={{ height, borderRadius: RADIUS, padding: isLarge ? 14 : 10, backgroundColor: hexToRgba(color, spent > 0 ? FILLED : EMPTY) }}
+      style={{ height, borderRadius: RADIUS, padding: isLarge ? LARGE_PADDING : 10, backgroundColor: hexToRgba(color, spent > 0 ? FILLED : EMPTY) }}
     >
       <View className="flex-row items-start justify-between">
         <View className="items-center justify-center" style={{ width: mark, height: mark }}>
@@ -65,14 +72,13 @@ export function CategoryBlock({ tile, share, height, isLarge }: CategoryBlockPro
         <Text className={`font-sansMed text-textPrimary ${isLarge ? 'text-base' : 'text-xs'}`} numberOfLines={1}>
           {name}
         </Text>
-        <Text
-          className={isLarge ? undefined : 'font-sansSemi text-sm'}
-          style={[isLarge ? newTabsType.figure : null, TABULAR, { color: isOver ? colors.expense : spent > 0 ? colors.textPrimary : colors.textSecondary }]}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-        >
-          {amount}
-        </Text>
+        {isLarge ? (
+          <FitText text={amount} type={newTabsType.figure} room={width - AROUND_LARGE} style={amountStyle} />
+        ) : (
+          <Text className="font-sansSemi text-sm" style={amountStyle} numberOfLines={1} adjustsFontSizeToFit>
+            {amount}
+          </Text>
+        )}
       </View>
     </Pressable>
   )

@@ -4,17 +4,19 @@ import { colors, newTabs, newTabsType, shadow } from '@/constants/theme'
 
 const HEIGHT = 76
 const PLAY = 40
+/** The middle of the year's figures, down from the top of its line. */
+const NUMERAL_MIDDLE = newTabsType.numeral.fontSize * 0.61
 /** More than the year takes, so it runs off a narrow card instead of wrapping. */
 const NUMERAL_WIDTH = 400
 
-/** The way into the year in review, at the top of Home's sheet: the year itself, too big for its card. */
+/** The way into the year in review, at the top of Home's sheet: the year itself, whole, nearly as tall as its card. */
 export function YearWidget({ year }: { year: number }) {
   return (
     <View style={[shadow.lift, { height: HEIGHT, borderRadius: newTabs.widgetRadius, backgroundColor: newTabs.year.card }]}>
       <View className="absolute inset-0 overflow-hidden" style={{ borderRadius: newTabs.widgetRadius }}>
         <Text
           allowFontScaling={false}
-          style={[newTabsType.numeral, { position: 'absolute', right: 44, top: -26, width: NUMERAL_WIDTH, textAlign: 'right', color: newTabs.year.numeral }]}
+          style={[newTabsType.numeral, { position: 'absolute', right: PLAY + 28, top: HEIGHT / 2 - NUMERAL_MIDDLE, width: NUMERAL_WIDTH, textAlign: 'right', color: newTabs.year.numeral }]}
         >
           {year}
         </Text>

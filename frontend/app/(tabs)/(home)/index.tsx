@@ -59,7 +59,7 @@ const SCREEN_PADDING = 20
 const SHEET_OVERLAP = 24
 const SHEET_RADIUS = 28
 /** With new-tabs on, the open sky and hills between the month's figures and the sheet. */
-const HILLS_HEIGHT = 112
+const HILLS_HEIGHT = 86
 /** Cast upward, onto the top section: the sheet reads as lying over it rather than beside it. */
 const SHEET_SHADOW = {
   shadowColor: '#000',
