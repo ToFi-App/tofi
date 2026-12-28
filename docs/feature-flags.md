@@ -76,8 +76,8 @@ still be updated. A local backend ignores it and always uses the sandbox.
 ## `new-tabs`
 
 App only. The redesigned Home, Calendar, Net Worth and Settings tabs, and Home's Expenses and Income pages
-([design.md](design.md), "Redesigned tabs"). Off, they're all as they were. The other pages and sheets they open, and the
-tour, are the same either way.
+([design.md](design.md), "Redesigned tabs"). The tour shows them in the same look. Off,
+they're all as they were. The other pages and sheets they open are the same either way.
 
 To see it without PostHog, run demo mode with `EXPO_PUBLIC_DEMO_FLAGS=new-tabs` ([demo-mode.md](demo-mode.md)).
 

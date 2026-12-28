@@ -130,7 +130,7 @@ export function MonthCard({
  * The redesign's totals under the month: side by side, dollars large and cents small. All three shorten together where
  * one of them wouldn't fit, so they still compare.
  */
-function MonthTotals({ income, expenses, width, isMasked }: { income: number; expenses: number; width: number; isMasked: boolean }) {
+export function MonthTotals({ income, expenses, width, isMasked }: { income: number; expenses: number; width: number; isMasked: boolean }) {
   const totals = [
     { label: 'Income', amount: income, color: colors.income },
     { label: 'Expenses', amount: expenses, color: colors.expense },

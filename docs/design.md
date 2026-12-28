@@ -729,7 +729,7 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
   in the text colour, not red, on Calendar's rows; its days and the month's total keep red, and money in stays green.
 - **Figures** are in Bricolage Grotesque, everything else in Inter.
 - **Shared pieces** (transaction rows, the Net Worth header) ask `usePageTint` which way to look, so the
-  tour and the sheets keep the current look.
+  sheets keep the current look. The tour's phone sets it for each of its pages (`TourPhone`), with that page's backdrop.
 
 ---
 
