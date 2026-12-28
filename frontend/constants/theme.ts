@@ -425,28 +425,25 @@ export const newTabs = {
     ground: '#F1F6F4',
   },
   /**
-   * Net Worth's hills and the cloud at their feet, back to front, by which way the chart went. Up is Calendar's midday;
-   * down is golden hour, the same hills in lower light under the page's peach. Cloud is lit at its tops and deeper under
-   * them, never so pale that a white card is lost on it.
+   * Net Worth's peaks and pines, by which way the chart went. Up is midday, in Calendar's teals; down is golden hour, the
+   * same range in lower light under the page's peach. The shades are laid over each range's own colour.
    */
-  summit: {
+  alpine: {
     up: {
-      far: '#B4DDD5',
-      haze: '#D3EBE5',
-      near: '#6FBCAF',
-      clouds: [
-        { top: '#F4FBF8', body: '#CBE7DF' },
-        { top: '#FFFFFF', body: '#DDEFEA' },
-      ],
+      far: '#BCDFD8',
+      farShade: 'rgba(111,188,175,0.28)',
+      haze: '#DDF0EB',
+      near: '#83C4B8',
+      nearShade: 'rgba(46,131,121,0.22)',
+      pines: { back: '#6FB3A6', front: '#3E8F82' },
     },
     down: {
-      far: '#93C6BC',
-      haze: '#E9D3BE',
-      near: '#2E8379',
-      clouds: [
-        { top: '#FFF1E4', body: '#F3CDB0' },
-        { top: '#FFFAF5', body: '#F9E0CE' },
-      ],
+      far: '#E9BFA3',
+      farShade: 'rgba(147,108,96,0.22)',
+      haze: '#FBE3D0',
+      near: '#8FA899',
+      nearShade: 'rgba(46,98,90,0.32)',
+      pines: { back: '#4F8A7E', front: '#1F5F57' },
     },
   },
   /** The same land in green, behind Income. */
