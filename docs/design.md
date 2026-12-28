@@ -716,8 +716,7 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
 - **Calendar**'s cards, the month's and those under it, are 90% white with a bright edge (`newTabs.frost`), so a little of the
   hills comes through. They're Home's hills at midday where Home is early morning (`RidgeBackdrop`), drawn from this
   month's days and last month's. They grow as Home's do, and stay where they are on the screen while the page scrolls over
-  them. A coloured day is a small pane of
-  glass (`DayGlass`): its usual shade, with light across its corner and rim.
+  them. The month's days are drawn as in the current look, their shades on the card itself.
 - **Home and Calendar are one walk through the same land in a day.** Home sets out among the hills in the early morning;
   Calendar is further along at midday. The ridges are always real: a month's spending, day by day.
 - **Net Worth** has no hills: its chart is the picture. The page is white behind it and eases into a pale tint under it

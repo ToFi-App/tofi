@@ -1,9 +1,8 @@
 import { memo, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Pressable, ScrollView, Text, View, type ViewStyle } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { runOnJS, useAnimatedReaction, type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
-import { DayGlass } from '@/components/transactions/DayGlass'
-import { colors } from '@/constants/theme'
+import { colors, newTabs } from '@/constants/theme'
 import { CollapsingBar } from '@/components/ui/CollapsingBar'
 import { BarEdgeFade } from '@/components/ui/BarEdgeFade'
 import { usePageTint, usePageTopColor } from '@/components/widgets/PageTint'
@@ -215,11 +214,9 @@ const StripDay = memo(function StripDay({
           opacity: hasRows ? 1 : 0.35,
         }}
       >
-        {isTinted ? (
-          <DayGlass id={`strip-${dateKey}`} squares={squares} heat={heat} mode={shadeMode} radius={8.5} />
-        ) : (
-          <DayShade id={`strip-${dateKey}`} squares={squares} heat={heat} mode={shadeMode} />
-        )}
+        {/* The month card's white under the shade, which the redesigned page's blue would turn muddy. */}
+        {isTinted && heat.intensity > 0 ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { right: -1, backgroundColor: newTabs.frost.backgroundColor }]} /> : null}
+        <DayShade id={`strip-${dateKey}`} squares={squares} heat={heat} mode={shadeMode} />
         <Text className="font-sansMed text-xs text-textPrimary">{weekday}</Text>
         <Text
           className="font-sansSemi text-sm"
