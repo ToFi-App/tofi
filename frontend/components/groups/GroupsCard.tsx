@@ -20,7 +20,7 @@ function GroupsCardComponent({ summaries, onOpen }: { summaries: GroupSummary[];
   const isNew = usePageTint() != null
   if (summaries.length === 0) return null
   return (
-    <View className="mx-5 mb-3 rounded-xl bg-surface px-4" style={shadow.sm}>
+    <View className={`mx-5 rounded-xl bg-surface px-4 ${isNew ? 'mb-6' : 'mb-3'}`} style={shadow.sm}>
       <View className={isNew ? 'pb-3 pt-4' : 'pb-1 pt-3'}>
         <Text
           className={isNew ? undefined : 'font-sansSemi text-base text-textPrimary'}

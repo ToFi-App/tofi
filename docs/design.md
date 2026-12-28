@@ -691,6 +691,7 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
 
 - **Home** alone has a sheet. Behind the month's net stand hills (`HillsBackdrop`): the front range is the month's
   spending day by day, the two behind it the months before, all to one scale set by the biggest day. The
+  land climbs to the right (`isClimbing`), since a month opens with the rent and its hills would all be on the left. The
   sheet is a shade off white, with a white card (`Widget`) for each thing on it, 12 apart:
   - **The year in review** at the top, while it's on.
   - **Budget** (`BudgetProgress`), the largest: what's left, over a bar of what's spent, with how that stands

@@ -25,6 +25,17 @@ describe('ridgePath', () => {
     expect(Math.min(...ys)).toBeGreaterThan(70)
     expect(Math.max(...ys)).toBeLessThan(130)
   })
+  it('climbs to the right by as much as it is told, and leaves the left alone', () => {
+    const at = (climb: number) => outline(ridgePath({ heights: Array<number>(30).fill(0), width: 300, baseY: 100, rise: 80, floorY: 160, seed: 5, climb }))
+    const [level, climbing] = [at(0), at(40)]
+    expect(climbing[0].y).toBe(level[0].y)
+    expect(level[level.length - 1].y - climbing[climbing.length - 1].y).toBeCloseTo(40)
+  })
+  it('is no taller for the climb when the biggest day comes last', () => {
+    const last = Array.from({ length: 30 }, (_, i) => (i === 29 ? 1 : 0))
+    const topOf = (climb: number) => Math.min(...outline(ridgePath({ heights: last, width: 300, baseY: 100, rise: 80, floorY: 160, seed: 5, climb })).map((p) => p.y))
+    expect(topOf(40)).toBeCloseTo(topOf(0), 0)
+  })
   it('is the same land every time', () => {
     expect(ridge([0, 1, 0])).toBe(ridge([0, 1, 0]))
   })

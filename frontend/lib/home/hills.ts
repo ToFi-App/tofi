@@ -44,10 +44,15 @@ interface Ridge {
   /** Bottom of the drawing. */
   floorY: number
   seed: number
+  /** How much higher the land under it lies at the right than at the left. Less than `rise`. */
+  climb?: number
 }
 
+/** How far across the land starts to climb, as a share of the width. */
+const CLIMB_FROM = 0.35
+
 /** A month of spending as the outline of a hill, closed along the floor. */
-export function ridgePath({ heights, width, baseY, rise, floorY, seed }: Ridge): string {
+export function ridgePath({ heights, width, baseY, rise, floorY, seed, climb = 0 }: Ridge): string {
   if (width <= 0) return ''
   const wobble = terrain(seed)
   const roughness = 6 + rise * 0.22
@@ -61,10 +66,16 @@ export function ridgePath({ heights, width, baseY, rise, floorY, seed }: Ridge):
     }
     return height
   }
+  const landAt = (x: number) => {
+    const across = Math.max(0, (x / width - CLIMB_FROM) / (1 - CLIMB_FROM))
+    return climb * across * across * (3 - 2 * across)
+  }
   let path = `M 0 ${floorY}`
   for (let x = 0; x <= width + STEP; x += STEP) {
     const at = Math.min(x, width)
-    path += ` L ${at.toFixed(1)} ${(baseY - rise * heightAt(at) - roughness * wobble(at)).toFixed(1)}`
+    // A day stands on the land in what's left of the rise, so a dear one late in the month is no taller than on the 1st.
+    const land = landAt(at)
+    path += ` L ${at.toFixed(1)} ${(baseY - land - (rise - land) * heightAt(at) - roughness * wobble(at)).toFixed(1)}`
   }
   return `${path} L ${width} ${floorY} Z`
 }

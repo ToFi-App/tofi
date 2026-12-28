@@ -12,13 +12,18 @@ interface HillsBackdropProps extends MonthHills {
   isIncome?: boolean
   /** Fades out over the covered part into the page's own colour, where a card leaves its sides showing. */
   isSettling?: boolean
+  /**
+   * Lays the hills on land that climbs to the right. A month opens with the rent, so left level they're all on one side;
+   * its days still stand over that land by what they cost.
+   */
+  isClimbing?: boolean
 }
 
 /**
  * Behind Home's month, and the Expenses and Income pages': a sky over three ranges of hills, each a month of
  * spending (or income) from the 1st to its last day. The month in view stands in front, the two before it fade into the mist, all to one scale.
  */
-export function HillsBackdrop({ month, previous, earlier, covered, isIncome = false, isSettling = false }: HillsBackdropProps) {
+export function HillsBackdrop({ month, previous, earlier, covered, isIncome = false, isSettling = false, isClimbing = false }: HillsBackdropProps) {
   const [{ width, height }, setSize] = useState({ width: 0, height: 0 })
   const { sky, mist } = newTabs.hills
   const { far, middle, near } = isIncome ? newTabs.incomeHills : newTabs.hills
@@ -28,14 +33,14 @@ export function HillsBackdrop({ month, previous, earlier, covered, isIncome = fa
   const ridges = useMemo(() => {
     const biggest = Math.max(0, ...month, ...previous, ...earlier)
     const ground = height - covered
-    const draw = (days: number[], baseY: number, rise: number, seed: number) =>
-      ridgePath({ heights: dayHeights(days, biggest), width, baseY, rise, floorY: height, seed })
+    const draw = (days: number[], baseY: number, rise: number, seed: number, climb: number) =>
+      ridgePath({ heights: dayHeights(days, biggest), width, baseY, rise, floorY: height, seed, climb: isClimbing ? climb : 0 })
     return [
-      { id: 'far', color: far, top: ground - 86, path: draw(earlier, ground - 38, 48, 7) },
-      { id: 'middle', color: middle, top: ground - 64, path: draw(previous, ground - 20, 44, 3) },
-      { id: 'near', color: near, top: ground - 70, path: draw(month, ground + 4, 74, 5) },
+      { id: 'far', color: far, top: ground - 86, path: draw(earlier, ground - 38, 48, 7, 20) },
+      { id: 'middle', color: middle, top: ground - 64, path: draw(previous, ground - 20, 44, 3, 30) },
+      { id: 'near', color: near, top: ground - 70, path: draw(month, ground + 4, 74, 5, 46) },
     ]
-  }, [month, previous, earlier, width, height, covered, far, middle, near])
+  }, [month, previous, earlier, width, height, covered, far, middle, near, isClimbing])
 
   return (
     <View
