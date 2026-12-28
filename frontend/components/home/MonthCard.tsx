@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Text, View, type LayoutChangeEvent } from 'react-native'
 import { CalendarCell } from '@/components/transactions/CalendarCell'
+import { GlassPane } from '@/components/ui/GlassPane'
 import { usePageTint } from '@/components/widgets/PageTint'
 import { colors, newTabs, newTabsType, shadow } from '@/constants/theme'
 import { formatMaskableAmount } from '@/lib/format/money'
@@ -11,9 +12,6 @@ import type { YearMonth } from '@/lib/transactions/filterByMonth'
 /** Shared empty values, so a quiet day passes the same objects every render. */
 const NO_SQUARES: DaySquare[] = []
 const NO_HEAT: DayHeat = { tone: 'expense', intensity: 0 }
-
-/** The page's 20, less the 1 each day keeps round itself, so the grid lines up with the cards under it. */
-const ON_SKY_MARGIN = 19
 
 /** A month's days, first to last. */
 export function daysOf({ year, month }: YearMonth): Array<{ day: number; dateKey: string }> {
@@ -40,7 +38,7 @@ interface MonthCardProps {
 /**
  * The Calendar's month: a card like the day cards below it, lifted by the same shadow so it holds its
  * own on a white page, with each day shaded by what it spent and the month's totals at its foot. With
- * new-tabs on it has no card: the days lie straight on the page's sky.
+ * new-tabs on the card is glass, over the page's hills.
  */
 export function MonthCard({
   month,
@@ -59,8 +57,8 @@ export function MonthCard({
   const days = useMemo(() => daysOf(month), [month])
   const firstWeekday = new Date(month.year, month.month - 1, 1).getDay()
 
-  return (
-    <View className={isNew ? undefined : 'mx-5 mb-4 rounded-xl bg-surface p-3'} style={isNew ? { marginHorizontal: ON_SKY_MARGIN } : shadow.sm} onLayout={onLayout}>
+  const contents = (
+    <>
       <View className="mb-1 flex-row">
         {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
           <Text key={day} className={`text-center font-sansMed text-xs ${isNew ? 'text-textSecondary' : 'text-textMuted'}`} style={{ width: '14.28%' }}>
@@ -91,13 +89,28 @@ export function MonthCard({
         ))}
       </View>
 
-      <View className={isNew ? 'mx-1 mt-3 border-t pt-4' : 'mt-3 border-t px-2 pt-3'} style={{ borderColor: isNew ? newTabs.ridge.rule : colors.border }}>
+      <View className={isNew ? 'mx-1 mb-1 mt-3 border-t pt-4' : 'mt-3 border-t px-2 pt-3'} style={{ borderColor: isNew ? newTabs.glassRule : colors.border }}>
         {isNew ? (
           <MonthTotals income={totalIncome} expenses={totalExpense} isMasked={isMasked} />
         ) : (
           <TotalsRow income={totalIncome} expenses={totalExpense} isMasked={isMasked} />
         )}
       </View>
+    </>
+  )
+
+  if (isNew) {
+    return (
+      <View className="mx-5 mb-4" onLayout={onLayout}>
+        <GlassPane isClear radius={newTabs.widgetRadius} style={{ padding: 12 }}>
+          {contents}
+        </GlassPane>
+      </View>
+    )
+  }
+  return (
+    <View className="mx-5 mb-4 rounded-xl bg-surface p-3" style={shadow.sm} onLayout={onLayout}>
+      {contents}
     </View>
   )
 }
@@ -106,7 +119,7 @@ export function MonthCard({
 function MonthTotals({ income, expenses, isMasked }: { income: number; expenses: number; isMasked: boolean }) {
   const totals = [
     { label: 'Income', amount: income, color: colors.income },
-    { label: 'Expenses', amount: expenses, color: colors.textPrimary },
+    { label: 'Expenses', amount: expenses, color: colors.expense },
     { label: 'Balance', amount: income - expenses, color: colors.textPrimary },
   ]
   return (
@@ -118,7 +131,7 @@ function MonthTotals({ income, expenses, isMasked }: { income: number; expenses:
           <View
             key={label}
             className="gap-1"
-            style={{ flex: 1, paddingLeft: i > 0 ? 12 : 4, borderLeftWidth: i > 0 ? 1 : 0, borderColor: newTabs.ridge.rule }}
+            style={{ flex: 1, paddingLeft: i > 0 ? 12 : 4, borderLeftWidth: i > 0 ? 1 : 0, borderColor: newTabs.glassRule }}
             accessible
             accessibilityLabel={`${label} ${text}`}
           >

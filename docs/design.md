@@ -709,13 +709,13 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
   with last month's difference and what's left in the budget in pills under it. Every category is then a block of its colour (`categoryBlocks`), biggest first and roughly bigger by share, with
   its budget as a ring round its icon. Budgets, a category's own sheet and Cash flow keep the current look.
 - **Charts are flat colour**, one per thing; no gradients across a donut or a gauge.
-- **Calendar** has no card round its month: the days, drawn as in the current look, lie straight on an open sky that runs
-  down to ridges at the month's foot (`RidgeBackdrop`): Home's colours at golden hour, where Home is early morning, drawn from this month's
-  days and last month's. Groups and the days' transactions are white cards on the deep ground below.
+- **Calendar**'s month is a glass card (`GlassPane`), its days drawn as in the current look, over Home's hills at midday
+  where Home is early morning (`RidgeBackdrop`): they stand behind the card's foot, drawn from this month's days and last
+  month's, and run out into the page under the groups and transactions.
 - **Net Worth and Settings** sit on a page tinted at the top and nearly white below (`PageTint`). Net Worth's
   tint follows its chart: green up, peach down.
 - **Colour still means health.** The budget bar is teal, amber or rose as everywhere else. Ordinary spending is written
-  in the text colour, not red, on Calendar's rows; money in stays green.
+  in the text colour, not red, on Calendar's rows; its days and the month's total keep red, and money in stays green.
 - **Figures** are in Bricolage Grotesque, everything else in Inter.
 - **Shared pieces** (transaction rows, the Net Worth header) ask `usePageTint` which way to look, so the
   tour and the sheets keep the current look.

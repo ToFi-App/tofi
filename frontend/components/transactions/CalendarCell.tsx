@@ -38,7 +38,7 @@ function CalendarCellComponent({
   shadeMode,
   isMasked,
 }: CalendarCellProps) {
-  const isOnSky = usePageTint() != null
+  const isOnGlass = usePageTint() != null
   const amountColor = netAmount == null ? colors.textMuted : netAmount < 0 ? colors.income : colors.expense
   const dateColor = isToday ? colors.textInverse : colors.textPrimary
 
@@ -62,8 +62,8 @@ function CalendarCellComponent({
         marginVertical: 1,
       }}
     >
-      {isOnSky ? (
-        // White under the shade, since a tint laid over a coloured sky goes muddy. A point wider than the day, which clips
+      {isOnGlass ? (
+        // White under the shade, since a tint over glass takes on what's behind it. A point wider than the day, which clips
         // it: the shade's drawing can round down and leave a line of the white showing at the right.
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { right: -1, backgroundColor: netAmount != null ? colors.surface : undefined }]}>
           <DayShade id={`day-${dateKey}`} squares={squares} heat={heat} mode={shadeMode} />

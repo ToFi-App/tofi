@@ -121,6 +121,8 @@ export const glassPane = {
   rim: 'rgba(255,255,255,0.9)',
   /** The same white cast in Liquid Glass. */
   liquidTint: 'rgba(255,255,255,0.6)',
+  /** Clearer, over a drawn page plain enough that text keeps its contrast without so much white. */
+  clear: { sheen: ['rgba(255,255,255,0.62)', 'rgba(255,255,255,0.28)'], liquidTint: 'rgba(255,255,255,0.3)' },
 } as const
 
 /** The artwork of the plan badges (PlanBadge): the gift of a free trial, the gem of a paid plan. */
@@ -412,24 +414,22 @@ export const newTabs = {
   sheet: '#F1F6F4',
   hills: { sky: [heroGradient.stops[0], '#F4F8F1', '#FDF3E4'], far: '#D5E8E3', middle: '#B5D8D1', near: '#7DBBB1', mist: '#FDF3E4' },
   /**
-   * Calendar's: Home's land at golden hour, where Home is early morning. The same mint sky, warming to apricot at the
-   * horizon, down to the same teal hills in deeper light, and the ground the days lie on.
+   * Calendar's: Home's land at midday, where Home is early morning. A clearer, bluer mint overhead with no warmth at
+   * the horizon, and the same teal hills in full light, running out into Home's sheet colour.
    */
   ridge: {
-    sky: ['#CDE7DF', '#EDF0E2', '#FCE3C8'],
-    far: '#93C6BC',
-    haze: '#F2DEC6',
-    /** Thin lines on the sky. */
-    rule: 'rgba(28,70,64,0.15)',
-    near: '#2E8379',
-    ground: '#0F4C46',
+    sky: ['#CBE8EA', '#E2F3F1', '#F6FBF8'],
+    far: '#B4DDD5',
+    haze: '#DDF0EB',
+    near: '#6FBCAF',
+    ground: '#F1F6F4',
   },
   /** The same land in green, behind Income. */
   incomeHills: { far: '#D3EFDC', middle: '#AFE0C2', near: '#6CC797' },
   /** Each page's tint, top to bottom. Net Worth's follows its chart. */
   tints: {
     // The top of its sky, for the status bar and the collapsed bar: RidgeBackdrop draws the page.
-    calendar: ['#CDE7DF', '#EDF0E2', '#FCE3C8'],
+    calendar: ['#CBE8EA', '#E2F3F1', '#F6FBF8'],
     up: ['#DCF2E2', '#ECF7EF', '#F5F9F6'],
     down: ['#FFE7D6', '#FFF1E6', '#F8F4F0'],
     settings: ['#DDEDE9', '#EDF5F2', '#F4F7F5'],
@@ -437,6 +437,8 @@ export const newTabs = {
   /** A control's track on a tinted page. */
   track: 'rgba(60,60,50,0.08)',
   rule: '#ECEEEA',
+  /** The same on glass, where a fixed grey would sink into what's behind it. */
+  glassRule: 'rgba(28,70,64,0.14)',
   /** Light to deep, for rings, bars and icon tiles. */
   gradients: {
     teal: ['#5CCDB9', '#0F766E'],
