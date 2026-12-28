@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { TABULAR } from '@/components/widgets/Widget'
-import { colors, hexToRgba, newTabsType } from '@/constants/theme'
+import { colors, newTabsType, shadow } from '@/constants/theme'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { formatMaskableAmount } from '@/lib/format/money'
 
@@ -55,10 +55,10 @@ export function MonthTotal({ title, total, previousTotal, previousName, budgetLe
   )
 }
 
-/** White over the sky and hills, its words in the colour of good news or bad, or in black for neither. */
+/** Solid white and lifted, since a veil is lost on so pale a sky, its words in the colour of good news or bad, or in black for neither. */
 function Pill({ color, icon, children }: { color: string | null; icon?: ReactNode; children: string }) {
   return (
-    <View className="flex-row items-center gap-1 rounded-full px-3 py-1.5" style={{ backgroundColor: hexToRgba(colors.surface, 0.8) }}>
+    <View className="flex-row items-center gap-1 rounded-full px-3 py-1.5" style={[shadow.sm, { backgroundColor: colors.surface }]}>
       {icon}
       <Text className="font-sansSemi text-sm" style={[TABULAR, { color: color ?? colors.textPrimary }]}>
         {children}
