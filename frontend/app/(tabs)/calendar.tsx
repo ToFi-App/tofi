@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { newTabs, pageBackdrop } from '@/constants/theme'
 import { useAccounts } from '@/hooks/useAccounts'
@@ -63,8 +63,7 @@ export default function CalendarTab() {
   return (
     <PageTintContext.Provider value={isNew ? 'calendar' : null}>
     <SafeAreaView style={{ flex: 1, backgroundColor: isNew ? newTabs.tints.calendar[0] : pageBackdrop.stops[0] }} edges={['top']}>
-      {/* With new-tabs on, the colour under the lake MonthCalendar draws. */}
-      {isNew ? <View style={[StyleSheet.absoluteFill, { backgroundColor: newTabs.sheet }]} /> : <PageBackdrop />}
+      {isNew ? null : <PageBackdrop />}
       <MonthCalendar
         month={month}
         selectedAccountId={selectedAccountId}

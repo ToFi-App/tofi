@@ -12,6 +12,9 @@ import type { YearMonth } from '@/lib/transactions/filterByMonth'
 const NO_SQUARES: DaySquare[] = []
 const NO_HEAT: DayHeat = { tone: 'expense', intensity: 0 }
 
+/** The page's 20, less the 1 each day keeps round itself, so the grid lines up with the cards under it. */
+const ON_SKY_MARGIN = 19
+
 /** A month's days, first to last. */
 export function daysOf({ year, month }: YearMonth): Array<{ day: number; dateKey: string }> {
   return Array.from({ length: new Date(year, month, 0).getDate() }, (_, i) => ({
@@ -36,7 +39,8 @@ interface MonthCardProps {
 
 /**
  * The Calendar's month: a card like the day cards below it, lifted by the same shadow so it holds its
- * own on a white page, with each day shaded by what it spent and the month's totals at its foot.
+ * own on a white page, with each day shaded by what it spent and the month's totals at its foot. With
+ * new-tabs on it has no card: the days lie straight on the page's sky.
  */
 export function MonthCard({
   month,
@@ -56,10 +60,10 @@ export function MonthCard({
   const firstWeekday = new Date(month.year, month.month - 1, 1).getDay()
 
   return (
-    <View className="mx-5 mb-4 rounded-xl bg-surface p-3" style={shadow.sm} onLayout={onLayout}>
+    <View className={isNew ? undefined : 'mx-5 mb-4 rounded-xl bg-surface p-3'} style={isNew ? { marginHorizontal: ON_SKY_MARGIN } : shadow.sm} onLayout={onLayout}>
       <View className="mb-1 flex-row">
         {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
-          <Text key={day} className="text-center font-sansMed text-xs text-textMuted" style={{ width: '14.28%' }}>
+          <Text key={day} className={`text-center font-sansMed text-xs ${isNew ? 'text-textSecondary' : 'text-textMuted'}`} style={{ width: '14.28%' }}>
             {day}
           </Text>
         ))}
@@ -87,7 +91,7 @@ export function MonthCard({
         ))}
       </View>
 
-      <View className={isNew ? 'mx-1 mb-1 mt-3 border-t pt-4' : 'mt-3 border-t px-2 pt-3'} style={{ borderColor: isNew ? newTabs.rule : colors.border }}>
+      <View className={isNew ? 'mx-1 mt-3 border-t pt-4' : 'mt-3 border-t px-2 pt-3'} style={{ borderColor: isNew ? newTabs.ridge.rule : colors.border }}>
         {isNew ? (
           <MonthTotals income={totalIncome} expenses={totalExpense} isMasked={isMasked} />
         ) : (
@@ -114,7 +118,7 @@ function MonthTotals({ income, expenses, isMasked }: { income: number; expenses:
           <View
             key={label}
             className="gap-1"
-            style={{ flex: 1, paddingLeft: i > 0 ? 12 : 4, borderLeftWidth: i > 0 ? 1 : 0, borderColor: newTabs.rule }}
+            style={{ flex: 1, paddingLeft: i > 0 ? 12 : 4, borderLeftWidth: i > 0 ? 1 : 0, borderColor: newTabs.ridge.rule }}
             accessible
             accessibilityLabel={`${label} ${text}`}
           >

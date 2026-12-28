@@ -709,8 +709,9 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
   with last month's difference and what's left in the budget in pills under it. Every category is then a block of its colour (`categoryBlocks`), biggest first and roughly bigger by share, with
   its budget as a ring round its icon. Budgets, a category's own sheet and Cash flow keep the current look.
 - **Charts are flat colour**, one per thing; no gradients across a donut or a gauge.
-- **Calendar** is the lake below Home's hills (`LakeBackdrop`): they stand small on the far shore behind its header, over
-  their reflection, and the water comes down the page in flat bands behind the cards. Its days are the current look's.
+- **Calendar** has no card round its month: the days, drawn as in the current look, lie straight on an open sky that runs
+  down to blue ridges at the month's foot (`RidgeBackdrop`), Home's hills from further along, drawn from this month's
+  days and last month's. Groups and the days' transactions are white cards on the deep ground below.
 - **Net Worth and Settings** sit on a page tinted at the top and nearly white below (`PageTint`). Net Worth's
   tint follows its chart: green up, peach down.
 - **Colour still means health.** The budget bar is teal, amber or rose as everywhere else. Ordinary spending is written

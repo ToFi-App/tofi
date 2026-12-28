@@ -1,9 +1,10 @@
 import { memo } from 'react'
-import { Pressable, Text } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors } from '@/constants/theme'
 import { MASKED_AMOUNT } from '@/lib/format/money'
 import type { CalendarShade, DayHeat, DaySquare } from '@/lib/transactions/daySquares'
 import { DayShade } from './DayShade'
+import { usePageTint } from '@/components/widgets/PageTint'
 import { haptics } from '@/lib/ui/haptics'
 
 interface CalendarCellProps {
@@ -37,6 +38,7 @@ function CalendarCellComponent({
   shadeMode,
   isMasked,
 }: CalendarCellProps) {
+  const isOnSky = usePageTint() != null
   const amountColor = netAmount == null ? colors.textMuted : netAmount < 0 ? colors.income : colors.expense
   const dateColor = isToday ? colors.textInverse : colors.textPrimary
 
@@ -60,7 +62,15 @@ function CalendarCellComponent({
         marginVertical: 1,
       }}
     >
-      <DayShade id={`day-${dateKey}`} squares={squares} heat={heat} mode={shadeMode} />
+      {isOnSky ? (
+        // White under the shade, since a tint laid over blue goes muddy. A point wider than the day, which clips
+        // it: the shade's drawing can round down and leave a line of the white showing at the right.
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { right: -1, backgroundColor: netAmount != null ? colors.surface : undefined }]}>
+          <DayShade id={`day-${dateKey}`} squares={squares} heat={heat} mode={shadeMode} />
+        </View>
+      ) : (
+        <DayShade id={`day-${dateKey}`} squares={squares} heat={heat} mode={shadeMode} />
+      )}
       <Text
         className="font-sansMed text-sm"
         style={{
