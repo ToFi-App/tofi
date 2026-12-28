@@ -23,7 +23,7 @@ export function TransactionSummary({ item, group, onOpenGroup }: TransactionSumm
   const pillLabel = linkPillLabel(item)
 
   return (
-    <View className="items-center gap-3 pt-1">
+    <View className="items-center gap-2">
       <AccountMarkChip mark={accountMark} ringColor={amountColor} size={56} />
 
       <Text className="font-display text-2xl" style={{ color: amountColor }}>

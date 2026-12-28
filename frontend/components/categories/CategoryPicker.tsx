@@ -8,11 +8,13 @@ interface CategoryPickerProps {
   categories: Category[]
   selectedCategoryId: string | null
   onSelect: (categoryId: string) => void
+  /** Inside a card padded by 16: runs to the card's edges, starting in line with what's over it. */
+  isInCard?: boolean
 }
 
-export function CategoryPicker({ categories, selectedCategoryId, onSelect }: CategoryPickerProps) {
+export function CategoryPicker({ categories, selectedCategoryId, onSelect, isInCard = false }: CategoryPickerProps) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3">
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} className={isInCard ? '-mx-4' : undefined} contentContainerClassName={isInCard ? 'gap-2 px-4' : 'gap-3'}>
       {categories.map((category) => {
         const isSelected = category.id === selectedCategoryId
         return (

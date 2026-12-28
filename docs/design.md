@@ -30,7 +30,6 @@ surface          #FFFFFF    Cards, sheets, bottom sheets
 surfaceRaised    #F3F3EF    Elevated elements, dropdowns, modals, pressed states
 border           #E8E8E2    Dividers, input borders
 borderStrong     #D3D3CA    Stronger dividers
-borderField      #B4B4A9    Form fields and choice chips, under a semibold textPrimary label
 ```
 
 ### Brand
@@ -635,6 +634,7 @@ Triggered by FAB `+` on the Transactions screen, or tapping a manual transaction
   [ Save Transaction ]
 ```
 
+- Transaction sheets are a white card per section (`FormCard`), laid out in steps of 8: 16 round the cards, 8 between a label, its field and its choices. Fields are 48pt with a soft grey fill and round ends, no outline until they're typed in; choices are 32pt chips in the same fill (`ChoiceChip`), teal once picked
 - Amount input: large, display font, centers in the field — primary focus on open
 - Expense type: amount shown in `expense` color. Income type: `income` color
 - Date field taps to inline date picker (iOS DateTimePicker)

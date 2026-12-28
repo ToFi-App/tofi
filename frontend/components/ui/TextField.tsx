@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Text, TextInput, View, type TextInputProps } from 'react-native'
-import { colors, fontFamily, fontSize, borderRadius } from '@/constants/theme'
+import { colors, fontFamily, fontSize } from '@/constants/theme'
 
 interface TextFieldProps extends TextInputProps {
   label: string
@@ -8,10 +8,11 @@ interface TextFieldProps extends TextInputProps {
   mono?: boolean
 }
 
+/** A labelled field: a soft grey fill with round ends, as choice chips have, and an edge only while it's typed in or wrong. */
 export function TextField({ label, error, mono, ...inputProps }: TextFieldProps) {
   const [isFocused, setIsFocused] = useState(false)
 
-  const borderColor = error ? colors.expense : isFocused ? colors.primary : colors.borderField
+  const borderColor = error ? colors.expense : isFocused ? colors.primary : colors.surfaceRaised
 
   return (
     <View className="gap-2">
@@ -30,11 +31,11 @@ export function TextField({ label, error, mono, ...inputProps }: TextFieldProps)
         autoComplete="off"
         placeholderTextColor={colors.textSecondary}
         style={{
-          height: 52,
-          borderRadius: borderRadius.sm,
+          height: 48,
+          borderRadius: 24,
           borderWidth: 1,
           borderColor,
-          backgroundColor: colors.surface,
+          backgroundColor: colors.surfaceRaised,
           paddingHorizontal: 16,
           fontSize: fontSize.base,
           color: colors.textPrimary,

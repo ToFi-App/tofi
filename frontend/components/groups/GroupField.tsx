@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { reportError } from '@/lib/observability/log'
-import { Pressable, Text, View } from 'react-native'
-import { colors, hexToRgba } from '@/constants/theme'
+import { Text } from 'react-native'
+import { ChoiceChip, ChoiceChips } from '@/components/ui/ChoiceChip'
+import { FormCard } from '@/components/ui/FormCard'
 import { useTransactionGroups } from '@/hooks/useTransactionGroups'
 import type { MemberRef } from '@/lib/groups/groups'
 import type { TransactionGroup } from '@/types/domain'
@@ -45,11 +46,10 @@ export function GroupField({ itemId, memberRef }: { itemId: string; memberRef: M
   if (currentGroupId && !storedMember) {
     const name = groups.groupById.get(currentGroupId)?.name ?? 'a group'
     return (
-      <View className="gap-1">
-        <Text className="font-sansSemi text-sm text-textPrimary">Group</Text>
+      <FormCard label="Group">
         <Text className="font-sans text-base text-textPrimary">In {name}</Text>
         <Text className="font-sans text-sm text-textSecondary">Because it pays back an expense in that group. Unlink the reimbursement to take it out.</Text>
-      </View>
+      </FormCard>
     )
   }
 
@@ -69,12 +69,11 @@ export function GroupField({ itemId, memberRef }: { itemId: string; memberRef: M
   }
 
   return (
-    <View className="gap-2">
-      <Text className="font-sansSemi text-sm text-textPrimary">Group</Text>
-      <View className="flex-row flex-wrap gap-2">
-        <Chip label="None" selected={currentGroupId === null} color={colors.primary} onPress={() => void choose(null)} />
+    <FormCard label="Group">
+      <ChoiceChips>
+        <ChoiceChip label="None" selected={currentGroupId === null} onPress={() => void choose(null)} />
         {options.map((group) => (
-          <Chip
+          <ChoiceChip
             key={group.id}
             label={group.name}
             selected={group.id === currentGroupId}
@@ -82,27 +81,8 @@ export function GroupField({ itemId, memberRef }: { itemId: string; memberRef: M
             onPress={() => void choose(group.id)}
           />
         ))}
-      </View>
+      </ChoiceChips>
       {error ? <Text className="font-sans text-sm text-expense">{error}</Text> : null}
-    </View>
-  )
-}
-
-function Chip({ label, selected, color, onPress }: { label: string; selected: boolean; color: string; onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="radio"
-      accessibilityState={{ selected }}
-      className="rounded-full border px-3 py-2"
-      style={{
-        borderColor: selected ? color : colors.borderField,
-        backgroundColor: selected ? hexToRgba(color, 0.12) : 'transparent',
-      }}
-    >
-      <Text className="font-sansMed text-sm" style={{ color: selected ? color : colors.textPrimary }}>
-        {label}
-      </Text>
-    </Pressable>
+    </FormCard>
   )
 }

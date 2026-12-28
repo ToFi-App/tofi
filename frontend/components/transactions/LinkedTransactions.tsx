@@ -38,7 +38,7 @@ export function LinkedTransactions({ item, onUnlink, onOpen }: LinkedTransaction
   const isReimbursement = item.links[0].kind === 'reimbursement'
 
   return (
-    <View className="gap-3">
+    <View className="gap-4">
       {/* A titled rule rather than a boxed callout: this sits at the foot of the sheet, where a
           divider reads as "and here is what it's tied to" without walling the section off. */}
       <View className="flex-row items-center gap-3">
@@ -69,7 +69,7 @@ export function LinkedTransactions({ item, onUnlink, onOpen }: LinkedTransaction
             disabled={!canOpen}
             accessibilityRole={canOpen ? 'button' : undefined}
             accessibilityLabel={canOpen ? `Open ${link.merchantName ?? 'linked transaction'}` : undefined}
-            className="gap-2 rounded-xl px-3 py-3"
+            className="gap-2 rounded-xl p-4"
             style={({ pressed }) => ({ backgroundColor: hexToRgba(type.color, pressed ? 0.16 : 0.1) })}
           >
             <View className="flex-row items-center justify-between gap-3">
