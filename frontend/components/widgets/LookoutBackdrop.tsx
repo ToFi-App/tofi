@@ -10,10 +10,10 @@ import { dayHeights, ridgeInView, ridgePath } from '@/lib/home/hills'
  */
 export const LOOKOUT_Y = 484
 /**
- * Where each ridge's summit is against that, farthest first. The first two are both in the room over the cards, one
- * hill in front of another, and none reaches up to the chart.
+ * Where each ridge's summit is against that, farthest first. They start behind the range buttons, just where the
+ * chart's fill runs out, and three are in the room over the cards, one hill in front of another.
  */
-const SUMMITS = [0, 9, 50, 112, 190, 284]
+const SUMMITS = [-72, -46, -4, 62, 146, 246]
 /** How far each falls from its summit. Deeper than that room, so its valleys drop behind the cards and it stands as hills. */
 const RISE = 74
 /** Little enough that they're soft, rounded hills. */
@@ -28,8 +28,8 @@ const OVERHEAD = 1000
  * by midday. From here they're all in view, a ridge for each of the last months, the oldest farthest off, drawn from
  * what was spent each day as theirs are.
  *
- * They start under the chart's range buttons, so its line and fill are the only colour on that half of the page, and
- * deepen on their way down behind the cards. The light follows the line: day while it's up, golden hour while it's down.
+ * They start behind the chart's range buttons, the farthest fading in as the chart's fill fades out, so one runs into the
+ * other, and deepen on their way down behind the cards. The light follows the line: day while it's up, golden hour while it's down.
  */
 export function LookoutBackdrop({ months, tint, y = LOOKOUT_Y }: { months: number[][]; tint: 'up' | 'down'; y?: number }) {
   const { width } = useWindowDimensions()
@@ -58,10 +58,14 @@ export function LookoutBackdrop({ months, tint, y = LOOKOUT_Y }: { months: numbe
             <Stop offset="0" stopColor={colorOf(last)} />
             <Stop offset="1" stopColor={page} />
           </LinearGradient>
+          <LinearGradient id={`lookout-far-${tint}`} x1="0" y1={y + SUMMITS[0]} x2="0" y2={y + SUMMITS[0] + RISE} gradientUnits="userSpaceOnUse">
+            <Stop offset="0" stopColor={colorOf(0)} stopOpacity={0.35} />
+            <Stop offset="1" stopColor={colorOf(0)} />
+          </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width={width} height={y + SUMMITS[0] + RISE + ROUGHNESS} fill={newTabs.tints[tint][0]} />
         {ridges.map((path, i) => (
-          <Path key={i} d={path} fill={i === last ? `url(#lookout-near-${tint})` : colorOf(i)} />
+          <Path key={i} d={path} fill={i === last ? `url(#lookout-near-${tint})` : i === 0 ? `url(#lookout-far-${tint})` : colorOf(i)} />
         ))}
       </Svg>
     </View>

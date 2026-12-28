@@ -717,9 +717,9 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
   always real: a month's spending, day by day.
 - **Net Worth** stands over the last six months as ridges, oldest farthest off (`LookoutBackdrop`). Each is turned
   and set on land of its own (`ridgeInView`), or they'd stack up as one line: every month opens with the rent. They start
-  under the chart's range buttons, so its line and fill are the only colour on that half, and deepen on their way down
-  behind the cards. Their light follows the line: day while it's up, golden hour while it's
-  down. The first two ridges stand in the room
+  behind the chart's range buttons, the farthest fading in where the chart's fill fades out, and deepen a little on their
+  way down behind the cards. Their light follows the line: day while it's up, golden hour while it's
+  down. The first three ridges stand in the room
   over the cards, which is why the section titles are on the hills and not in a card. Under the chart is a card for each kind of money
   (`GroupCard`, as in the current look but rounder), its icon, name and total on a band of its colour; there's no
   separate card for what's owned and owed.

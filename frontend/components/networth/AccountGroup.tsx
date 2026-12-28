@@ -4,18 +4,19 @@ import { Ionicons } from '@expo/vector-icons'
 import { colors } from '@/constants/theme'
 import { GROUP_COLORS } from '@/components/accounts/netWorthPalette'
 import { GroupCard } from '@/components/networth/GroupCard'
+import { usePageTint } from '@/components/widgets/PageTint'
 import { formatMaskableAmount } from '@/lib/format/money'
 
 /**
  * Each kind of money's mark and header colours. Cash and investments wear the colours their header
  * bands always had (GROUP_COLORS, the holdings map's scale): warm grey and blue, the band in the
  * lighter shade and the words in the deeper. A grey band takes twice the tint, or it barely shows.
- * What's owed stays rose.
+ * What's owed stays rose. The redesigned page has colour of its own behind the cards, so its bands are deeper.
  */
 export const GROUP_MARKS = {
-  cash: { icon: 'wallet-outline', color: GROUP_COLORS.cash.fill, bandOpacity: 0.2, textColor: GROUP_COLORS.cash.text },
-  investments: { icon: 'trending-up', color: GROUP_COLORS.investment.fill, bandOpacity: 0.1, textColor: GROUP_COLORS.investment.text },
-  credit: { icon: 'card-outline', color: colors.expense, bandOpacity: undefined, textColor: colors.textPrimary },
+  cash: { icon: 'wallet-outline', color: GROUP_COLORS.cash.fill, bandOpacity: 0.2, newBandOpacity: 0.34, textColor: GROUP_COLORS.cash.text },
+  investments: { icon: 'trending-up', color: GROUP_COLORS.investment.fill, bandOpacity: 0.1, newBandOpacity: 0.26, textColor: GROUP_COLORS.investment.text },
+  credit: { icon: 'card-outline', color: colors.expense, bandOpacity: undefined, newBandOpacity: 0.2, textColor: colors.textPrimary },
 } as const
 
 export type AccountGroupKind = keyof typeof GROUP_MARKS
@@ -42,11 +43,12 @@ export function AccountGroup({
   children: ReactNode
 }) {
   const mark = GROUP_MARKS[kind]
+  const isNew = usePageTint() != null
   return (
     <GroupCard
       icon={mark.icon}
       color={mark.color}
-      bandOpacity={mark.bandOpacity}
+      bandOpacity={isNew ? mark.newBandOpacity : mark.bandOpacity}
       textColor={mark.textColor}
       title={title}
       onPress={onToggle}
@@ -57,7 +59,7 @@ export function AccountGroup({
           <Text className="font-sansSemi text-sm" style={{ color: mark.textColor, fontVariant: ['tabular-nums'] }}>
             {formatMaskableAmount(total, isMasked)}
           </Text>
-          <Ionicons name={isOpen ? 'chevron-down' : 'chevron-forward'} size={13} color={colors.textMuted} />
+          <Ionicons name={isOpen ? 'chevron-down' : 'chevron-forward'} size={13} color={isNew ? mark.textColor : colors.textMuted} />
         </>
       }
     >
