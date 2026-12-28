@@ -9,7 +9,7 @@ import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { monotoneLine } from '@/lib/charts/lineChart'
 import { totalThrough, type MonthComparison } from '@/lib/budgets/monthComparison'
 import { shiftMonth, type YearMonth } from '@/lib/transactions/filterByMonth'
-import { LiveDot } from './TrendLine'
+import { LiveDot } from './LiveDot'
 import { Card } from '@/components/ui/Card'
 import { TileIcon } from '@/components/ui/TileIcon'
 
@@ -176,7 +176,7 @@ export function SpendingComparison({ month, comparison }: SpendingComparisonProp
 
       <View className="flex-1 justify-end">
         <GestureDetector gesture={scrub}>
-          <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: CHART_HEIGHT }}>
+          <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: CHART_HEIGHT, overflow: 'hidden' }}>
           {/* Drawn in the trend charts' own language (TrendLine): a thin line in its direction's
               colour, a fill that fades away from it, a pulsing dot at today, and the same ringed
               marker under a finger. */}
@@ -232,11 +232,10 @@ export function SpendingComparison({ month, comparison }: SpendingComparisonProp
                   />
                   <ScrubMarker x={x(readDay)} y={yGap(readGap)} color={gapColor} />
                 </>
-              ) : (
-                <LiveDot x={x(throughDay)} y={yGap(gaps[throughDay]?.gap ?? 0)} color={gapColor} />
-              )}
+              ) : null}
             </Svg>
           ) : null}
+          {width > 0 && scrubDay == null ? <LiveDot x={x(throughDay)} y={yGap(gaps[throughDay]?.gap ?? 0)} color={gapColor} /> : null}
           </View>
         </GestureDetector>
       </View>

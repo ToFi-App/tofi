@@ -446,7 +446,9 @@ export const newTabs = {
    * Calendar's cards, the month's too: white, with a little of the hills coming through and a bright edge. No blur: there
    * can be thirty of them, sliding.
    */
-  frost: { backgroundColor: 'rgba(255,255,255,0.9)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.85)', boxShadow: '0px 6px 18px rgba(20,60,54,0.08)' },
+  frost: { backgroundColor: 'rgba(255,255,255,0.9)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.85)' },
+  /** Those cards' shadow, drawn by FrostShadow. */
+  frostShadow: '0px 6px 18px rgba(20,60,54,0.08)',
   /** The way into the year in review: the year in a lighter shade of its flat card. */
   year: { card: '#0F5F58', numeral: '#1B7A71' },
 } as const

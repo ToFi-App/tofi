@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { groupByDay } from './groupByDay'
+import { daysHolding, groupByDay } from './groupByDay'
 import type { FeedItem } from './resolveFeed'
 
 function item(id: string, date: string): FeedItem {
@@ -60,5 +60,18 @@ describe('groupByDay', () => {
 
   it('returns nothing for an empty feed', () => {
     expect(groupByDay([])).toEqual([])
+  })
+})
+
+describe('daysHolding', () => {
+  const days = groupByDay([item('a', '2026-07-15'), item('b', '2026-07-15'), item('c', '2026-07-14'), item('d', '2026-07-13')])
+
+  it('stops after the day that reaches the count, keeping it whole', () => {
+    expect(daysHolding(days, 1).map((d) => d.date)).toEqual(['2026-07-15'])
+    expect(daysHolding(days, 3).map((d) => d.date)).toEqual(['2026-07-15', '2026-07-14'])
+  })
+
+  it('gives every day when there are fewer rows than asked for', () => {
+    expect(daysHolding(days, 50)).toEqual(days)
   })
 })

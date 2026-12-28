@@ -21,6 +21,8 @@ import { AccountList, AssetAllocation, type AccountSummaryRow } from '@/componen
 import { FreshnessInfo } from '@/components/investments/FreshnessInfo'
 import { InvestmentHistoryChart } from '@/components/accounts/InvestmentHistoryChart'
 import { HoldingsHeatMap } from '@/components/accounts/HoldingsHeatMap'
+import { ViewLiveScope } from '@/components/networth/ViewLiveScope'
+import { useScrollPosition } from '@/hooks/useScrollPosition'
 import { LazyImageScope, useLazyScope } from '@/components/ui/LazyImage'
 import { AccountsFilterDropdown } from '@/components/ui/AccountsFilterDropdown'
 import { EmptyPreview } from '@/components/emptyStates/EmptyPreview'
@@ -116,8 +118,8 @@ export function InvestmentsScreen() {
   const shownItemIds = useMemo(() => [...new Set(shownAccounts.map((a) => a.itemId))], [shownAccounts])
 
   const [view, setView] = useState<InvestmentView>('trend')
-  // Whether the page has scrolled under the pinned tabs, which fade it out only then.
-  const [isScrolled, setIsScrolled] = useState(false)
+  // For the fade under the pinned tabs and the chart's live dot, which follow it without this whole screen being drawn again.
+  const position = useScrollPosition()
   const lazyImages = useLazyScope()
   // The latest days of transfers first, the rest one tap away, like a position's trades.
   const [showAllTransfers, setShowAllTransfers] = useState(false)
@@ -275,7 +277,7 @@ export function InvestmentsScreen() {
 
   const header = (
     <NetWorthHeader
-      isScrolled={isScrolled}
+      position={position}
       actions={
         investmentAccounts.length > 0 ? (
           <View className="items-center justify-center" style={{ width: 44, height: 44 }}>
@@ -316,6 +318,7 @@ export function InvestmentsScreen() {
     <PageTintContext.Provider value={tint}>
     <SafeAreaView style={{ flex: 1, backgroundColor: tint ? newTabs.tints[tint] : pageBackdrop.stops[0] }} edges={['top']}>
       {tint ? null : <PageBackdrop />}
+      <ViewLiveScope view="investments" position={position}>
       <LazyImageScope scope={lazyImages}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
@@ -325,7 +328,7 @@ export function InvestmentsScreen() {
         // The view tabs stay at the top as the page scrolls.
         stickyHeaderIndices={[0]}
         onScroll={(e) => {
-          setIsScrolled(e.nativeEvent.contentOffset.y > 0)
+          position.scrolledTo(e.nativeEvent.contentOffset.y)
           lazyImages.scrolledTo(e.nativeEvent.contentOffset.y)
         }}
         onContentSizeChange={lazyImages.checkAll}
@@ -482,6 +485,7 @@ export function InvestmentsScreen() {
         <TabBarSpacer />
       </ScrollView>
       </LazyImageScope>
+      </ViewLiveScope>
     </SafeAreaView>
     </PageTintContext.Provider>
   )

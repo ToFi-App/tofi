@@ -25,3 +25,10 @@ export function groupByDay(items: FeedItem[]): DayGroup[] {
     .sort((a, b) => (a[0] < b[0] ? 1 : -1))
     .map(([date, dayItems]) => ({ date, items: dayItems }))
 }
+
+/** The first days that between them hold `rows` rows, the last one whole; every day where there are fewer. */
+export function daysHolding(days: DayGroup[], rows: number): DayGroup[] {
+  let held = 0
+  const end = days.findIndex((day) => (held += day.items.length) >= rows)
+  return end < 0 ? days : days.slice(0, end + 1)
+}

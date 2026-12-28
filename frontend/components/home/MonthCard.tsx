@@ -1,7 +1,8 @@
-import { useMemo } from 'react'
+import { memo, useMemo } from 'react'
 import { Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native'
 import { CalendarCell } from '@/components/transactions/CalendarCell'
 import { CountUp } from '@/components/ui/CountUp'
+import { FrostShadow } from '@/components/widgets/FrostShadow'
 import { usePageTint } from '@/components/widgets/PageTint'
 import { colors, fontSize, newTabs, shadow } from '@/constants/theme'
 import { formatMaskableAmount, shortDollars } from '@/lib/format/money'
@@ -38,7 +39,9 @@ interface MonthCardProps {
   onDatePress: (dateKey: string) => void
   shadeMode: CalendarShade
   isMasked: boolean
-  onLayout?: (event: LayoutChangeEvent) => void
+  /** Where the card ends, down the page it's on, given back with `cardKey` so months can share one callback. */
+  onCardEnd?: (cardKey: number, y: number) => void
+  cardKey?: number
 }
 
 /**
@@ -46,7 +49,7 @@ interface MonthCardProps {
  * own on a white page, with each day shaded by what it spent and the month's totals at its foot. With
  * new-tabs on it's nearly white, with a little of the page's hills coming through.
  */
-export function MonthCard({
+function MonthCardComponent({
   month,
   spendByDay,
   dayActivity,
@@ -57,9 +60,13 @@ export function MonthCard({
   onDatePress,
   shadeMode,
   isMasked,
-  onLayout,
+  onCardEnd,
+  cardKey = 0,
 }: MonthCardProps) {
   const isNew = usePageTint() != null
+  const onLayout = onCardEnd
+    ? ({ nativeEvent: { layout } }: LayoutChangeEvent) => onCardEnd(cardKey, layout.y + layout.height)
+    : undefined
   // Inside the card, past the page's sides and its own.
   const inside = useWindowDimensions().width - 20 * 2 - 12 * 2
   const days = useMemo(() => daysOf(month), [month])
@@ -117,7 +124,10 @@ export function MonthCard({
   if (isNew) {
     return (
       <View className="mx-5 mb-4" onLayout={onLayout}>
-        <View style={[newTabs.frost, { borderRadius: newTabs.widgetRadius, padding: 12 }]}>{contents}</View>
+        <View style={[newTabs.frost, { borderRadius: newTabs.widgetRadius, padding: 12 }]}>
+          <FrostShadow radius={newTabs.widgetRadius} />
+          {contents}
+        </View>
       </View>
     )
   }
@@ -127,6 +137,9 @@ export function MonthCard({
     </View>
   )
 }
+
+/** Memoized: the months beside the one on screen are drawn too, and turning to one mustn't draw any of them again. */
+export const MonthCard = memo(MonthCardComponent)
 
 /**
  * The redesign's totals under the month, in the transaction rows' type: out to both edges of the card, with the middle

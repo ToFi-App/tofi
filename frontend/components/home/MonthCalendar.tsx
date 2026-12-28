@@ -1,5 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ActivityIndicator, Text, View } from 'react-native'
+import { View } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
 import Animated, { useAnimatedRef, useSharedValue } from 'react-native-reanimated'
 import { useCollapseOnScroll } from '@/hooks/useCollapseOnScroll'
@@ -9,42 +9,41 @@ import type { DayOffset } from '@/lib/transactions/dayStrip'
 import { RidgeBackdrop } from '@/components/widgets/RidgeBackdrop'
 import { usePageTint } from '@/components/widgets/PageTint'
 import { colors } from '@/constants/theme'
+import { useIdleSteps } from '@/hooks/useIdleSteps'
 import { useMonthHills } from '@/hooks/useMonthHills'
+import { useMonthViews } from '@/hooks/useMonthViews'
 import { useTransactionFeed } from '@/hooks/useTransactionFeed'
 import { usePullToRefresh } from '@/hooks/usePullToRefresh'
 import type { FeedItem } from '@/lib/transactions/resolveFeed'
 import { useAccounts } from '@/hooks/useAccounts'
 import { useTransfers } from '@/hooks/useTransfers'
-import { DayGroupedTransactions } from '@/components/transactions/DayGroupedTransactions'
-import { MonthCard, daysOf } from '@/components/home/MonthCard'
+import { daysOf } from '@/components/home/MonthCard'
+import { MonthPage } from '@/components/home/MonthPage'
 import { useMonthSwipe } from '@/components/home/useMonthSwipe'
 import { useTransactionEditorActions } from '@/components/transactions/TransactionEditorProvider'
-import { TransferSuggestionsBanner, TransferSuggestionsSheet } from '@/components/transfers/TransferSuggestionsSheet'
+import { TransferSuggestionsSheet } from '@/components/transfers/TransferSuggestionsSheet'
 import { useTransferDismissals } from '@/hooks/useTransferDismissals'
 import { LazyImageScope, useLazyScope } from '@/components/ui/LazyImage'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { LoadErrorBanner } from '@/components/ui/LoadErrorBanner'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { useCalendarShade } from '@/hooks/useCalendarShade'
-import { filterByMonth, type YearMonth } from '@/lib/transactions/filterByMonth'
-import { aggregateMonth } from '@/lib/transactions/aggregateMonth'
+import { type YearMonth } from '@/lib/transactions/filterByMonth'
+import { monthAt, monthsReady, READY_STEPS } from '@/lib/transactions/monthPages'
 import { toDateKey } from '@/lib/dates/dateKey'
 import type { TransferSuggestion } from '@/hooks/useTransactionFeed'
-import { monthDayActivity } from '@/lib/transactions/daySquares'
 import { TabBarSpacer } from '@/components/navigation/FloatingTabs'
 import { useSubcategories } from '@/hooks/useSubcategories'
 import {
   activeFilterCount,
-  applyCalendarFilter,
   latestMonth,
   matchingMonths,
   monthKey,
   type CalendarFilter,
 } from '@/lib/transactions/calendarFilter'
 import { CalendarFilterSheet } from '@/components/transactions/CalendarFilterSheet'
-import { GroupsCard } from '@/components/groups/GroupsCard'
 import { useTransactionGroups } from '@/hooks/useTransactionGroups'
-import { groupShowsInMonth, summarizeGroup } from '@/lib/groups/groups'
+import { summarizeGroup } from '@/lib/groups/groups'
 import type { RowGroup } from '@/components/transactions/DayGroupedTransactions'
 
 type TransactionFeedState = ReturnType<typeof useTransactionFeed>
@@ -94,24 +93,42 @@ function MonthCalendarContent({
   const dayOffsets = useSharedValue<DayOffset[]>([])
   const viewportHeight = useSharedValue(0)
   const contentHeight = useSharedValue(0)
+  // The month on screen and its days; the months beside it report theirs as well.
+  const shownIndex = useRef(0)
+  const shownDates = useRef<Set<string>>(new Set())
+  // The month asked to draw all its rows at once, and the day to go to when it has.
+  const [allRowsFor, setAllRowsFor] = useState<number | null>(null)
+  const pendingDate = useRef<string | null>(null)
+  const publishing = useRef(false)
+  // Once for all the days laid out together, rather than once for each.
   const publishOffsets = useCallback(() => {
-    dayOffsets.value = [...sectionOffsets.current].map(([date, { y, height }]) => ({ date, y, height }))
+    if (publishing.current) return
+    publishing.current = true
+    queueMicrotask(() => {
+      publishing.current = false
+      dayOffsets.value = [...sectionOffsets.current]
+        .filter(([date]) => shownDates.current.has(date))
+        .map(([date, { y, height }]) => ({ date, y, height }))
+    })
   }, [dayOffsets])
 
   // Scrolled past the calendar card, the grid gives way to a bar of the month's days pinned at the
   // top (CollapsedCalendarBar), as Home's top section gives way to its month bar. The card's bottom
   // edge, less the bar's height, is where that happens.
-  // The card sits inside the month's sliding layer, so its edge is measured from the layer's top.
+  // The card sits inside the row of months, so its edge is measured from the row's top. Each month's is kept: they
+  // run to four, five or six weeks, and one swiped to has been measured already.
   const [monthLayerTop, setMonthLayerTop] = useState(0)
-  const [calendarBottom, setCalendarBottom] = useState(0)
+  const [cardEnds, setCardEnds] = useState<Record<number, number>>({})
+  const recordCardEnd = useCallback(
+    (index: number, y: number) => setCardEnds((ends) => (ends[index] === y ? ends : { ...ends, [index]: y })),
+    [],
+  )
+  const { gesture: monthSwipe, rowStyle, place, width } = useMonthSwipe(month, onMonthChange)
+  const calendarBottom = cardEnds[place.index] ?? (place.from != null ? cardEnds[place.from] : undefined) ?? 0
   const collapseAt = Math.max(0, monthLayerTop + calendarBottom - CALENDAR_BAR_HEIGHT)
   const { scrollY, onScroll, barStyle, isCollapsed } = useCollapseOnScroll(collapseAt)
   const lazyImages = useLazyScope()
   useLazyScopeOnScroll(lazyImages, scrollY)
-
-  // Swiped sideways anywhere on the page, the month turns to the one before or after; everything
-  // under the header slides with it, while the header stays and its month pill updates.
-  const { gesture: monthSwipe, slideStyle: monthSlideStyle } = useMonthSwipe(month, onMonthChange)
 
   const { feed, categoryById, transferSuggestions, pendingTransferPreviews, isLoading, refresh } = feedState
   const refreshControl = usePullToRefresh(refresh)
@@ -129,25 +146,30 @@ function MonthCalendarContent({
     () => (selectedAccountId ? feed.filter((item) => item.accountId === selectedAccountId) : feed),
     [feed, selectedAccountId],
   )
-  const monthFeed = useMemo(() => filterByMonth(accountFilteredFeed, month), [accountFilteredFeed, month])
+  // Swiped sideways anywhere on the page, the month turns to the one before or after; everything under the header slides
+  // with it, while the header stays and its month pill updates. The months either side are built ahead, a step at a time
+  // once the app is idle, so a swipe has only to move them.
+  const step = useIdleSteps(place.index, READY_STEPS)
+  const months = monthsReady(place, step)
+  const viewOf = useMonthViews(accountFilteredFeed, filter, categoryById)
+  // An edit or a refresh reaches the month on screen first and the ones out of sight after it.
+  const laterViewOf = useDeferredValue(viewOf)
+  const shown = viewOf(place.index)
   // Behind the redesigned page: Home's hills at midday, behind the month's card.
   const hills = useMonthHills(accountFilteredFeed, month, 'spending', usePageTint() != null)
 
-  // After the month, before aggregation: a filter narrows what the days and totals add up, but
-  // aggregateMonth still decides what counts among the rows it's given.
-  const filteredFeed = useMemo(() => applyCalendarFilter(monthFeed, filter), [monthFeed, filter])
   // Groups are a way to view transactions together and nothing more: a grouped row stays on its own
   // day and counts like any other (docs/transaction-groups.md).
   const transactionGroups = useTransactionGroups()
   // Whole-group figures, from the whole feed: a trip's card shows the trip, not this month's slice
-  // of it or one account's. Months before the group began don't show it (groupShowsInMonth).
-  const activeGroupSummaries = useMemo(() => {
-    const key = monthKey(month)
-    return transactionGroups.groups
-      .filter((group) => group.resolvedAt === null)
-      .map((group) => summarizeGroup(group, transactionGroups.groupIdByItem, transactionGroups.feedById))
-      .filter((summary) => groupShowsInMonth(summary, key))
-  }, [transactionGroups.groups, transactionGroups.groupIdByItem, transactionGroups.feedById, month])
+  // of it or one account's.
+  const activeGroupSummaries = useMemo(
+    () =>
+      transactionGroups.groups
+        .filter((group) => group.resolvedAt === null)
+        .map((group) => summarizeGroup(group, transactionGroups.groupIdByItem, transactionGroups.feedById)),
+    [transactionGroups.groups, transactionGroups.groupIdByItem, transactionGroups.feedById],
+  )
   // The pill on a grouped row, active or resolved. Stable while groups don't change, so the list memo holds.
   const groupFor = useCallback(
     (item: FeedItem): RowGroup | null => {
@@ -158,13 +180,6 @@ function MonthCalendarContent({
     [transactionGroups.groupIdByItem, transactionGroups.groupById],
   )
   const isFiltered = activeFilterCount(filter) > 0
-  // A new month's rows are most of what it costs to draw, so they come a beat after the rest: the
-  // month's first render brings the calendar and its totals, and the rows follow in a second,
-  // interruptible one (useDeferredValue), with a spinner in their place meanwhile — the swipe's one
-  // loading mark, since the calendar itself comes quickly enough to need none. Keyed on the
-  // month alone, so an edit or a refresh within the month still updates the rows at once.
-  const listMonth = useDeferredValue(month)
-  const rowsPending = listMonth !== month
   // The filter isn't tied to a month: these are the months worth stepping to with it on.
   const availableMonths = useMemo(
     () => (isFiltered ? matchingMonths(accountFilteredFeed, filter) : undefined),
@@ -186,48 +201,43 @@ function MonthCalendarContent({
   )
 
   useEffect(() => {
-    const liveDates = new Set(filteredFeed.map((item) => item.date))
-    for (const date of sectionOffsets.current.keys()) {
-      if (!liveDates.has(date)) sectionOffsets.current.delete(date)
-    }
+    shownIndex.current = place.index
+    shownDates.current = shown.datesWithRows
     publishOffsets()
-  }, [filteredFeed, publishOffsets])
+  }, [place.index, shown, publishOffsets])
 
   useEffect(() => {
     setSelectedDate(null)
+    pendingDate.current = null
   }, [month])
 
+  const scrollToDay = useCallback(
+    // Below the bar, which is showing by the time the list is reached.
+    (y: number) => scrollRef.current?.scrollTo({ y: Math.max(0, y - CALENDAR_BAR_HEIGHT - 8), animated: true }),
+    [scrollRef],
+  )
+  // Never changes identity, or turning a month would draw every day of all three again.
   const handleDatePress = useCallback(
     (dateKey: string) => {
       setSelectedDate(dateKey)
       const y = sectionOffsets.current.get(dateKey)?.y
-      if (y == null) return
-      // Below the bar, which is showing by the time the list is reached.
-      scrollRef.current?.scrollTo({ y: Math.max(0, y - CALENDAR_BAR_HEIGHT - 8), animated: true })
+      if (y != null) return scrollToDay(y)
+      if (!shownDates.current.has(dateKey)) return
+      pendingDate.current = dateKey
+      setAllRowsFor(shownIndex.current)
     },
-    [scrollRef],
+    [scrollToDay],
   )
+  const openSuggestions = useCallback(() => setSuggestionsSheetOpen(true), [])
 
   const expandCalendar = useCallback(() => scrollRef.current?.scrollTo({ y: 0, animated: true }), [scrollRef])
 
   const todayKey = toDateKey(new Date())
-
-  const { spendByDay, spendByDayCategory, totalExpense, totalIncome } = useMemo(
-    () => aggregateMonth(filteredFeed),
-    [filteredFeed],
-  )
-
-  // Per-day category mix and heat shade. Built once per month, so each memoized cell gets the
-  // same objects back until the data changes.
-  const dayActivity = useMemo(
-    () =>
-      monthDayActivity(
-        spendByDay,
-        spendByDayCategory,
-        (id) => (id ? categoryById.get(id)?.color : undefined) ?? colors.textMuted,
-      ),
-    [spendByDay, spendByDayCategory, categoryById],
-  )
+  const emptyLabel = !isFiltered
+    ? 'No transactions this month'
+    : availableMonths?.size
+      ? 'No matching transactions this month'
+      : 'No transactions match these filters'
 
   // Hoisted out of the JSX so DayGroupedTransactions' memo actually holds. Inline arrows here gave
   // it three fresh props on every render of this screen — including the ten a single sheet round
@@ -247,17 +257,24 @@ function MonthCalendarContent({
     (item: FeedItem) => (item.reimbursementCategoryId ? (categoryById.get(item.reimbursementCategoryId)?.name ?? null) : null),
     [categoryById],
   )
-  // A ref write and a shared-value write, so this never needs to change identity.
+  // Only refs and a shared value, so this never needs to change identity.
   const recordDayOffset = useCallback(
     (date: string, y: number, height: number) => {
       sectionOffsets.current.set(date, { y, height })
       publishOffsets()
+      if (pendingDate.current !== date) return
+      pendingDate.current = null
+      scrollToDay(y)
     },
-    [publishOffsets],
+    [publishOffsets, scrollToDay],
   )
 
-  const monthDays = useMemo(() => daysOf(month), [month])
-  const datesWithRows = useMemo(() => new Set(filteredFeed.map((item) => item.date)), [filteredFeed])
+  // The collapsed bar's days, as many again as the calendar's own, are out of sight while the calendar shows: they turn to
+  // the new month a step after it, or at once if the bar is what's showing.
+  const [stripIndex, setStripIndex] = useState<number | null>(null)
+  if (stripIndex !== place.index && (isCollapsed || step >= 2)) setStripIndex(place.index)
+  const strip = stripIndex == null ? null : viewOf(stripIndex)
+  const stripDays = useMemo(() => (stripIndex == null ? [] : daysOf(monthAt(stripIndex))), [stripIndex])
 
   // Suggestion legs are always Plaid-sourced (detection eligibility), so the plaid id
   // fields are correct on both sides. Confirming creates a normal manual-source transfer —
@@ -324,62 +341,38 @@ function MonthCalendarContent({
                 {suggestionError ? <ErrorBanner message={suggestionError} onDismiss={() => setSuggestionError(null)} /> : null}
               </View>
 
-              {/* The month itself — calendar, banners, groups and days — in one layer the swipe slides. */}
-              <Animated.View style={monthSlideStyle} onLayout={(event) => setMonthLayerTop(event.nativeEvent.layout.y)}>
-                {/* Calendar — a card like the day cards below it, lifted by the same shadow so it holds its
-                  own on a white page. */}
-                <MonthCard
-                  month={month}
-                  spendByDay={spendByDay}
-                  dayActivity={dayActivity}
-                  totalIncome={totalIncome}
-                  totalExpense={totalExpense}
-                  todayKey={todayKey}
-                  selectedDate={selectedDate}
-                  onDatePress={handleDatePress}
-                  shadeMode={shadeMode}
-                  isMasked={isMasked}
-                  onLayout={(event) => setCalendarBottom(event.nativeEvent.layout.y + event.nativeEvent.layout.height)}
-                />
-
-                {transferSuggestions.length + pendingTransferPreviews.length > 0 ? (
-                  <View className="mx-5 mb-4">
-                    <TransferSuggestionsBanner
-                      count={transferSuggestions.length + pendingTransferPreviews.length}
-                      onPress={() => setSuggestionsSheetOpen(true)}
+              {/* The months themselves — calendar, banners, groups and days — in a row the swipe slides. */}
+              <Animated.View style={rowStyle} onLayout={(event) => setMonthLayerTop(event.nativeEvent.layout.y)}>
+                {months.map((index) => {
+                  const isCurrent = index === place.index
+                  return (
+                    <MonthPage
+                      key={index}
+                      index={index}
+                      slot={place.slot + index - place.index}
+                      width={width}
+                      isCurrent={isCurrent}
+                      view={isCurrent ? shown : laterViewOf(index)}
+                      showsAllRows={allRowsFor === index}
+                      selectedDate={isCurrent ? selectedDate : null}
+                      todayKey={todayKey}
+                      shadeMode={shadeMode}
+                      isMasked={isMasked}
+                      emptyLabel={emptyLabel}
+                      suggestionCount={transferSuggestions.length + pendingTransferPreviews.length}
+                      onOpenSuggestions={openSuggestions}
+                      groupSummaries={activeGroupSummaries}
+                      onOpenGroup={onOpenGroup}
+                      onDatePress={handleDatePress}
+                      onCardEnd={recordCardEnd}
+                      categoryFor={categoryFor}
+                      reimbursementCategoryNameFor={reimbursementCategoryNameFor}
+                      onItemPress={openTransaction}
+                      onDayLayout={recordDayOffset}
+                      groupFor={groupFor}
                     />
-                  </View>
-                ) : null}
-
-                <GroupsCard summaries={activeGroupSummaries} onOpen={onOpenGroup} />
-
-                {/* Transaction list grouped by date */}
-                {rowsPending ? (
-                  <View className="items-center py-8">
-                    <ActivityIndicator color={colors.primary} />
-                  </View>
-                ) : filteredFeed.length === 0 ? (
-                  <View className="px-5 py-8">
-                    <Text className="text-center font-sans text-sm text-textSecondary">
-                      {!isFiltered
-                        ? 'No transactions this month'
-                        : availableMonths?.size
-                          ? 'No matching transactions this month'
-                          : 'No transactions match these filters'}
-                    </Text>
-                  </View>
-                ) : (
-                  <DayGroupedTransactions
-                    items={filteredFeed}
-                    cardClassName="mx-5 mb-3 rounded-xl bg-surface px-4"
-                    categoryFor={categoryFor}
-                    reimbursementCategoryNameFor={reimbursementCategoryNameFor}
-                    onItemPress={openTransaction}
-                    onDayLayout={recordDayOffset}
-                    groupFor={groupFor}
-                    onGroupPress={onOpenGroup}
-                  />
-                )}
+                  )
+                })}
               </Animated.View>
               <TabBarSpacer />
             </Animated.ScrollView>
@@ -389,10 +382,10 @@ function MonthCalendarContent({
 
         <CollapsedCalendarBar
           month={month}
-          days={monthDays}
-          dayActivity={dayActivity}
+          days={stripDays}
+          dayActivity={strip?.dayActivity ?? shown.dayActivity}
           shadeMode={shadeMode}
-          datesWithRows={datesWithRows}
+          datesWithRows={strip?.datesWithRows ?? shown.datesWithRows}
           todayKey={todayKey}
           scrollY={scrollY}
           dayOffsets={dayOffsets}
