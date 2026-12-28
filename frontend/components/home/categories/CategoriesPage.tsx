@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import type { MonthBudget } from '@/components/home/BudgetLine'
 import { CategoryBlock } from '@/components/home/categories/CategoryBlock'
 import { MonthTotal } from '@/components/home/categories/MonthTotal'
 import type { GridTile } from '@/components/home/TileRows'
@@ -19,18 +18,18 @@ interface CategoriesPageProps {
   total: number
   previousTotal: number
   previousName: string
-  budget: Pick<MonthBudget, 'budget' | 'spent' | 'status'> | null
+  budgetLeft: number | null
   tiles: GridTile[]
 }
 
 /** The Expenses and Income pages with new-tabs on: Home's sheet, carried on. The total, then every category as a block. */
-export function CategoriesPage({ isIncome, header, total, previousTotal, previousName, budget, tiles }: CategoriesPageProps) {
+export function CategoriesPage({ isIncome, header, total, previousTotal, previousName, budgetLeft, tiles }: CategoriesPageProps) {
   const rows = categoryBlocks(tiles.map((tile) => ({ id: tile.id, amount: tile.spent, tile })), total)
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: newTabs.sheet }} edges={['top']}>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, gap: 12 }}>
         <View className="mb-1">{header}</View>
-        <MonthTotal title={isIncome ? 'Income' : 'Expenses'} total={total} previousTotal={previousTotal} previousName={previousName} budget={budget} />
+        <MonthTotal title={isIncome ? 'Income' : 'Expenses'} total={total} previousTotal={previousTotal} previousName={previousName} budgetLeft={budgetLeft} />
         <Widget>
           <View className="justify-center" style={{ minHeight: 32 }}>
             <Text style={[newTabsType.small, { color: colors.textPrimary }]} accessibilityRole="header">

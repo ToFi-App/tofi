@@ -5,7 +5,6 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { router, useLocalSearchParams } from 'expo-router'
 import { colors, heroGradient } from '@/constants/theme'
 import { formatMaskableAmount } from '@/lib/format/money'
-import { budgetStatus } from '@/lib/budgets/budgetMath'
 import { useNewTabs } from '@/lib/featureFlags/newTabs'
 import { shareLabel } from '@/lib/home/categoryBlocks'
 import { aggregateMonth } from '@/lib/transactions/aggregateMonth'
@@ -55,7 +54,7 @@ export default function CategoriesScreen() {
   const { isMasked } = useAmountsMasked()
   const { feed } = useTransactionFeed()
   const [, setMonth] = useSelectedMonth()
-  const { month, accountFilteredFeed, spendByCategory, totalExpense, totalIncome, resolvedBudgets, elapsed, expenseTiles, incomeTiles, detail } =
+  const { month, accountFilteredFeed, spendByCategory, totalExpense, totalIncome, resolvedBudgets, expenseTiles, incomeTiles, detail } =
     useMonthCategories()
   const { width, height } = useWindowDimensions()
   const tileWidth = (width - SCREEN_PADDING * 2 - TILE_GAP * 2) / 3
@@ -72,17 +71,12 @@ export default function CategoriesScreen() {
 
   // What's left of the month's budgets, counted the way Home's Budget card counts it: each budgeted
   // category's limit against its own spending.
-  const budget = useMemo(() => {
+  const budgetLeft = useMemo(() => {
     if (isIncome || resolvedBudgets.size === 0) return null
-    let amount = 0
-    let spent = 0
-    for (const resolved of resolvedBudgets.values()) {
-      amount += resolved.amount
-      spent += spendByCategory.get(resolved.categoryId) ?? 0
-    }
-    return { budget: amount, spent, status: budgetStatus(spent, amount, elapsed) }
-  }, [isIncome, resolvedBudgets, spendByCategory, elapsed])
-  const budgetLeft = budget ? budget.budget - budget.spent : null
+    let left = 0
+    for (const resolved of resolvedBudgets.values()) left += resolved.amount - (spendByCategory.get(resolved.categoryId) ?? 0)
+    return left
+  }, [isIncome, resolvedBudgets, spendByCategory])
 
   // Largest first for the split; zero-amount categories have nothing to draw.
   const ranked = [...tiles].filter((t) => t.spent > 0).sort((a, b) => b.spent - a.spent)
@@ -118,8 +112,8 @@ export default function CategoriesScreen() {
           header={header}
           total={total}
           previousTotal={previousTotal}
-          previousName={monthName(previousMonth, 'long')}
-          budget={budget}
+          previousName={monthName(previousMonth, 'short')}
+          budgetLeft={budgetLeft}
           tiles={tiles}
         />
         <CategoryDetailSheet {...detail} feed={feed} />

@@ -1,15 +1,11 @@
 import type { ReactNode } from 'react'
 import { Text, View } from 'react-native'
-import { statusColor } from '@/components/budgets/statusColor'
-import type { MonthBudget } from '@/components/home/BudgetLine'
+import { Ionicons } from '@expo/vector-icons'
 import { TABULAR, Widget } from '@/components/widgets/Widget'
-import { colors, newTabsType } from '@/constants/theme'
+import { colors, hexToRgba, newTabsType } from '@/constants/theme'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { formatMaskableAmount } from '@/lib/format/money'
 
-/** How tall each fact's picture is: one bar, or two with a gap. */
-const PICTURE = 22
-const GAP = 4
 /** Under a cent either way is level. */
 const LEVEL = 0.005
 
@@ -17,24 +13,19 @@ interface MonthTotalProps {
   title: 'Expenses' | 'Income'
   total: number
   previousTotal: number
+  /** Last month, short. */
   previousName: string
-  /** Null on Income, and before a budget is set. */
-  budget: Pick<MonthBudget, 'budget' | 'spent' | 'status'> | null
+  /** What's left of the budgets, below zero once over. Null on Income, and before a budget is set. */
+  budgetLeft: number | null
 }
 
-/**
- * The month's total, over what puts it in proportion: how it compares with last month, as two bars, and for expenses
- * what's left of the budget, as one. Each says its amount first, then what it's an amount of.
- */
-export function MonthTotal({ title, total, previousTotal, previousName, budget }: MonthTotalProps) {
+/** The month's total, with how it compares with last month and what's left of the budget in pills under it. */
+export function MonthTotal({ title, total, previousTotal, previousName, budgetLeft }: MonthTotalProps) {
   const { isMasked } = useAmountsMasked()
   const change = total - previousTotal
   const isLevel = Math.abs(change) < LEVEL
-  const highest = Math.max(total, previousTotal, 1)
-  // Up is bad for spending and good for income.
-  const isGood = title === 'Income' ? change >= 0 : change <= 0
-  const color = isLevel ? colors.primary : !isGood ? colors.warning : title === 'Income' ? colors.income : colors.primary
-  const left = budget ? budget.budget - budget.spent : 0
+  // Up is bad for spending and good for income; level says so in neither colour.
+  const changeColor = isLevel ? null : change > 0 === (title === 'Income') ? colors.income : colors.expense
 
   return (
     <Widget>
@@ -46,29 +37,17 @@ export function MonthTotal({ title, total, previousTotal, previousName, budget }
       <Text style={[newTabsType.balance, TABULAR, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
         {formatMaskableAmount(total, isMasked)}
       </Text>
-      {previousTotal > 0 || budget ? (
-        <View className="mt-4 flex-row gap-5">
+      {previousTotal > 0 || budgetLeft != null ? (
+        <View className="mt-2 flex-row flex-wrap gap-2">
           {previousTotal > 0 ? (
-            <Fact
-              figure={isLevel ? 'The same' : formatMaskableAmount(Math.abs(change), isMasked)}
-              words={isLevel ? `as ${previousName}` : `${change < 0 ? 'less' : 'more'} than ${previousName}`}
-            >
-              <View style={{ gap: GAP }}>
-                <Bar share={total / highest} color={color} height={(PICTURE - GAP) / 2} />
-                <Bar share={previousTotal / highest} color={colors.borderStrong} height={(PICTURE - GAP) / 2} />
-              </View>
-            </Fact>
+            <Pill color={changeColor} icon={isLevel ? null : <Ionicons name={change > 0 ? 'caret-up' : 'caret-down'} size={11} color={changeColor ?? colors.textPrimary} />}>
+              {isLevel ? `Same as ${previousName}` : `${formatMaskableAmount(Math.abs(change), isMasked)} vs ${previousName}`}
+            </Pill>
           ) : null}
-          {budget ? (
-            <Fact
-              figure={formatMaskableAmount(Math.abs(left), isMasked)}
-              words={left < 0 ? 'over budget' : 'left in budget'}
-              color={left < 0 ? colors.expense : undefined}
-            >
-              <View style={{ borderRadius: PICTURE / 2, backgroundColor: colors.surfaceRaised }}>
-                <Bar share={budget.budget > 0 ? Math.min(1, budget.spent / budget.budget) : 1} color={statusColor(budget.status)} height={PICTURE} />
-              </View>
-            </Fact>
+          {budgetLeft != null ? (
+            <Pill color={budgetLeft < 0 ? colors.expense : null}>
+              {`${formatMaskableAmount(Math.abs(budgetLeft), isMasked)} ${budgetLeft < 0 ? 'over budget' : 'budget left'}`}
+            </Pill>
           ) : null}
         </View>
       ) : null}
@@ -76,20 +55,14 @@ export function MonthTotal({ title, total, previousTotal, previousName, budget }
   )
 }
 
-function Fact({ figure, words, color = colors.textPrimary, children }: { figure: string; words: string; color?: string; children: ReactNode }) {
+/** Tinted in its own colour, or grey when it's neither good news nor bad. */
+function Pill({ color, icon, children }: { color: string | null; icon?: ReactNode; children: string }) {
   return (
-    <View accessible accessibilityLabel={`${figure} ${words}`} className="flex-1">
-      {children}
-      <Text className="mt-2.5" style={[newTabsType.small, TABULAR, { color }]} numberOfLines={1} adjustsFontSizeToFit>
-        {figure}
-      </Text>
-      <Text className="font-sansMed text-sm text-textSecondary" numberOfLines={1}>
-        {words}
+    <View className="flex-row items-center gap-1 rounded-full px-3 py-1.5" style={{ backgroundColor: color ? hexToRgba(color, 0.1) : colors.surfaceRaised }}>
+      {icon}
+      <Text className="font-sansSemi text-sm" style={[TABULAR, { color: color ?? colors.textPrimary }]}>
+        {children}
       </Text>
     </View>
   )
-}
-
-function Bar({ share, color, height }: { share: number; color: string; height: number }) {
-  return share > 0 ? <View style={{ width: `${share * 100}%`, minWidth: height, height, borderRadius: height / 2, backgroundColor: color }} /> : <View style={{ height }} />
 }
