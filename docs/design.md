@@ -335,7 +335,7 @@ Three layers of glass over a full-colour aurora (`AuroraBackdrop tone="glass"`, 
 
 1. **Emblem** (`GlassBadge`): the plan's badge on a pane, two tinted panes fanned behind it. Dropped where it would push the points under the dock (iPhone SE and mini).
 2. **Content pane** (`GlassPane`): the trial's timeline, or what a plan gives, on a frosted system material.
-3. **Dock** (`GlassPane layer="floating"`): the tour link, both plans side by side, the button, Not Now and the legal links. Content scrolls beneath it. Liquid Glass from iOS 26, the frosted material before.
+3. **Dock** (`GlassPane layer="floating"`): the tour link, both plans side by side, the button and the legal links. Content scrolls beneath it. Liquid Glass from iOS 26, the frosted material before.
 
 **Type.** One typeface, Bricolage Grotesque, used only here, in four steps (`paywallType`): display 40/48, price 24/32, title 16/24, caption 12/16. Never Inter or DM Sans beside it.
 
@@ -343,7 +343,7 @@ Three layers of glass over a full-colour aurora (`AuroraBackdrop tone="glass"`, 
 
 **Copy.** One line a point and no descriptions under them; a trial's steps carry only their dates.
 
-Only the floating layer is Liquid Glass, and controls on it take plain translucent fills, never glass on glass. The price Apple charges is the largest text on each plan, and the trial's terms sit right under its button. No countdowns, invented reviews or guilt copy, and Not Now is never hidden.
+Only the floating layer is Liquid Glass, and controls on it take plain translucent fills, never glass on glass. The price Apple charges is the largest text on each plan, and the trial's terms sit right under its button. No countdowns, invented reviews or guilt copy, and the way out is never hidden: during onboarding, a glass close button at the top right, there from the first frame, which asks once in a plain iOS alert (Go Back, Continue).
 
 ### SecretInput
 

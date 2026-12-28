@@ -1,6 +1,6 @@
 import { useEffect, useState, type ComponentProps, type ReactNode } from 'react'
 import { router } from 'expo-router'
-import { ActivityIndicator, Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native'
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { colors, glassPane, paywallType, spacing } from '@/constants/theme'
 import { PRIVACY_POLICY_URL, TERMS_URL } from '@/constants/links'
@@ -16,6 +16,7 @@ import { readNotificationPermission } from '@/lib/notifications/permission'
 import { accountsBackBy, planDate, type Plan } from '@/lib/subscription/access'
 import { perCycle, type PlanCycle } from '@/lib/subscription/purchases'
 import { trialReminderDate } from '@/lib/subscription/trialReminder'
+import { haptics } from '@/lib/ui/haptics'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const ICON_SIZE = 32
@@ -24,7 +25,6 @@ const ICON_SIZE = 32
  * than measured: it grows once the prices load, and the badge would vanish as they did.
  */
 const DOCK_HEIGHT = 312
-const NOT_NOW_HEIGHT = 40
 const ROOM_FOR_BADGE = 384
 const ROOM_FOR_WIDE_GAPS = 408
 
@@ -92,11 +92,41 @@ function useCanRemind(): boolean {
   return canRemind
 }
 
+const CLOSE_SIZE = 40
+
+/** Out of the paywall, in the corner where iOS puts it. Asks once, plainly, since a stray tap would skip the offer. */
+function CloseButton({ onClose, disabled }: { onClose: () => void; disabled: boolean }) {
+  function confirmClose() {
+    haptics.tap()
+    Alert.alert('Continue without a plan?', 'You can start one any time in Settings.', [
+      { text: 'Go Back', style: 'cancel' },
+      { text: 'Continue', onPress: onClose },
+    ])
+  }
+  return (
+    <Pressable
+      onPress={confirmClose}
+      disabled={disabled}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel="Close"
+      accessibilityState={{ disabled }}
+      className="active:opacity-60"
+    >
+      <GlassPane layer="floating" radius={CLOSE_SIZE / 2} style={{ width: CLOSE_SIZE, height: CLOSE_SIZE }}>
+        <View className="flex-1 items-center justify-center">
+          <Ionicons name="close" size={24} color={colors.textPrimary} />
+        </View>
+      </GlassPane>
+    </Pressable>
+  )
+}
+
 interface PaywallProps {
   /** Runs once a plan is running. */
   onActive?: () => void
-  /** Offers a way on without a plan. */
-  onNotNow?: () => void
+  /** Offers a way on without a plan: a close button, which asks first. */
+  onClose?: () => void
   /** The plan this would replace, named in the headline. */
   endedPlan?: Plan | null
   /** Room to leave at the edges for the status bar, navigation bar and tab bar. */
@@ -108,12 +138,12 @@ interface PaywallProps {
  * What a plan gives or how the trial works, on a pane of glass, scrolling under a floating glass dock with the
  * plans and one button. Everything about price comes from Apple. App Review needs each plan's price and length, and the Terms and Privacy links, to stay on it.
  */
-export function Paywall({ onActive, onNotNow, endedPlan, insets, children }: PaywallProps) {
+export function Paywall({ onActive, onClose, endedPlan, insets, children }: PaywallProps) {
   const [cycle, setCycle] = useState<PlanCycle>('monthly')
   const { isAvailable, offers, loadFailed, retry, busy, error, dismissError, buy, restore } = usePlanPurchase(onActive)
   const canRemind = useCanRemind()
   const bottomGap = Math.max(insets.bottom, spacing[2])
-  const room = useWindowDimensions().height - insets.top - bottomGap - DOCK_HEIGHT - (onNotNow ? NOT_NOW_HEIGHT : 0)
+  const room = useWindowDimensions().height - insets.top - bottomGap - DOCK_HEIGHT
   const [dockHeight, setDockHeight] = useState(0)
   const offer = offers?.find((o) => o.cycle === cycle) ?? offers?.[0]
 
@@ -212,11 +242,6 @@ export function Paywall({ onActive, onNotNow, endedPlan, insets, children }: Pay
                 ) : null}
               </>
             )}
-            {onNotNow ? (
-              <Pressable onPress={onNotNow} disabled={busy !== null} hitSlop={8} accessibilityRole="button" className="items-center">
-                <Text className="text-textPrimary" style={paywallType.title}>Not Now</Text>
-              </Pressable>
-            ) : null}
             <View className="flex-row justify-between">
               {isAvailable ? (
                 <FooterLink label={busy === 'restoring' ? 'Restoring…' : 'Restore Purchases'} onPress={restore} disabled={busy !== null} />
@@ -231,6 +256,13 @@ export function Paywall({ onActive, onNotNow, endedPlan, insets, children }: Pay
           </View>
         </GlassPane>
       </View>
+
+      {/* Last, so the page scrolls beneath it. */}
+      {onClose ? (
+        <View className="absolute right-4" style={{ top: insets.top + spacing[2] }}>
+          <CloseButton onClose={onClose} disabled={busy !== null} />
+        </View>
+      ) : null}
     </View>
   )
 }
