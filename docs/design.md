@@ -712,9 +712,10 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
 - **Calendar**'s month is a glass card (`GlassPane`), its days drawn as in the current look, over Home's hills at midday
   where Home is early morning (`RidgeBackdrop`): they stand behind the card's foot, drawn from this month's days and last
   month's, and run out into the page under the groups and transactions.
-- **Net Worth** is the view from the top: a faint ridge over banks of cloud (`CloudsBackdrop`), all of it below the chart
-  so the line stays the thing to look at. Sky and clouds follow the line, green up and peach down. Under the chart comes
-  the Accounts card, whose groups carry the totals; there's no separate card for what's owned and owed.
+- **Net Worth** is the hills from up high, with cloud at their feet (`SummitBackdrop`), from under the chart's range buttons
+  down. The chart has the page's tint to itself (`PageTint`), and both follow its line: green over Calendar's midday hills
+  while it's up, peach over the same hills at golden hour while it's down. Then the Accounts card, whose groups carry the
+  totals; there's no separate card for what's owned and owed.
 - **Settings** sits on a page tinted at the top and nearly white below (`PageTint`).
 - **Colour still means health.** The budget bar is teal, amber or rose as everywhere else. Ordinary spending is written
   in the text colour, not red, on Calendar's rows; its days and the month's total keep red, and money in stays green.

@@ -425,12 +425,29 @@ export const newTabs = {
     ground: '#F1F6F4',
   },
   /**
-   * Net Worth's: a faint ridge over banks of cloud, back to front, and the page they settle into. They keep some
-   * colour, so the white cards on them still stand out. By which way the chart went, as its tint is.
+   * Net Worth's hills and the cloud at their feet, back to front, by which way the chart went. Up is Calendar's midday;
+   * down is golden hour, the same hills in lower light under the page's peach. Cloud is lit at its tops and deeper under
+   * them, never so pale that a white card is lost on it.
    */
-  clouds: {
-    up: { ridge: '#DBEDE7', clouds: ['#E9F4F0', '#F3F9F6', '#EAF3F0'], page: '#F1F6F4' },
-    down: { ridge: '#F7E0D1', clouds: ['#FBEDE2', '#FDF6F0', '#F8EFE8'], page: '#F7F3EF' },
+  summit: {
+    up: {
+      far: '#B4DDD5',
+      haze: '#D3EBE5',
+      near: '#6FBCAF',
+      clouds: [
+        { top: '#F4FBF8', body: '#CBE7DF' },
+        { top: '#FFFFFF', body: '#DDEFEA' },
+      ],
+    },
+    down: {
+      far: '#93C6BC',
+      haze: '#E9D3BE',
+      near: '#2E8379',
+      clouds: [
+        { top: '#FFF1E4', body: '#F3CDB0' },
+        { top: '#FFFAF5', body: '#F9E0CE' },
+      ],
+    },
   },
   /** The same land in green, behind Income. */
   incomeHills: { far: '#D3EFDC', middle: '#AFE0C2', near: '#6CC797' },

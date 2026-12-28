@@ -34,8 +34,8 @@ import { CASH_ON_HAND_KEY } from '@/lib/accounts/composition'
 import type { Account } from '@/types/domain'
 import { TabBarSpacer } from '@/components/navigation/FloatingTabs'
 import { PageBackdrop } from '@/components/ui/PageBackdrop'
-import { CLOUDS_Y, CloudsBackdrop } from '@/components/widgets/CloudsBackdrop'
-import { PageTintContext } from '@/components/widgets/PageTint'
+import { SUMMIT_ROOM, SUMMIT_Y, SummitBackdrop } from '@/components/widgets/SummitBackdrop'
+import { PageTint, PageTintContext } from '@/components/widgets/PageTint'
 import { Widget } from '@/components/widgets/Widget'
 import { useNetWorthHistory } from '@/hooks/useNetWorthHistory'
 import { useNewTabs } from '@/lib/featureFlags/newTabs'
@@ -43,7 +43,7 @@ import { useNewTabs } from '@/lib/featureFlags/newTabs'
 const EMPTY_ACCOUNTS: Account[] = []
 /** Where the balance and chart start with nothing above them but the tabs: 12 over the 44pt row, 12 under it. */
 const PANEL_Y = 68
-const CLOUDS_BELOW_PANEL_TOP = CLOUDS_Y - PANEL_Y
+const SUMMIT_BELOW_PANEL_TOP = SUMMIT_Y - PANEL_Y
 
 export function NetWorthScreen() {
   const isNew = useNewTabs()
@@ -274,14 +274,12 @@ export function NetWorthScreen() {
   return (
     <PageTintContext.Provider value={tint}>
     <SafeAreaView style={{ flex: 1, backgroundColor: tint ? newTabs.tints[tint][0] : pageBackdrop.stops[0] }} edges={['top']}>
-      {tint ? null : <PageBackdrop />}
+      {tint ? <PageTint tint={tint} /> : <PageBackdrop />}
       <LazyImageScope scope={lazyImages}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName={isNew ? 'gap-3 px-5 pb-4 pt-3' : 'gap-6 px-5 pb-4 pt-3'}
         refreshControl={refreshControl}
-        // The colour the clouds settle into, for the rest of the page and past its end.
-        style={tint ? { backgroundColor: newTabs.clouds[tint].page } : undefined}
         scrollEnabled={!isDragging}
         // The view tabs stay at the top as the page scrolls.
         stickyHeaderIndices={[0]}
@@ -307,7 +305,7 @@ export function NetWorthScreen() {
         </View>
 
         {/* After the pinned row, which has to come first, and lower with the chart when a notice pushes it down. */}
-        {tint ? <CloudsBackdrop tint={tint} y={panelY + CLOUDS_BELOW_PANEL_TOP} /> : null}
+        {tint ? <SummitBackdrop tint={tint} y={panelY + SUMMIT_BELOW_PANEL_TOP} /> : null}
 
         {error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
         <LoadErrorBanner />
@@ -370,7 +368,7 @@ export function NetWorthScreen() {
             built-in Cash row is present even with nothing linked. */}
         {isNew ? (
           // Deep enough at the foot that the last row's square corners clear the card's round ones.
-          <Widget isFlush style={{ paddingBottom: 22 }}>
+          <Widget isFlush style={{ marginTop: SUMMIT_ROOM, paddingBottom: 22 }}>
             <View className="justify-center px-4" style={{ minHeight: 32 }}>
               <Text style={[newTabsType.small, { color: colors.textPrimary }]} accessibilityRole="header">
                 Accounts
