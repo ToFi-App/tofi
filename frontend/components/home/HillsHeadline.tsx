@@ -1,22 +1,31 @@
-import { Text, View } from 'react-native'
+import { Text, useWindowDimensions, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { signedAmount } from '@/components/home/MonthHeadline'
+import { FitText } from '@/components/ui/FitText'
 import { MaskToggle } from '@/components/ui/MaskToggle'
 import { TABULAR } from '@/components/widgets/Widget'
 import { colors, newTabsType } from '@/constants/theme'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { MASKED_AMOUNT, formatMaskableAmount } from '@/lib/format/money'
 
+/** The page's sides, then the eye and the gap before it. */
+const AROUND = 20 * 2 + 28
+
 /** The month's net over the hills, with what came in and went out under it. */
 export function HillsHeadline({ totalIncome, totalExpense }: { totalIncome: number; totalExpense: number }) {
   const { isMasked } = useAmountsMasked()
+  const { width } = useWindowDimensions()
   return (
     <View className="items-center">
       <Text className="font-sansSemi text-sm text-textPrimary">Net this month</Text>
       <MaskToggle color={colors.textPrimary}>
-        <Text className="shrink text-textPrimary" style={[newTabsType.hero, TABULAR]} numberOfLines={1} adjustsFontSizeToFit>
-          {isMasked ? MASKED_AMOUNT : signedAmount(totalIncome - totalExpense)}
-        </Text>
+        <FitText
+          text={isMasked ? MASKED_AMOUNT : signedAmount(totalIncome - totalExpense)}
+          type={newTabsType.hero}
+          room={width - AROUND}
+          className="shrink text-textPrimary"
+          style={TABULAR}
+        />
       </MaskToggle>
       <View className="mt-1 flex-row gap-5">
         {(

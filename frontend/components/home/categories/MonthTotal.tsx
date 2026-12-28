@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
-import { Text, View } from 'react-native'
+import { Text, useWindowDimensions, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { FitText } from '@/components/ui/FitText'
 import { TABULAR } from '@/components/widgets/Widget'
 import { colors, newTabsType, shadow } from '@/constants/theme'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
@@ -8,6 +9,8 @@ import { formatMaskableAmount } from '@/lib/format/money'
 
 /** Under a cent either way is level. */
 const LEVEL = 0.005
+
+const PAGE_SIDES = 20
 
 interface MonthTotalProps {
   title: 'Expenses' | 'Income'
@@ -22,6 +25,7 @@ interface MonthTotalProps {
 /** The month's total, with how it compares with last month and what's left of the budget in pills under it, over the page's hills. */
 export function MonthTotal({ title, total, previousTotal, previousName, budgetLeft }: MonthTotalProps) {
   const { isMasked } = useAmountsMasked()
+  const { width } = useWindowDimensions()
   const change = total - previousTotal
   const isLevel = Math.abs(change) < LEVEL
   // Up is bad for spending and good for income; level says so in neither colour.
@@ -34,9 +38,7 @@ export function MonthTotal({ title, total, previousTotal, previousName, budgetLe
           {title}
         </Text>
       </View>
-      <Text style={[newTabsType.hero, TABULAR, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
-        {formatMaskableAmount(total, isMasked)}
-      </Text>
+      <FitText text={formatMaskableAmount(total, isMasked)} type={newTabsType.hero} room={width - PAGE_SIDES * 2} className="text-textPrimary" style={TABULAR} />
       {previousTotal > 0 || budgetLeft != null ? (
         <View className="mt-2 flex-row flex-wrap gap-2">
           {previousTotal > 0 ? (

@@ -10,6 +10,7 @@ import { TourLink } from '@/components/subscription/TourLink'
 import { Button } from '@/components/ui/Button'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { GlassButton } from '@/components/ui/GlassButton'
+import { FitText } from '@/components/ui/FitText'
 import { GlassPane } from '@/components/ui/GlassPane'
 import { TintedIcon } from '@/components/ui/TintedIcon'
 import { usePlanPurchase } from '@/hooks/usePlanPurchase'
@@ -117,7 +118,8 @@ export function Paywall({ onActive, onClose, endedPlan, insets, children }: Payw
   const { isAvailable, offers, loadFailed, retry, busy, error, dismissError, buy, restore } = usePlanPurchase(onActive)
   const canRemind = useCanRemind()
   const bottomGap = Math.max(insets.bottom, spacing[2])
-  const room = useWindowDimensions().height - insets.top - bottomGap - CARD_HEIGHT
+  const { width, height } = useWindowDimensions()
+  const room = height - insets.top - bottomGap - CARD_HEIGHT
   const offer = offers?.find((o) => o.cycle === cycle) ?? offers?.[0]
 
   const trialEnds = offer?.trialDays ? new Date(Date.now() + offer.trialDays * DAY_MS) : null
@@ -155,19 +157,19 @@ export function Paywall({ onActive, onClose, endedPlan, insets, children }: Payw
             </View>
           ) : null}
           <View className="gap-2 self-stretch">
-            <Text
-              accessibilityRole="header"
-              numberOfLines={2}
-              adjustsFontSizeToFit
+            <FitText
+              isHeader
+              text={
+                trialLength
+                  ? `Try ToFi\nfree for ${trialLength}`
+                  : endedPlan
+                    ? `Your ${endedPlan.period === 'trial' ? 'trial' : 'plan'} ended`
+                    : 'Your money\nin one place'
+              }
+              type={paywallType.display}
+              room={width - spacing[4] * 2}
               className="text-center text-textPrimary"
-              style={paywallType.display}
-            >
-              {trialLength
-                ? `Try ToFi\nfree for ${trialLength}`
-                : endedPlan
-                  ? `Your ${endedPlan.period === 'trial' ? 'trial' : 'plan'} ended`
-                  : 'Your money\nin one place'}
-            </Text>
+            />
             {endedPlan?.connectionsRemovedAt ? (
               <Text className="text-center font-sansMed text-base leading-[24px] text-textPrimary">{accountsBackBy(endedPlan.connectionsRemovedAt)}</Text>
             ) : null}

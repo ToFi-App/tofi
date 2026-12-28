@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentType } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Pressable, Text, useWindowDimensions, View } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { SkyBackdrop } from '@/components/subscription/SkyBackdrop'
@@ -14,6 +14,7 @@ import {
   type TourScreenProps,
 } from '@/components/tour/TourScreens'
 import { Button } from '@/components/ui/Button'
+import { FitText } from '@/components/ui/FitText'
 import { SwipeViews } from '@/components/ui/SwipeViews'
 import { colors, hexToRgba, paywallType } from '@/constants/theme'
 
@@ -26,6 +27,9 @@ const PAGES: { title: string; body: string; Screen: ComponentType<TourScreenProp
   { title: 'Every buy and sell', body: 'Your trades, marked right on the price.', Screen: TradesScreen },
 ]
 
+/** The page's sides, px-5. */
+const PADDING = 20
+
 interface TourProps {
   /** The last page's button. */
   doneLabel: string
@@ -37,6 +41,7 @@ interface TourProps {
 /** What ToFi does, shown by the app itself: each page is a real screen on made-up data, playing as it's swiped to. */
 export function Tour({ doneLabel, onDone, exits }: TourProps) {
   const insets = useSafeAreaInsets()
+  const { width } = useWindowDimensions()
   const [index, setIndex] = useState(0)
   // Pages are heavy, so each is drawn only once it's next in line, and kept from then on.
   const [reached, setReached] = useState(1)
@@ -60,15 +65,7 @@ export function Tour({ doneLabel, onDone, exits }: TourProps) {
             // Every page stays mounted, so without this a screen reader would read all of them at once.
             <View key={title} className="flex-1 overflow-hidden" accessibilityElementsHidden={i !== index}>
               <View className="gap-2 px-5 pb-6 pt-4">
-                <Text
-                  accessibilityRole="header"
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  className="text-center text-textPrimary"
-                  style={paywallType.tourTitle}
-                >
-                  {title}
-                </Text>
+                <FitText isHeader text={title} type={paywallType.tourTitle} room={width - PADDING * 2} className="text-center text-textPrimary" />
                 <Text className="text-center font-sans text-base text-textPrimary">{body}</Text>
               </View>
               {i < reached ? (
