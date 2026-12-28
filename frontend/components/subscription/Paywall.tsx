@@ -19,8 +19,14 @@ import { trialReminderDate } from '@/lib/subscription/trialReminder'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const ICON_SIZE = 32
-/** Shorter screens, such as an iPhone SE's, give the badge's room to the points. */
-const SHORT_SCREEN = 700
+/**
+ * Heights that decide what fits above the dock, so the points never slide under it. The dock's is fixed here rather
+ * than measured: it grows once the prices load, and the badge would vanish as they did.
+ */
+const DOCK_HEIGHT = 312
+const NOT_NOW_HEIGHT = 40
+const ROOM_FOR_BADGE = 384
+const ROOM_FOR_WIDE_GAPS = 408
 
 interface Point {
   icon: ComponentProps<typeof Ionicons>['name']
@@ -106,7 +112,8 @@ export function Paywall({ onActive, onNotNow, endedPlan, insets, children }: Pay
   const [cycle, setCycle] = useState<PlanCycle>('monthly')
   const { isAvailable, offers, loadFailed, retry, busy, error, dismissError, buy, restore } = usePlanPurchase(onActive)
   const canRemind = useCanRemind()
-  const isShort = useWindowDimensions().height < SHORT_SCREEN
+  const bottomGap = Math.max(insets.bottom, spacing[2])
+  const room = useWindowDimensions().height - insets.top - bottomGap - DOCK_HEIGHT - (onNotNow ? NOT_NOW_HEIGHT : 0)
   const [dockHeight, setDockHeight] = useState(0)
   const offer = offers?.find((o) => o.cycle === cycle) ?? offers?.[0]
 
@@ -131,12 +138,12 @@ export function Paywall({ onActive, onNotNow, endedPlan, insets, children }: Pay
       <View className="flex-1" style={{ paddingTop: insets.top }}>
         <ScrollView
           contentContainerStyle={{ flexGrow: 1, paddingBottom: dockHeight + spacing[2] }}
-          contentContainerClassName="justify-center gap-6 px-4 pt-2"
+          contentContainerClassName={`justify-center px-4 ${room >= ROOM_FOR_WIDE_GAPS ? 'gap-6 pt-2' : 'gap-4'}`}
           scrollIndicatorInsets={{ bottom: dockHeight }}
           alwaysBounceVertical={false}
         >
           <View className="items-center gap-4">
-            {isShort ? null : <GlassBadge kind={trialEnds || endedPlan?.period === 'trial' ? 'trial' : 'paid'} />}
+            {room >= ROOM_FOR_BADGE ? <GlassBadge kind={trialEnds || endedPlan?.period === 'trial' ? 'trial' : 'paid'} /> : null}
             <View className="gap-2 self-stretch">
               <Text
                 accessibilityRole="header"
@@ -164,7 +171,7 @@ export function Paywall({ onActive, onNotNow, endedPlan, insets, children }: Pay
       {/* Pinned with the button, so nobody can buy without seeing which plan is chosen. */}
       <View
         className="absolute inset-x-0 bottom-0 px-4"
-        style={{ paddingBottom: Math.max(insets.bottom, spacing[4]) }}
+        style={{ paddingBottom: bottomGap }}
         onLayout={(e) => setDockHeight(e.nativeEvent.layout.height)}
         pointerEvents="box-none"
       >

@@ -333,7 +333,7 @@ The subscription sits at the top of Settings as a card, not behind a row: the pl
 
 Three layers of glass over a full-colour aurora (`AuroraBackdrop tone="glass"`, coloured to the foot because glass over white shows nothing):
 
-1. **Emblem** (`GlassBadge`): the plan's badge on a pane, two tinted panes fanned behind it. Dropped on screens under 700pt.
+1. **Emblem** (`GlassBadge`): the plan's badge on a pane, two tinted panes fanned behind it. Dropped where it would push the points under the dock (iPhone SE and mini).
 2. **Content pane** (`GlassPane`): the trial's timeline, or what a plan gives, on a frosted system material.
 3. **Dock** (`GlassPane layer="floating"`): the tour link, both plans side by side, the button, Not Now and the legal links. Content scrolls beneath it. Liquid Glass from iOS 26, the frosted material before.
 
