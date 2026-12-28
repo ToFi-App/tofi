@@ -14,8 +14,9 @@ const PLOT_HEIGHT = 112
 const DAYS_HEIGHT = 22
 /** Room at the right for the amounts beside the gridlines. */
 const AXIS_WIDTH = 36
-/** Room over the top gridline for the dot. */
+/** Room for the dot over the top gridline, and beside the 1st. */
 const TOP = 8
+const LEFT = 7
 const [LINE_START, LINE_END] = newTabs.gradients.teal
 /** Closer than this share of last month is "about the same". */
 const ABOUT_THE_SAME = 0.02
@@ -36,9 +37,10 @@ export function SpendingWidget({ month, comparison }: { month: YearMonth; compar
   const spent = totalThrough(current, day)
   const before = totalThrough(previous, day)
 
-  const ticks = niceScale(Math.max(current.at(-1)?.total ?? 0, previous.at(-1)?.total ?? 0), 2)
+  const highest = Math.max(current.at(-1)?.total ?? 0, previous.at(-1)?.total ?? 0)
+  const ticks = niceScale(highest, 2)
   const plotWidth = Math.max(0, width - AXIS_WIDTH)
-  const x = (d: number) => ((d - 1) / (daysInMonth - 1)) * plotWidth
+  const x = (d: number) => LEFT + ((d - 1) / (daysInMonth - 1)) * (plotWidth - LEFT)
   const y = (amount: number) => TOP + (1 - amount / ticks[ticks.length - 1]) * (PLOT_HEIGHT - TOP)
   const line = (points: typeof current) => monotoneLine(points.filter((p) => p.day <= daysInMonth).map((p) => ({ x: x(p.day), y: y(p.total) })))
   const thisLine = line(current)
@@ -53,7 +55,7 @@ export function SpendingWidget({ month, comparison }: { month: YearMonth; compar
 
   const read = (at: number) => {
     if (plotWidth <= 0 || throughDay === 0) return
-    setTouchedDay(Math.min(throughDay, Math.max(1, Math.round((at / plotWidth) * (daysInMonth - 1)) + 1)))
+    setTouchedDay(Math.min(throughDay, Math.max(1, Math.round(((at - LEFT) / (plotWidth - LEFT)) * (daysInMonth - 1)) + 1)))
   }
   // Claims a sideways drag before Home's own swipe does, and lets go of a vertical one so the page scrolls.
   const touch = Gesture.Pan()
@@ -92,7 +94,7 @@ export function SpendingWidget({ month, comparison }: { month: YearMonth; compar
               {ticks.map((tick) => (
                 <Line key={tick} x1={0} x2={plotWidth} y1={y(tick)} y2={y(tick)} stroke={newTabs.rule} strokeWidth={1} />
               ))}
-              {isMasked
+              {isMasked || highest <= 0
                 ? null
                 : ticks.map((tick) => (
                     <SvgText key={tick} x={width} y={y(tick) + 4} textAnchor="end" fontFamily={fontFamily.sansMed} fontSize={11} fill={colors.textSecondary}>
@@ -102,7 +104,7 @@ export function SpendingWidget({ month, comparison }: { month: YearMonth; compar
               <Path d={line(previous)} fill="none" stroke={colors.borderStrong} strokeWidth={2} strokeDasharray="1 6" strokeLinecap="round" />
               {thisLine ? (
                 <>
-                  <Path d={`${thisLine} L ${x(throughDay)} ${PLOT_HEIGHT} L 0 ${PLOT_HEIGHT} Z`} fill="url(#spend-fill)" />
+                  <Path d={`${thisLine} L ${x(throughDay)} ${PLOT_HEIGHT} L ${LEFT} ${PLOT_HEIGHT} Z`} fill="url(#spend-fill)" />
                   <Path d={thisLine} fill="none" stroke="url(#spend-line)" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
                 </>
               ) : null}

@@ -16,17 +16,19 @@ interface WidgetProps {
   children?: ReactNode
   onPress?: () => void
   accessibilityLabel?: string
+  /** The contents run to the card's sides, for rows that carry their own padding. */
+  isFlush?: boolean
   /** Shares a row with another widget, at one height. */
   grow?: boolean
   style?: StyleProp<ViewStyle>
 }
 
 /** One thing worth knowing, on a white card: named in its own colour, over a single clear picture of it. */
-export function Widget({ icon, title, color = colors.textPrimary, note, children, onPress, accessibilityLabel, grow, style }: WidgetProps) {
+export function Widget({ icon, title, color = colors.textPrimary, note, children, onPress, accessibilityLabel, isFlush, grow, style }: WidgetProps) {
   const body = (
-    <View style={[shadow.lift, { borderRadius: newTabs.widgetRadius, backgroundColor: colors.surface, padding: 16 }, grow ? { flex: 1 } : null, style]}>
+    <View style={[shadow.lift, { borderRadius: newTabs.widgetRadius, backgroundColor: colors.surface, paddingVertical: 16, paddingHorizontal: isFlush ? 0 : 16 }, grow ? { flex: 1 } : null, style]}>
       {title ? (
-        <View className="flex-row items-center gap-1.5">
+        <View className={`flex-row items-center gap-1.5 ${isFlush ? 'px-4' : ''}`}>
           {icon ? <Ionicons name={icon} size={16} color={color} /> : null}
           <Text className="shrink font-sansSemi text-base" style={{ color }} numberOfLines={1} accessibilityRole="header">
             {title}

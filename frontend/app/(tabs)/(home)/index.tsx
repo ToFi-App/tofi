@@ -285,7 +285,7 @@ export default function DashboardScreen() {
                 {
                   marginTop: -SHEET_OVERLAP,
                   minHeight: windowHeight - COLLAPSED_BAR_HEIGHT,
-                  paddingHorizontal: isNew ? 16 : SCREEN_PADDING,
+                  paddingHorizontal: SCREEN_PADDING,
                   paddingTop: isNew ? 16 : 20,
                   // Clears the floating tab bar, which the scroll view's automatic inset doesn't account
                   // for here, so the last row of tiles can scroll up above it (as the Charts pages do).

@@ -19,7 +19,7 @@ export interface WidgetLink {
 /** Ways to other pages, a line each, with a bright icon. */
 export function LinksWidget({ links }: { links: WidgetLink[] }) {
   return (
-    <Widget style={{ paddingVertical: 4, paddingRight: 0, paddingLeft: 0 }}>
+    <Widget isFlush style={{ paddingVertical: 4 }}>
       {links.map(({ icon, gradient, label, value, isDanger, onPress }, i) => (
         <Pressable key={label} onPress={onPress} accessibilityRole="button" className="flex-row items-center gap-3 pl-4 active:opacity-60">
           <IconTile icon={icon} gradient={gradient} />

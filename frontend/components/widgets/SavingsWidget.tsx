@@ -27,6 +27,7 @@ export function SavingsWidget({ income, expense }: { income: number; expense: nu
   const kept = income - expense
   const caption = rate == null ? 'No income yet' : `${wholeDollars(Math.abs(kept), isMasked)} ${kept < 0 ? 'over income' : 'kept'}`
   const marker = rate == null ? null : pointOnCircle(CENTRE.x, CENTRE.y, RADIUS, START + SWEEP * gaugePosition(rate))
+  const label = rate == null ? '—' : formatSavingsRate(rate)
   const track = arcPath(CENTRE.x, CENTRE.y, RADIUS, START, START + SWEEP)
 
   return (
@@ -53,12 +54,12 @@ export function SavingsWidget({ income, expense }: { income: number; expense: nu
           <View className="absolute inset-x-0 items-center" style={{ top: CENTRE.y - 12 }}>
             {/* Clear of the marker at either end, however long the rate is. */}
             <Text
-              style={[newTabsType.small, TABULAR, { color: colors.textPrimary, maxWidth: RADIUS * 2 - STROKE - 14 }]}
+              style={[newTabsType.small, TABULAR, { color: colors.textPrimary, maxWidth: RADIUS * 2 - STROKE - 14 }, label.length > 5 ? { fontSize: 15 } : null]}
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.6}
             >
-              {rate == null ? '—' : formatSavingsRate(rate)}
+              {label}
             </Text>
           </View>
         </View>
