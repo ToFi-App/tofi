@@ -6,7 +6,7 @@ import { useLazyScopeOnScroll } from '@/hooks/useLazyScopeOnScroll'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { router, useFocusEffect } from 'expo-router'
 import { setStatusBarStyle } from 'expo-status-bar'
-import { colors, heroGradient, newTabs, pageBackdrop } from '@/constants/theme'
+import { colors, heroGradient, pageBackdrop } from '@/constants/theme'
 import { useTransactionFeed } from '@/hooks/useTransactionFeed'
 import { usePullToRefresh } from '@/hooks/usePullToRefresh'
 import { useAccounts } from '@/hooks/useAccounts'
@@ -35,7 +35,7 @@ import { COLLAPSED_BAR_HEIGHT, CollapsedMonthBar } from '@/components/home/Colla
 import { CategorySummaryCard } from '@/components/home/CategorySummaryCard'
 import { YearWrapBanner } from '@/components/home/YearWrapBanner'
 import { HillsHeadline } from '@/components/home/HillsHeadline'
-import { HomeWidgets } from '@/components/home/HomeWidgets'
+import { HomeSheet } from '@/components/home/sheet/HomeSheet'
 import { HillsBackdrop } from '@/components/widgets/HillsBackdrop'
 import { PillButton } from '@/components/home/PillButton'
 import { HomeHeader } from '@/components/home/HomeHeader'
@@ -243,7 +243,7 @@ export default function DashboardScreen() {
             snapToOffsets={collapseAt > 0 ? [0, collapseAt] : undefined}
             snapToEnd={false}
             // The sheet's colour under it, so pulling past the bottom never shows the mint behind it.
-            style={{ backgroundColor: isNew ? newTabs.sheet : pageBackdrop.sheet.stops[pageBackdrop.sheet.stops.length - 1] }}
+            style={{ backgroundColor: isNew ? colors.surface : pageBackdrop.sheet.stops[pageBackdrop.sheet.stops.length - 1] }}
           >
             {/* The gradient's top colour above the section too, so pulling down to refresh stays on it. */}
             <View style={{ position: 'absolute', top: -1000, left: 0, right: 0, height: 1000, backgroundColor: heroTop }} />
@@ -278,11 +278,11 @@ export default function DashboardScreen() {
                   marginTop: -SHEET_OVERLAP,
                   minHeight: windowHeight - COLLAPSED_BAR_HEIGHT,
                   paddingHorizontal: SCREEN_PADDING,
-                  paddingTop: isNew ? 16 : 20,
+                  paddingTop: isNew ? 24 : 20,
                   // Clears the floating tab bar, which the scroll view's automatic inset doesn't account
                   // for here, so the last row of tiles can scroll up above it (as the Charts pages do).
                   paddingBottom: insets.bottom + 88,
-                  gap: isNew ? 12 : 24,
+                  gap: isNew ? 32 : 24,
                 },
                 SHEET_SHADOW,
                 sheetCornerStyle,
@@ -291,12 +291,12 @@ export default function DashboardScreen() {
               {/* The backdrop; it carries the sheet's top corners itself (squaring off with them as the
                   top section collapses), since clipping the sheet would clip its shadow too. */}
               {isNew ? (
-                <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: newTabs.sheet }, sheetCornerStyle]} />
+                <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.surface }, sheetCornerStyle]} />
               ) : (
                 <PageBackdrop variant="sheet" rim cornerStyle={sheetCornerStyle} />
               )}
               {isNew ? (
-                <HomeWidgets
+                <HomeSheet
                   month={month}
                   comparison={comparison}
                   budget={monthBudget}

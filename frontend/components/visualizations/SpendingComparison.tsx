@@ -1,9 +1,9 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { Text, View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import { Ionicons } from '@expo/vector-icons'
 import Svg, { Circle, ClipPath, Defs, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg'
-import { colors, hexToRgba, newTabsType } from '@/constants/theme'
+import { colors, hexToRgba } from '@/constants/theme'
 import { MASKED_AMOUNT } from '@/lib/format/money'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { monotoneLine } from '@/lib/charts/lineChart'
@@ -12,9 +12,8 @@ import { shiftMonth, type YearMonth } from '@/lib/transactions/filterByMonth'
 import { LiveDot } from './TrendLine'
 import { Card } from '@/components/ui/Card'
 import { TileIcon } from '@/components/ui/TileIcon'
-import { Widget } from '@/components/widgets/Widget'
 
-const CHART_HEIGHT = { card: 56, widget: 88 }
+const CHART_HEIGHT = 56
 const CARD = { padding: 14, gap: 8 }
 /** Inter's tabular figures: digits all one width, so amounts line up without a monospace face. */
 const TABULAR = { fontVariant: ['tabular-nums' as const] }
@@ -47,8 +46,6 @@ function monthName(month: YearMonth, style: 'long' | 'short'): string {
 interface SpendingComparisonProps {
   month: YearMonth
   comparison: MonthComparison
-  /** 'widget' wears the redesigned tabs' card and title. */
-  look?: 'card' | 'widget'
 }
 
 /**
@@ -63,8 +60,7 @@ interface SpendingComparisonProps {
  *
  * Touching the chart reads that day into the figure, with the day beside it.
  */
-export function SpendingComparison({ month, comparison, look = 'card' }: SpendingComparisonProps) {
-  const chartHeight = CHART_HEIGHT[look]
+export function SpendingComparison({ month, comparison }: SpendingComparisonProps) {
   const [width, setWidth] = useState(0)
   const [scrubDay, setScrubDay] = useState<number | null>(null)
   const { isMasked } = useAmountsMasked()
@@ -91,7 +87,7 @@ export function SpendingComparison({ month, comparison, look = 'card' }: Spendin
   const x = (day: number) => (Math.min(day, daysInMonth) / daysInMonth) * plotWidth
 
   // Gap view: centred on last month.
-  const mid = chartHeight / 2
+  const mid = CHART_HEIGHT / 2
   const reach = Math.max(1, previousTotal * MIN_REACH_SHARE, ...gaps.map((g) => Math.abs(g.gap)))
   const yGap = (gap: number) => mid - (gap / reach) * mid * HEADROOM
   const gapLine = monotoneLine(gaps.map((g) => ({ x: x(g.day), y: yGap(g.gap) })))
@@ -132,7 +128,7 @@ export function SpendingComparison({ month, comparison, look = 'card' }: Spendin
     .runOnJS(true)
 
   // Headed like the cards round it: its mark, tinted with where the month stands, then its title.
-  const labelRow = look === 'widget' ? null : (
+  const labelRow = (
     <View className="flex-row items-center gap-2">
       <TileIcon name="stats-chart" color={hasHistory ? gapColor : colors.primary} />
       <Text className="shrink font-sansSemi text-base text-textPrimary" numberOfLines={1}>
@@ -143,21 +139,21 @@ export function SpendingComparison({ month, comparison, look = 'card' }: Spendin
 
   if (!hasHistory) {
     return (
-      <Shell look={look}>
+      <Card grow style={CARD}>
         {labelRow}
         <View className="flex-1 justify-center">
           <Text className="font-sans text-sm text-textPrimary">
             Nothing from {monthName(previousMonth, 'long')} to compare with yet.
           </Text>
         </View>
-      </Shell>
+      </Card>
     )
   }
 
   const reading = describe(readGap)
 
   return (
-    <Shell look={look}>
+    <Card grow style={CARD}>
       {labelRow}
 
       {/* The figure: the gap as the tile's one big number, an arrow and its side's colour saying which
@@ -166,8 +162,8 @@ export function SpendingComparison({ month, comparison, look = 'card' }: Spendin
       <View className="flex-row items-center gap-1">
         {reading.amount ? <Ionicons name={readGap > 0 ? 'arrow-up' : 'arrow-down'} size={18} color={reading.color} /> : null}
         <Text
-          className={look === 'widget' ? undefined : 'font-display text-lg'}
-          style={[look === 'widget' ? newTabsType.small : null, TABULAR, { color: reading.amount ? reading.color : colors.textPrimary }]}
+          className="font-display text-lg"
+          style={[TABULAR, { color: reading.amount ? reading.color : colors.textPrimary }]}
           numberOfLines={1}
         >
           {reading.amount ?? 'Level'}
@@ -180,12 +176,12 @@ export function SpendingComparison({ month, comparison, look = 'card' }: Spendin
 
       <View className="flex-1 justify-end">
         <GestureDetector gesture={scrub}>
-          <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: chartHeight }}>
+          <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: CHART_HEIGHT }}>
           {/* Drawn in the trend charts' own language (TrendLine): a thin line in its direction's
               colour, a fill that fades away from it, a pulsing dot at today, and the same ringed
               marker under a finger. */}
           {width > 0 ? (
-            <Svg width={width} height={chartHeight}>
+            <Svg width={width} height={CHART_HEIGHT}>
               <Defs>
                 <ClipPath id="gap-above">
                   <Rect x={0} y={0} width={width} height={mid} />
@@ -199,7 +195,7 @@ export function SpendingComparison({ month, comparison, look = 'card' }: Spendin
                   <Stop offset="0" stopColor={colors.expense} stopOpacity={0.22} />
                   <Stop offset="1" stopColor={colors.expense} stopOpacity={0} />
                 </LinearGradient>
-                <LinearGradient id="gap-under" x1="0" y1={chartHeight} x2="0" y2={mid} gradientUnits="userSpaceOnUse">
+                <LinearGradient id="gap-under" x1="0" y1={CHART_HEIGHT} x2="0" y2={mid} gradientUnits="userSpaceOnUse">
                   <Stop offset="0" stopColor={colors.income} stopOpacity={0.22} />
                   <Stop offset="1" stopColor={colors.income} stopOpacity={0} />
                 </LinearGradient>
@@ -229,7 +225,7 @@ export function SpendingComparison({ month, comparison, look = 'card' }: Spendin
                     x1={x(readDay)}
                     x2={x(readDay)}
                     y1={0}
-                    y2={chartHeight}
+                    y2={CHART_HEIGHT}
                     stroke={colors.textSecondary}
                     strokeWidth={1}
                     opacity={0.7}
@@ -244,16 +240,6 @@ export function SpendingComparison({ month, comparison, look = 'card' }: Spendin
           </View>
         </GestureDetector>
       </View>
-    </Shell>
-  )
-}
-
-/** The tile's card, in either look. */
-function Shell({ look, children }: { look: 'card' | 'widget'; children: ReactNode }) {
-  if (look === 'card') return <Card grow style={CARD}>{children}</Card>
-  return (
-    <Widget grow icon="stats-chart" title="Spending">
-      <View className="mt-3 flex-1 gap-2">{children}</View>
-    </Widget>
+    </Card>
   )
 }

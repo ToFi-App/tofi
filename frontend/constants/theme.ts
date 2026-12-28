@@ -408,8 +408,6 @@ export const yearWrapColors = {
  */
 export const newTabs = {
   widgetRadius: 26,
-  /** Home's sheet, a shade off white so the widgets stand out on it. */
-  sheet: '#F1F6F4',
   hills: { sky: [heroGradient.stops[0], '#F4F8F1', '#FDF3E4'], far: '#D5E8E3', middle: '#B5D8D1', near: '#7DBBB1', mist: '#FDF3E4' },
   /** Each page's tint, top to bottom. Net Worth's follows its chart. */
   tints: {
@@ -433,8 +431,6 @@ export const newTabs = {
     slate: ['#A9B2BF', '#6B7683'],
     ink: ['#5A5A60', '#1C1C1E'],
   },
-  /** Everything past the categories a chart names. */
-  rest: '#C4C9C0',
   /** The way into the year in review: the year in a lighter shade of its flat card. */
   year: { card: '#0F5F58', numeral: '#1B7A71' },
 } as const
