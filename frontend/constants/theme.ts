@@ -407,6 +407,8 @@ export const yearWrapColors = {
  * one clear picture. Home keeps its sheet, under hills drawn from the month's spending.
  */
 export const newTabs = {
+  /** A card headed by a band of colour (GroupCard), tighter so a folded one isn't a pill. */
+  groupRadius: 20,
   widgetRadius: 26,
   /** Home's sheet, a shade off white so its cards stand out on it. */
   sheet: '#F1F6F4',

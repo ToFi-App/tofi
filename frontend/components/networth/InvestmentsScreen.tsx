@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import { borderRadius, colors, flowColors, newTabs, pageBackdrop, shadow } from '@/constants/theme'
 import { LookoutBackdrop } from '@/components/widgets/LookoutBackdrop'
-import { PageTintContext } from '@/components/widgets/PageTint'
+import { PageTintContext, usePageTint } from '@/components/widgets/PageTint'
 import { useNewTabs } from '@/lib/featureFlags/newTabs'
 import { MONTHS_BEHIND, useMonthsBehind } from '@/hooks/useMonthHills'
 import { useTransactionFeed } from '@/hooks/useTransactionFeed'
@@ -491,13 +491,14 @@ export function InvestmentsScreen() {
 function MoverTile({ mover, isMasked, onPress }: { mover: Mover; isMasked: boolean; onPress: () => void }) {
   const { holding, change } = mover
   const label = holdingLabel(holding)
+  const isNew = usePageTint() != null
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${label}, ${formatGainPct(change.pct)}`}
       className="flex-1"
-      style={[shadow.sm, { borderRadius: borderRadius.md, backgroundColor: colors.surface }]}
+      style={[isNew ? shadow.lift : shadow.sm, { borderRadius: isNew ? newTabs.groupRadius : borderRadius.md, backgroundColor: colors.surface }]}
     >
       {/* Grows to fill the tile, so a row of tiles keeps one height, but from its content's size:
           flex-1 would start it at zero, and the tile collapses whenever the page re-measures. */}

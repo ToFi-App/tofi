@@ -1,11 +1,9 @@
 import type { ReactNode } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Text } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { colors } from '@/constants/theme'
 import { GROUP_COLORS } from '@/components/accounts/netWorthPalette'
 import { GroupCard } from '@/components/networth/GroupCard'
-import { ListCardInset } from '@/components/networth/ListCard'
-import { usePageTint } from '@/components/widgets/PageTint'
 import { formatMaskableAmount } from '@/lib/format/money'
 
 /**
@@ -44,27 +42,6 @@ export function AccountGroup({
   children: ReactNode
 }) {
   const mark = GROUP_MARKS[kind]
-  // On a tinted page every kind shares the one Accounts widget, so a group is a quiet line over its rows.
-  if (usePageTint() != null) {
-    return (
-      <View>
-        <Pressable
-          onPress={onToggle}
-          accessibilityRole="button"
-          accessibilityLabel={`${title}, ${formatMaskableAmount(total, isMasked)}`}
-          accessibilityState={{ expanded: isOpen }}
-          className="flex-row items-center gap-1.5 px-4 pb-1 pt-3"
-        >
-          <Text className="font-sansSemi text-sm text-textSecondary">{title}</Text>
-          <Ionicons name={isOpen ? 'chevron-down' : 'chevron-forward'} size={12} color={colors.textSecondary} />
-          <Text className="ml-auto font-sansSemi text-sm text-textSecondary" style={{ fontVariant: ['tabular-nums'] }}>
-            {formatMaskableAmount(total, isMasked)}
-          </Text>
-        </Pressable>
-        {isOpen ? <ListCardInset.Provider value>{children}</ListCardInset.Provider> : null}
-      </View>
-    )
-  }
   return (
     <GroupCard
       icon={mark.icon}

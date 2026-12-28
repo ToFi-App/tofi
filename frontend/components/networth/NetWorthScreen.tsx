@@ -36,7 +36,6 @@ import { TabBarSpacer } from '@/components/navigation/FloatingTabs'
 import { PageBackdrop } from '@/components/ui/PageBackdrop'
 import { LOOKOUT_Y, LookoutBackdrop } from '@/components/widgets/LookoutBackdrop'
 import { PageTintContext } from '@/components/widgets/PageTint'
-import { Widget } from '@/components/widgets/Widget'
 import { MONTHS_BEHIND, useMonthsBehind } from '@/hooks/useMonthHills'
 import { useNetWorthHistory } from '@/hooks/useNetWorthHistory'
 import { useNewTabs } from '@/lib/featureFlags/newTabs'
@@ -371,13 +370,10 @@ export function NetWorthScreen() {
         {/* Every account, grouped by the kind of money it holds. Cash is always rendered: its
             built-in Cash row is present even with nothing linked. */}
         {isNew ? (
-          // Its title over the hills, as Investments' are, so they have room to stand in above the card.
+          // Its title over the hills, as Investments' are, so they have room to stand in above the cards.
           <View className="gap-3 pt-3">
             <SectionTitle title="Accounts" />
-            {/* Deep enough at the foot that the last row's square corners clear the card's round ones. */}
-            <Widget isFlush style={{ paddingTop: 4, paddingBottom: 22 }}>
-              {accountGroups}
-            </Widget>
+            {accountGroups}
           </View>
         ) : (
           <View className="gap-4">

@@ -720,8 +720,9 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
   under the chart's range buttons, so its line and fill are the only colour on that half, and deepen on their way down
   behind the cards. Their light follows the line: day while it's up, golden hour while it's
   down. The first two ridges stand in the room
-  over the cards, which is why the section titles are on the hills and not in a card. Under the chart is the Accounts card, whose groups carry the totals; there's no separate card for what's owned
-  and owed.
+  over the cards, which is why the section titles are on the hills and not in a card. Under the chart is a card for each kind of money
+  (`GroupCard`, as in the current look but rounder), its icon, name and total on a band of its colour; there's no
+  separate card for what's owned and owed.
 - **Settings** sits on a page tinted at the top and nearly white below (`PageTint`).
 - **Colour still means health.** The budget bar is teal, amber or rose as everywhere else. Ordinary spending is written
   in the text colour, not red, on Calendar's rows; its days and the month's total keep red, and money in stays green.

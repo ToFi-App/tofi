@@ -1,7 +1,8 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
 import type { Ionicons } from '@expo/vector-icons'
-import { blendOver, borderRadius, colors, shadow } from '@/constants/theme'
+import { blendOver, borderRadius, colors, newTabs, shadow } from '@/constants/theme'
+import { usePageTint } from '@/components/widgets/PageTint'
 import { TintedIcon } from '@/components/ui/TintedIcon'
 import { ScrollingText } from '@/components/ui/ScrollingText'
 import { DETAIL_LINE_HEIGHT, LIST_MARK_SIZE, ListCardInset } from '@/components/networth/ListCard'
@@ -55,6 +56,9 @@ export function GroupCard({
   // The header's own colour, so it reads as the card's label rather than one more row. Solid rather
   // than see-through, so a long title's fade can be painted in exactly it.
   const band = blendOver(color, bandOpacity, colors.surface)
+  // The redesigned tabs' rounder corners and softer shadow, where the page is one of theirs.
+  const isNew = usePageTint() != null
+  const radius = isNew ? newTabs.groupRadius : borderRadius.md
   const header = (
     <>
       {mark ?? (icon ? <TintedIcon name={icon} color={color} size={LIST_MARK_SIZE} background={colors.surface} /> : null)}
@@ -91,8 +95,8 @@ export function GroupCard({
   return (
     // The shadow sits on its own wrapper: iOS drops the shadow of a view that clips, and the inner
     // view clips so a pressed row's tint follows the card's rounded corners.
-    <View style={[shadow.sm, { borderRadius: borderRadius.md, backgroundColor: colors.surface }]}>
-      <View className="overflow-hidden bg-surface" style={{ borderRadius: borderRadius.md }}>
+    <View style={[isNew ? shadow.lift : shadow.sm, { borderRadius: radius, backgroundColor: colors.surface }]}>
+      <View className="overflow-hidden bg-surface" style={{ borderRadius: radius }}>
         {onPress ? (
           <Pressable
             onPress={onPress}
