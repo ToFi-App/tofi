@@ -424,6 +424,8 @@ export const newTabs = {
     near: '#6FBCAF',
     ground: '#F1F6F4',
   },
+  /** The headers of Net Worth's account groups: whole colours, never thinned with white, which turns them milky. White words on them. */
+  accountGroups: { cash: '#0F766E', investments: '#1B6FD0', credit: '#D6315A' },
   /** Net Worth, by which way its chart went: white behind the chart, easing into the page under it (ChartPageFade). */
   chartPage: {
     up: { top: '#FFFFFF', page: '#F1F6F4' },
