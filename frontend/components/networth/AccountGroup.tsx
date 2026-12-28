@@ -11,12 +11,13 @@ import { formatMaskableAmount } from '@/lib/format/money'
  * Each kind of money's mark and header colours. Cash and investments wear the colours their header
  * bands always had (GROUP_COLORS, the holdings map's scale): warm grey and blue, the band in the
  * lighter shade and the words in the deeper. A grey band takes twice the tint, or it barely shows.
- * What's owed stays rose. The redesigned page has a tint of its own, so its bands are deeper.
+ * What's owed stays rose. The redesigned page has a tint of its own, so its bands are deeper, about as far as the words
+ * on grey and blue stay readable (4.5:1).
  */
 export const GROUP_MARKS = {
-  cash: { icon: 'wallet-outline', color: GROUP_COLORS.cash.fill, bandOpacity: 0.2, newBandOpacity: 0.34, textColor: GROUP_COLORS.cash.text },
-  investments: { icon: 'trending-up', color: GROUP_COLORS.investment.fill, bandOpacity: 0.1, newBandOpacity: 0.26, textColor: GROUP_COLORS.investment.text },
-  credit: { icon: 'card-outline', color: colors.expense, bandOpacity: undefined, newBandOpacity: 0.2, textColor: colors.textPrimary },
+  cash: { icon: 'wallet-outline', color: GROUP_COLORS.cash.fill, bandOpacity: 0.2, newBandOpacity: 0.6, textColor: GROUP_COLORS.cash.text },
+  investments: { icon: 'trending-up', color: GROUP_COLORS.investment.fill, bandOpacity: 0.1, newBandOpacity: 0.5, textColor: GROUP_COLORS.investment.text },
+  credit: { icon: 'card-outline', color: colors.expense, bandOpacity: undefined, newBandOpacity: 0.4, textColor: colors.textPrimary },
 } as const
 
 export type AccountGroupKind = keyof typeof GROUP_MARKS
