@@ -695,8 +695,8 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
   - **The year in review** at the top, while it's on.
   - **Budget** (`BudgetProgress`), the largest: what's left, over a bar of what's spent, with how that stands
     against an even pace in words.
-  - **Savings and spending** (`MonthGlance`): two half-width cards on one layout, so they weigh the same: title, figure,
-    caption and a picture in solid colour, all from the title's edge. Savings is a block of dots, 2% of income each, green
+  - **Savings and spending** (`MonthGlance`): two half-width cards on one layout, so they weigh the same: title, figure
+    with a word beside it, and a picture in solid colour, all from the title's edge. Savings is a block of dots, 2% of income each, green
     for what was kept, or rose for how far spending went past it. Spending is two bars, this month over last month to the
     same day, teal while it's the shorter and amber once it's the longer. They open nothing, so they have no arrow; every
     card that does has one.
