@@ -221,6 +221,9 @@ export function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
 
+/** Behind form fields and the choices not picked: a pale wash of teal. */
+export const fieldFill = hexToRgba(colors.primary, 0.08)
+
 /**
  * The solid colour `hex` at `alpha` produces when laid over `baseHex` — what a translucent tint
  * actually looks like on screen. For overlays that must match a tinted background exactly, such as

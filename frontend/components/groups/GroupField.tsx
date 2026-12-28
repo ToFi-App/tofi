@@ -77,7 +77,6 @@ export function GroupField({ itemId, memberRef }: { itemId: string; memberRef: M
             key={group.id}
             label={group.name}
             selected={group.id === currentGroupId}
-            color={group.color}
             onPress={() => void choose(group.id)}
           />
         ))}

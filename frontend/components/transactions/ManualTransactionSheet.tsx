@@ -10,7 +10,7 @@ import { TextField } from '@/components/ui/TextField'
 import { ChoiceChip, ChoiceChips } from '@/components/ui/ChoiceChip'
 import { FormSection, ToggleRow } from '@/components/ui/FormSection'
 import { Button } from '@/components/ui/Button'
-import { colors, hexToRgba } from '@/constants/theme'
+import { colors, fieldFill, hexToRgba } from '@/constants/theme'
 import { formatAmount } from '@/lib/format/money'
 import { TRANSFER_TYPES } from '@/lib/transfers/registry'
 import type { FeedItem } from '@/lib/transactions/resolveFeed'
@@ -222,7 +222,7 @@ export function ManualTransactionSheet({
             />
           ) : (
             <>
-              <Pressable onPress={() => setShowAndroidPicker(true)} className="h-[48px] justify-center rounded-full bg-surfaceRaised px-4">
+              <Pressable onPress={() => setShowAndroidPicker(true)} className="h-[48px] justify-center rounded-full px-4" style={{ backgroundColor: fieldFill }}>
                 <Text className="font-sans text-base text-textPrimary">{date}</Text>
               </Pressable>
               {showAndroidPicker ? (

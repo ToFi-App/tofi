@@ -11,7 +11,7 @@ import { FormSection, ToggleRow } from '@/components/ui/FormSection'
 import { Button } from '@/components/ui/Button'
 import { TextField } from '@/components/ui/TextField'
 import { formatAmount } from '@/lib/format/money'
-import { colors, hexToRgba } from '@/constants/theme'
+import { colors, fieldFill, hexToRgba } from '@/constants/theme'
 import { TRANSFER_TYPES } from '@/lib/transfers/registry'
 import type { FeedItem, FeedLink } from '@/lib/transactions/resolveFeed'
 import type { Category, Subcategory, TransferKind } from '@/types/domain'
@@ -130,12 +130,13 @@ export function TransactionDetailSheet({ sheetScroll, item, categories, subcateg
             onPress={() => setPickerOpen((open) => !open)}
             accessibilityRole="button"
             accessibilityState={{ expanded: pickerOpen }}
-            className="h-[48px] flex-row items-center justify-between rounded-full bg-surfaceRaised pl-2 pr-4"
+            className="h-[48px] flex-row items-center justify-between rounded-full pl-2 pr-4"
+            // Washed in the category's own colour, its icon on white.
+            style={{ backgroundColor: selectedCategory ? hexToRgba(selectedCategory.color, 0.14) : fieldFill }}
           >
             <View className="flex-row items-center gap-2">
               <View
-                className="h-8 w-8 items-center justify-center rounded-full"
-                style={{ backgroundColor: hexToRgba(selectedCategory?.color ?? colors.textMuted, 0.18) }}
+                className="h-8 w-8 items-center justify-center rounded-full bg-surface"
               >
                 <CategoryIcon icon={selectedCategory?.icon ?? null} size={16} color={selectedCategory?.color} />
               </View>

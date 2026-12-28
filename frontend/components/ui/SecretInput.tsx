@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useState } from 'react'
 import { Pressable, Text, TextInput, View } from 'react-native'
-import { colors, fontFamily, fontSize } from '@/constants/theme'
+import { colors, fieldFill, fontFamily, fontSize } from '@/constants/theme'
 
 interface SecretInputProps {
   value: string
@@ -17,14 +17,14 @@ export function SecretInput({ value, onChangeText, error, placeholder }: SecretI
   const [isRevealed, setIsRevealed] = useState(false)
 
   const showPlaintext = isRevealed && isFocused
-  const borderColor = error ? colors.expense : isFocused ? colors.primary : colors.surfaceRaised
+  const borderColor = error ? colors.expense : isFocused ? colors.primary : 'transparent'
 
   return (
     <View className="gap-2">
       <Text className="font-sansSemi text-sm text-textPrimary">Secret</Text>
       <View
-        style={{ borderColor }}
-        className="h-[48px] flex-row items-center rounded-full border bg-surfaceRaised px-4"
+        style={{ borderColor, backgroundColor: fieldFill }}
+        className="h-[48px] flex-row items-center rounded-full border px-4"
       >
         <TextInput
           value={value}
@@ -71,7 +71,7 @@ export function SavedSecretPlaceholder({ onReplace }: { onReplace: () => void })
   return (
     <View className="gap-2">
       <Text className="font-sansSemi text-sm text-textPrimary">Secret</Text>
-      <View className="h-[48px] flex-row items-center justify-between rounded-full bg-surfaceRaised px-4">
+      <View className="h-[48px] flex-row items-center justify-between rounded-full px-4" style={{ backgroundColor: fieldFill }}>
         <Text className="font-mono text-base text-textMuted">••••••••••••••••••••••••••••</Text>
         <Pressable onPress={onReplace} hitSlop={8}>
           <Text className="font-sansMed text-sm text-primary">Replace</Text>

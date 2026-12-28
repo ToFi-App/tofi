@@ -634,7 +634,7 @@ Triggered by FAB `+` on the Transactions screen, or tapping a manual transaction
   [ Save Transaction ]
 ```
 
-- Transaction sheets are plain sections on the sheet (`FormSection`), set apart by space rather than boxes, in steps of 8: 24 at the sides and between sections, 8 between a label, its field and its choices. Fields are 48pt with a soft grey fill and round ends, no outline until they're typed in; choices are 32pt chips in the same fill (`ChoiceChip`), teal once picked
+- Transaction sheets are plain sections on the sheet (`FormSection`), set apart by space rather than boxes, in steps of 8: 24 at the sides and between sections, 8 between a label, its field and its choices. Fields are 48pt with round ends in a pale teal (`fieldFill`), no outline until they're typed in, and the category's in a wash of its own colour; choices are 32pt chips in the same pale teal (`ChoiceChip`), solid teal once picked
 - Amount input: large, display font, centers in the field — primary focus on open
 - Expense type: amount shown in `expense` color. Income type: `income` color
 - Date field taps to inline date picker (iOS DateTimePicker)

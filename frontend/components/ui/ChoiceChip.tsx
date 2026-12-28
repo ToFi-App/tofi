@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { colors, hexToRgba } from '@/constants/theme'
+import { colors, fieldFill } from '@/constants/theme'
 
-/** One of a few answers to pick between, filled like the fields it sits under and in `color` once picked. */
-export function ChoiceChip({ label, selected, color = colors.primary, onPress }: { label: string; selected: boolean; color?: string; onPress: () => void }) {
+/** One of a few answers to pick between, in the fields' pale teal and solid once picked. */
+export function ChoiceChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
@@ -11,9 +11,9 @@ export function ChoiceChip({ label, selected, color = colors.primary, onPress }:
       accessibilityState={{ selected }}
       hitSlop={4}
       className="h-[32px] justify-center rounded-full px-3"
-      style={{ backgroundColor: selected ? hexToRgba(color, 0.12) : colors.surfaceRaised }}
+      style={{ backgroundColor: selected ? colors.primary : fieldFill }}
     >
-      <Text className="font-sansMed text-sm" style={{ color: selected ? color : colors.textPrimary }}>
+      <Text className="font-sansMed text-sm" style={{ color: selected ? colors.textInverse : colors.primary }}>
         {label}
       </Text>
     </Pressable>
