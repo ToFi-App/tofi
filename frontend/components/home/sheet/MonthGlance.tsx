@@ -4,7 +4,7 @@ import { TABULAR, Widget, WidgetRow } from '@/components/widgets/Widget'
 import { colors, fontSize, hexToRgba, newTabsType } from '@/constants/theme'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { totalThrough, type MonthComparison } from '@/lib/budgets/monthComparison'
-import { wholeDollars } from '@/lib/format/money'
+import { shortDollars, wholeDollars } from '@/lib/format/money'
 import { fitScale } from '@/lib/home/fitScale'
 import { formatSavingsRate, savingsRate } from '@/lib/home/savingsRate'
 import { monthName, shiftMonth, type YearMonth } from '@/lib/transactions/filterByMonth'
@@ -57,7 +57,7 @@ function SavedTile({ income, expense }: { income: number; expense: number }) {
     <Tile
       title="Savings"
       // In dollars once it's over, as the budget is.
-      figure={rate == null ? '—' : rate < 0 ? wholeDollars(expense - income, isMasked) : formatSavingsRate(rate)}
+      figure={rate == null ? '—' : rate < 0 ? shortDollars(expense - income, isMasked) : formatSavingsRate(rate)}
       caption={rate == null ? 'No income' : rate < 0 ? 'over' : 'kept'}
       accessibilityLabel={rate == null ? 'Savings rate. No income yet this month' : `Savings rate ${formatSavingsRate(rate, { spoken: true })} of income`}
     >
@@ -89,15 +89,15 @@ function SpendingTile({ month, comparison }: { month: YearMonth; comparison: Mon
   const isLevel = Math.abs(gap) <= before * ABOUT_THE_SAME
   const highest = Math.max(spent, before, 1)
   const isAhead = hasBefore && gap > 0 && !isLevel
-  const figure = !hasBefore ? wholeDollars(spent, isMasked) : isLevel ? 'Level' : wholeDollars(Math.abs(gap), isMasked)
+  const amount = hasBefore ? Math.abs(gap) : spent
   const direction = gap < 0 ? 'less' : 'more'
   return (
     <Tile
       title="Spending"
-      figure={figure}
+      figure={hasBefore && isLevel ? 'Level' : shortDollars(amount, isMasked)}
       // The bars name the months.
       caption={!hasBefore ? 'spent' : isLevel ? 'so far' : direction}
-      accessibilityLabel={`Spending. ${figure} ${!hasBefore ? 'spent' : `${isLevel ? 'with' : `${direction} than`} ${previousName} by this day`}`}
+      accessibilityLabel={`Spending. ${hasBefore && isLevel ? 'Level' : wholeDollars(amount, isMasked)} ${!hasBefore ? 'spent' : `${isLevel ? 'with' : `${direction} than`} ${previousName} by this day`}`}
     >
       <View style={{ gap: BAR_GAP }}>
         <Bar name={monthName(month)} share={spent / highest} color={isAhead ? colors.warning : colors.primary} ink={colors.textInverse} />

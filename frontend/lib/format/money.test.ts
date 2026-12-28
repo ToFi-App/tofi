@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatAmount, formatCompactAmount } from './money'
+import { MASKED_AMOUNT, formatAmount, formatCompactAmount, shortDollars } from './money'
 
 describe('formatCompactAmount', () => {
   it('keeps small amounts in full precision', () => {
@@ -28,5 +28,17 @@ describe('formatCompactAmount', () => {
 
   it('keeps the sign outside the symbol', () => {
     expect(formatCompactAmount(-39358.13)).toBe('-$39.36k')
+  })
+})
+
+describe('shortDollars', () => {
+  it('keeps whole dollars while they are short', () => {
+    expect([0, 305.3, 9999.4].map((n) => shortDollars(n))).toEqual(['$0', '$305', '$9,999'])
+  })
+  it('goes to three figures from ten thousand, counting what rounds up to it', () => {
+    expect([9999.6, 12_400, 39_358, 151_100, 999_999, 1_234_567].map((n) => shortDollars(n))).toEqual(['$10k', '$12.4k', '$39.4k', '$151k', '$1M', '$1.23M'])
+  })
+  it('hides the amount when asked', () => {
+    expect(shortDollars(12_400, true)).toBe(MASKED_AMOUNT)
   })
 })
