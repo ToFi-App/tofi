@@ -715,7 +715,8 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
 - **The tabs are one walk through the same land in a day.** Home sets out among the hills in the early morning; Calendar is
   further along at midday; Net Worth is the lookout, with every ridge crossed so far in view behind it. The ridges are
   always real: a month's spending, day by day.
-- **Net Worth** stands over the last six months as ridges, oldest farthest off (`LookoutBackdrop`). The farthest start
+- **Net Worth** stands over the last six months as ridges, oldest farthest off (`LookoutBackdrop`). Each is turned
+  and set on land of its own (`ridgeInView`), or they'd stack up as one line: every month opens with the rent. The farthest start
   behind the chart, only just off the page's white, so its line and fill are still the only colour there; they gain
   theirs as they come down past it to the cards. Their light follows the line: day while it's up, golden hour while it's
   down. Under the chart is the Accounts card, whose groups carry the totals; there's no separate card for what's owned

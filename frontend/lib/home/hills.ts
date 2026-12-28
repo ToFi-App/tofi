@@ -68,3 +68,42 @@ export function ridgePath({ heights, width, baseY, rise, floorY, seed }: Ridge):
   }
   return `${path} L ${width} ${floorY} Z`
 }
+
+/** How far round each ridge is turned, as a share of its month: uneven, so no two neighbours line up. */
+const TURNS = [0.12, 0.58, 0.34, 0.8, 0.22, 0.66]
+/** How much of a ridge is the month itself; the rest is the land it lies on. */
+const OWN = 0.5
+/** How far a day spreads into those beside it here, in days: from this far off a big one is a hill, not a spike. */
+const HAZE = 3
+
+/**
+ * One month's heights for a view of several behind each other. Left as they are, months stack up as one line drawn over
+ * and over: they all open with the rent. So each is turned to start on a different day, every other one is seen from
+ * its far side, and each lies on broad land of its own. Its peaks are still its biggest days.
+ */
+export function ridgeInView(heights: number[], index: number): number[] {
+  const count = heights.length
+  if (count === 0) return []
+  const turn = Math.round(TURNS[index % TURNS.length] * count)
+  const seen = index % 2 === 0 ? heights : [...heights].reverse()
+  // Round the end of the month and on from its start, since a turned one has its join in the middle.
+  const soft = (day: number) => {
+    let total = 0
+    let weights = 0
+    for (let off = -HAZE * 2; off <= HAZE * 2; off++) {
+      const weight = Math.exp(-(off ** 2) / (2 * HAZE ** 2))
+      total += weight * seen[(day + off + count * 2) % count]
+      weights += weight
+    }
+    return total / weights
+  }
+  const smooth = seen.map((_, day) => soft(day))
+  // Spreading lowers it; put back to the height of its biggest day.
+  const lift = Math.max(...seen) / Math.max(0.001, ...smooth)
+  return seen.map((_, i) => {
+    const across = i / Math.max(1, count - 1)
+    // One or two wide hills across the page, set differently for each ridge.
+    const land = 0.5 + 0.36 * Math.sin(across * Math.PI * (2.1 + (index % 3) * 0.55) + index * 2.3) + 0.14 * Math.sin(across * Math.PI * 5.2 + index * 4.1)
+    return Math.min(1, OWN * smooth[(i + turn) % count] * lift + (1 - OWN) * land)
+  })
+}

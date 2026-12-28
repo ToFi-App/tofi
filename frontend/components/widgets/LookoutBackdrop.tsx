@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { View, useWindowDimensions } from 'react-native'
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg'
 import { newTabs } from '@/constants/theme'
-import { dayHeights, ridgePath } from '@/lib/home/hills'
+import { dayHeights, ridgeInView, ridgePath } from '@/lib/home/hills'
 
 /**
  * Just under the chart's range buttons, from the top of the scrolling page. The same on Overview and Investments, whose
@@ -13,10 +13,10 @@ export const LOOKOUT_Y = 484
  * Where each ridge's foot is against that, farthest first. Three start behind the chart, from its middle down, and three
  * under it, behind the cards.
  */
-const FEET = [-138, -84, -30, 34, 112, 214]
+const FEET = [-112, -62, -6, 62, 142, 246]
 /** How high the farthest rises over its foot, and how much more each nearer one does. */
-const RISE = 26
-const NEARER = 5
+const RISE = 58
+const NEARER = 7
 /** How far under the nearest ridge it takes to become the page. */
 const SETTLE = 220
 /** Over the page too, so pulling down to refresh shows no edge. */
@@ -41,7 +41,7 @@ export function LookoutBackdrop({ months, tint, y = LOOKOUT_Y }: { months: numbe
   const ridges = useMemo(() => {
     const biggest = Math.max(0, ...months.flat())
     return months.map((days, i) =>
-      ridgePath({ heights: dayHeights(days, biggest), width, baseY: y + FEET[skipped + i], rise: RISE + NEARER * (skipped + i), floorY: height, seed: 3 + i * 2 }),
+      ridgePath({ heights: ridgeInView(dayHeights(days, biggest), i), width, baseY: y + FEET[skipped + i], rise: RISE + NEARER * (skipped + i), floorY: height, seed: 3 + i * 2 }),
     )
   }, [months, width, y, height, skipped])
   const colorOf = (i: number) => colors[skipped + i]
