@@ -109,44 +109,32 @@ export const heroGradient = {
 } as const
 
 /**
- * The backdrop of the paywall and of Settings' plan card (AuroraBackdrop): the brand's mint with the same sky, lemon and lilac the app's
+ * The backdrop of the tour and of Settings' plan card (AuroraBackdrop): the brand's mint with the same sky, lemon and lilac the app's
  * other backdrops hint at, here at full strength, and plain white by the foot of the page.
  */
 export const auroraBackdrop = {
   stops: ['#DDF6EC', '#FFFFFF'],
   pools: { mint: '#8FE3CF', sky: '#A9D8FF', lemon: '#FFF0A3', lilac: '#D9CCFF' },
   strength: 1,
-  // The same colours a few shades deeper, for the plan card: at the paywall's lightness a small card
+  // The same colours a few shades deeper, for the plan card: at the tour's lightness a small card
   // glows against the white page around it. Dark text still clears 7:1 on every one.
   card: {
     stops: ['#BADFD2', '#E6EFEC'],
     pools: { mint: '#78C9B4', sky: '#8DBCE4', lemon: '#EBD88C', lilac: '#BDAFE6' },
   },
-  // Behind the paywall's glass: colour all the way down, since glass over plain white shows nothing.
-  glass: {
-    stops: ['#D3F3E8', '#E3F1FB'],
-    pools: { mint: '#7FDDC6', sky: '#9BCFFF', lemon: '#FFE98A', lilac: '#CDBBFF' },
-  },
 } as const
 
-/** The paywall's panes of glass (GlassPane), and what sits on them. */
+/** The paywall's glass over its photo (GlassPane): neutral, so the photo is the only colour behind the type. */
 export const glassPane = {
-  /** Light falling across a pane from its top left. */
-  sheen: ['rgba(255,255,255,0.62)', 'rgba(255,255,255,0.28)'],
-  /** Whiter on the floating pane, so what scrolls beneath doesn't muddy its text. */
-  floatingSheen: ['rgba(255,255,255,0.6)', 'rgba(255,255,255,0.3)'],
-  /** Corners on the 8pt grid. A control 16 in from the dock's edge shares its centre of curvature. */
+  /** Light falling across a pane from its top left. White enough that the photo never muddies small text. */
+  sheen: ['rgba(255,255,255,0.8)', 'rgba(255,255,255,0.6)'],
+  rim: 'rgba(255,255,255,0.9)',
+  /** The same white cast in Liquid Glass. */
+  liquidTint: 'rgba(255,255,255,0.6)',
+  /** Corners on the 8pt grid. A control 16 in from the card's edge shares its centre of curvature. */
   radius: { pane: 32, inset: 16 },
-  rim: 'rgba(255,255,255,0.85)',
-  /** A white cast in Liquid Glass, so small dark text on it stays easy to read. */
-  liquidTint: 'rgba(255,255,255,0.45)',
-  /** A control resting on a pane, not chosen. */
-  inset: 'rgba(255,255,255,0.42)',
-  /** The two panes fanned out behind the paywall's badge. */
-  fan: {
-    left: ['rgba(15,118,110,0.45)', 'rgba(127,221,198,0.35)'],
-    right: ['rgba(155,135,245,0.5)', 'rgba(155,207,255,0.4)'],
-  },
+  /** Shows for the moment before the photo draws. */
+  photoBase: '#D3DDEA',
 } as const
 
 /** The artwork of the plan badges (PlanBadge): the gift of a free trial, the gem of a paid plan. */

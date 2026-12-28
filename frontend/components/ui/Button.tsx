@@ -5,7 +5,7 @@ import { haptics } from '@/lib/ui/haptics'
 interface ButtonProps {
   label: string
   onPress: () => void
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'ink'
   disabled?: boolean
   loading?: boolean
   /** 'large' is a 56pt capsule, for the one action a whole screen leads to. */
@@ -24,6 +24,7 @@ export function Button({ label, onPress, variant = 'primary', disabled, loading,
     secondary: 'bg-controlFill',
     ghost: 'bg-transparent',
     danger: 'bg-expense',
+    ink: 'bg-textPrimary',
   }[variant]
 
   const textClass = {
@@ -31,6 +32,7 @@ export function Button({ label, onPress, variant = 'primary', disabled, loading,
     secondary: 'text-textPrimary',
     ghost: 'text-primary',
     danger: 'text-textInverse',
+    ink: 'text-textInverse',
   }[variant]
 
   return (
@@ -48,7 +50,7 @@ export function Button({ label, onPress, variant = 'primary', disabled, loading,
     >
       {loading ? (
         <ActivityIndicator
-          color={variant === 'primary' || variant === 'danger' ? colors.textInverse : colors.primary}
+          color={variant === 'primary' || variant === 'danger' || variant === 'ink' ? colors.textInverse : colors.primary}
         />
       ) : (
         <Text className={`font-sansSemi text-base ${textClass}`} style={labelStyle}>{label}</Text>

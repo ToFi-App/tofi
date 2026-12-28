@@ -1,11 +1,9 @@
 import { useEffect, useState, type ComponentProps, type ReactNode } from 'react'
 import { router } from 'expo-router'
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native'
+import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { colors, glassPane, paywallType, spacing } from '@/constants/theme'
+import { colors, glassPane, paywallType, shadow, spacing } from '@/constants/theme'
 import { PRIVACY_POLICY_URL, TERMS_URL } from '@/constants/links'
-import { AuroraBackdrop } from '@/components/subscription/AuroraBackdrop'
-import { GlassBadge } from '@/components/subscription/GlassBadge'
 import { PlanChoice } from '@/components/subscription/PlanChoice'
 import { TourLink } from '@/components/subscription/TourLink'
 import { Button } from '@/components/ui/Button'
@@ -19,14 +17,16 @@ import { trialReminderDate } from '@/lib/subscription/trialReminder'
 import { haptics } from '@/lib/ui/haptics'
 
 const DAY_MS = 24 * 60 * 60 * 1000
-const ICON_SIZE = 32
+const ICON_SIZE = 24
+const APP_ICON_SIZE = 64
 /**
- * Heights that decide what fits above the dock, so the points never slide under it. The dock's is fixed here rather
- * than measured: it grows once the prices load, and the badge would vanish as they did.
+ * Heights that decide whether the app icon fits above the card. The card's is fixed here rather than measured: it
+ * grows once the prices load, and the icon would vanish as they did.
  */
-const DOCK_HEIGHT = 312
-const ROOM_FOR_BADGE = 384
-const ROOM_FOR_WIDE_GAPS = 408
+const CARD_HEIGHT = 440
+const ROOM_FOR_ICON = 208
+/** The plans and the button, held open while the prices load. */
+const OFFER_HEIGHT = 184
 
 interface Point {
   icon: ComponentProps<typeof Ionicons>['name']
@@ -41,34 +41,27 @@ const BENEFITS: Point[] = [
   { icon: 'checkmark-circle', title: 'Cancel any time' },
 ]
 
-/** The points down the page, one line each. A trial's are joined by a line, since they happen in that order. */
+/** The points down the card, one line each. A trial's are joined by a line, since they happen in that order. */
 function Points({ points, isTimeline }: { points: Point[]; isTimeline: boolean }) {
   return (
-    <GlassPane radius={glassPane.radius.pane} style={{ padding: spacing[4] }}>
-      {points.map(({ icon, title, date }, i) => {
-        // The first step of a trial is happening now, the rest are still to come.
-        const isFilled = isTimeline && i === 0
-        return (
-          <View key={title}>
-            {i > 0 ? (
-              <View className="h-4 items-center" style={{ width: ICON_SIZE }}>
-                {isTimeline ? <View className="w-0.5 flex-1" style={{ backgroundColor: colors.primary, opacity: 0.4 }} /> : null}
-              </View>
-            ) : null}
-            <View className="flex-row items-center gap-4" accessible>
-              <View
-                className="items-center justify-center rounded-full"
-                style={{ width: ICON_SIZE, height: ICON_SIZE, backgroundColor: isFilled ? colors.primary : glassPane.rim }}
-              >
-                <Ionicons name={icon} size={16} color={isFilled ? colors.textInverse : colors.primary} />
-              </View>
-              <Text className="flex-1 text-textPrimary" style={paywallType.title}>{title}</Text>
-              {date ? <Text className="text-textPrimary" style={paywallType.title}>{date}</Text> : null}
+    <View>
+      {points.map(({ icon, title, date }, i) => (
+        <View key={title}>
+          {i > 0 ? (
+            <View className="h-4 items-center py-0.5" style={{ width: ICON_SIZE }}>
+              {isTimeline ? <View className="w-px flex-1 bg-textMuted" /> : null}
             </View>
+          ) : null}
+          <View className="flex-row items-center gap-4" accessible>
+            <View className="items-center justify-center" style={{ width: ICON_SIZE, height: ICON_SIZE }}>
+              <Ionicons name={icon} size={20} color={colors.textPrimary} />
+            </View>
+            <Text className="flex-1 text-textPrimary" style={paywallType.title}>{title}</Text>
+            {date ? <Text className="text-textSecondary" style={paywallType.title}>{date}</Text> : null}
           </View>
-        )
-      })}
-    </GlassPane>
+        </View>
+      ))}
+    </View>
   )
 }
 
@@ -113,7 +106,7 @@ function CloseButton({ onClose, disabled }: { onClose: () => void; disabled: boo
       accessibilityState={{ disabled }}
       className="active:opacity-60"
     >
-      <GlassPane layer="floating" radius={CLOSE_SIZE / 2} style={{ width: CLOSE_SIZE, height: CLOSE_SIZE }}>
+      <GlassPane radius={CLOSE_SIZE / 2} style={{ width: CLOSE_SIZE, height: CLOSE_SIZE }}>
         <View className="flex-1 items-center justify-center">
           <Ionicons name="close" size={24} color={colors.textPrimary} />
         </View>
@@ -135,16 +128,16 @@ interface PaywallProps {
 }
 
 /**
- * What a plan gives or how the trial works, on a pane of glass, scrolling under a floating glass dock with the
- * plans and one button. Everything about price comes from Apple. App Review needs each plan's price and length, and the Terms and Privacy links, to stay on it.
+ * A photo with the app's icon and the offer on it, over one glass card: what a plan gives or how the trial works, the
+ * plans, and one button. Everything about price comes from Apple. App Review needs each plan's price and length, and
+ * the Terms and Privacy links, to stay on it.
  */
 export function Paywall({ onActive, onClose, endedPlan, insets, children }: PaywallProps) {
   const [cycle, setCycle] = useState<PlanCycle>('monthly')
   const { isAvailable, offers, loadFailed, retry, busy, error, dismissError, buy, restore } = usePlanPurchase(onActive)
   const canRemind = useCanRemind()
   const bottomGap = Math.max(insets.bottom, spacing[2])
-  const room = useWindowDimensions().height - insets.top - bottomGap - DOCK_HEIGHT
-  const [dockHeight, setDockHeight] = useState(0)
+  const room = useWindowDimensions().height - insets.top - bottomGap - CARD_HEIGHT
   const offer = offers?.find((o) => o.cycle === cycle) ?? offers?.[0]
 
   const trialEnds = offer?.trialDays ? new Date(Date.now() + offer.trialDays * DAY_MS) : null
@@ -163,71 +156,75 @@ export function Paywall({ onActive, onClose, endedPlan, insets, children }: Payw
   const trialLength = offer?.trialDays ? `${offer.trialDays} ${offer.trialDays === 1 ? 'day' : 'days'}` : null
 
   return (
-    <View className="flex-1">
-      <AuroraBackdrop tone="glass" />
-      <View className="flex-1" style={{ paddingTop: insets.top }}>
-        <ScrollView
-          contentContainerStyle={{ flexGrow: 1, paddingBottom: dockHeight + spacing[2] }}
-          contentContainerClassName={`justify-center px-4 ${room >= ROOM_FOR_WIDE_GAPS ? 'gap-6 pt-2' : 'gap-4'}`}
-          scrollIndicatorInsets={{ bottom: dockHeight }}
-          alwaysBounceVertical={false}
-        >
-          <View className="items-center gap-4">
-            {room >= ROOM_FOR_BADGE ? <GlassBadge kind={trialEnds || endedPlan?.period === 'trial' ? 'trial' : 'paid'} /> : null}
-            <View className="gap-2 self-stretch">
-              <Text
-                accessibilityRole="header"
-                numberOfLines={2}
-                adjustsFontSizeToFit
-                className="text-center text-textPrimary"
-                style={paywallType.display}
-              >
-                {trialLength
-                  ? `Try ToFi\nfree for ${trialLength}`
-                  : endedPlan
-                    ? `Your ${endedPlan.period === 'trial' ? 'trial' : 'plan'} ended`
-                    : 'Your money\nin one place'}
-              </Text>
-              {endedPlan?.connectionsRemovedAt ? (
-                <Text className="text-center text-textPrimary" style={paywallType.title}>{accountsBackBy(endedPlan.connectionsRemovedAt)}</Text>
-              ) : null}
-            </View>
-          </View>
-          <Points points={points} isTimeline={trialEnds !== null} />
-          {children}
-        </ScrollView>
-      </View>
-
-      {/* Pinned with the button, so nobody can buy without seeing which plan is chosen. */}
-      <View
-        className="absolute inset-x-0 bottom-0 px-4"
-        style={{ paddingBottom: bottomGap }}
-        onLayout={(e) => setDockHeight(e.nativeEvent.layout.height)}
-        pointerEvents="box-none"
+    <View className="flex-1" style={{ backgroundColor: glassPane.photoBase }}>
+      <Image
+        source={require('../../assets/paywall/coast.jpg')}
+        resizeMode="cover"
+        accessible={false}
+        accessibilityIgnoresInvertColors
+        style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]}
+      />
+      <ScrollView
+        contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top, paddingBottom: bottomGap }}
+        contentContainerClassName="px-4"
+        alwaysBounceVertical={false}
       >
-        <GlassPane layer="floating" radius={glassPane.radius.pane}>
+        <View className="flex-1 items-center justify-center gap-4 pb-4 pt-2">
+          {room >= ROOM_FOR_ICON ? (
+            <View style={[shadow.md, { borderRadius: glassPane.radius.inset }]}>
+              <Image
+                source={require('../../assets/icon.png')}
+                accessible={false}
+                accessibilityIgnoresInvertColors
+                style={{ width: APP_ICON_SIZE, height: APP_ICON_SIZE, borderRadius: glassPane.radius.inset }}
+              />
+            </View>
+          ) : null}
+          <View className="gap-2 self-stretch">
+            <Text
+              accessibilityRole="header"
+              numberOfLines={2}
+              adjustsFontSizeToFit
+              className="text-center text-textPrimary"
+              style={paywallType.display}
+            >
+              {trialLength
+                ? `Try ToFi\nfree for ${trialLength}`
+                : endedPlan
+                  ? `Your ${endedPlan.period === 'trial' ? 'trial' : 'plan'} ended`
+                  : 'Your money\nin one place'}
+            </Text>
+            {endedPlan?.connectionsRemovedAt ? (
+              <Text className="text-center text-textPrimary" style={paywallType.title}>{accountsBackBy(endedPlan.connectionsRemovedAt)}</Text>
+            ) : null}
+          </View>
+        </View>
+
+        <GlassPane radius={glassPane.radius.pane}>
           <View className="gap-4 p-4">
-            {/* A message takes the tour's spot while it's up. Pinned, so a small screen doesn't hide it behind the plans. */}
+            <Points points={points} isTimeline={trialEnds !== null} />
+            {/* A message takes the tour's spot while it's up, right above the plans it's about. */}
             {error ? (
               <ErrorBanner message={error} onDismiss={dismissError} messageStyle={paywallType.title} />
             ) : (
-              <TourLink onPress={() => router.push('/tour')} labelStyle={paywallType.title} />
+              <TourLink onPress={() => router.push('/tour')} tone="ink" labelStyle={paywallType.title} />
             )}
             {!isAvailable ? (
               <Text className="py-4 text-center text-textPrimary" style={paywallType.title}>Update ToFi from the App Store to start a plan.</Text>
             ) : loadFailed && !offers ? (
               <>
                 <Text className="text-center text-textPrimary" style={paywallType.title}>Couldn’t reach the App Store.</Text>
-                <Button size="large" labelStyle={paywallType.title} label="Try Again" onPress={retry} />
+                <Button variant="ink" size="large" labelStyle={paywallType.title} label="Try Again" onPress={retry} />
               </>
             ) : !offers || !offer ? (
-              <View className="py-8">
-                <ActivityIndicator color={colors.primary} />
+              <View className="justify-center" style={{ height: OFFER_HEIGHT }}>
+                <ActivityIndicator color={colors.textPrimary} />
               </View>
             ) : (
               <>
                 <PlanChoice offers={offers} selected={offer.cycle} onSelect={setCycle} disabled={busy !== null} />
                 <Button
+                  variant="ink"
                   size="large"
                   labelStyle={paywallType.title}
                   label={trialEnds ? 'Start Free Trial' : `Subscribe for ${perCycle(offer)}`}
@@ -242,6 +239,7 @@ export function Paywall({ onActive, onClose, endedPlan, insets, children }: Payw
                 ) : null}
               </>
             )}
+            {children}
             <View className="flex-row justify-between">
               {isAvailable ? (
                 <FooterLink label={busy === 'restoring' ? 'Restoring…' : 'Restore Purchases'} onPress={restore} disabled={busy !== null} />
@@ -255,7 +253,7 @@ export function Paywall({ onActive, onClose, endedPlan, insets, children }: Payw
             </View>
           </View>
         </GlassPane>
-      </View>
+      </ScrollView>
 
       {/* Last, so the page scrolls beneath it. */}
       {onClose ? (

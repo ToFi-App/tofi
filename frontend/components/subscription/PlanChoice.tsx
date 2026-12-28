@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { colors, glassPane, paywallType, shadow } from '@/constants/theme'
+import { colors, glassPane, paywallType } from '@/constants/theme'
 import { perCycle, type PlanCycle, type PlanOffer } from '@/lib/subscription/purchases'
 import { haptics } from '@/lib/ui/haptics'
 
@@ -43,12 +43,12 @@ export function PlanChoice({ offers, selected, onSelect, disabled }: PlanChoiceP
               // The border counts towards the 16 inside each edge.
               { borderRadius: glassPane.radius.inset, padding: 14 },
               isSelected
-                ? { borderColor: colors.primary, backgroundColor: colors.surface, ...shadow.card }
-                : { borderColor: colors.primaryHairline, backgroundColor: glassPane.inset },
+                ? { borderColor: colors.textPrimary, backgroundColor: colors.surface }
+                : { borderColor: 'transparent', backgroundColor: colors.controlFill },
             ]}
           >
             {savings ? (
-              // Over the tile's top edge: beside the name there's no room for both.
+              // Over the tile's top edge: beside the name there's no room for both. The screen's one spot of brand colour.
               <View className="absolute -top-3 right-2 h-6 justify-center rounded-full bg-primary px-2">
                 <Text className="text-textInverse" style={paywallType.caption}>Save {savings}%</Text>
               </View>
@@ -57,7 +57,7 @@ export function PlanChoice({ offers, selected, onSelect, disabled }: PlanChoiceP
               <Ionicons
                 name={isSelected ? 'checkmark-circle' : 'ellipse-outline'}
                 size={24}
-                color={isSelected ? colors.primary : colors.textSecondary}
+                color={isSelected ? colors.textPrimary : colors.textSecondary}
                 style={{ lineHeight: 24 }}
               />
               <Text className="text-textPrimary" style={paywallType.title}>{NAMES[cycle]}</Text>

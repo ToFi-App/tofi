@@ -322,28 +322,29 @@ One 52px component (`components/ui/Button.tsx`), `borderRadius.lg`, label in `sa
 primary     primary fill, textInverse label        the main action; also the only action on an empty screen
 secondary   controlFill fill, textPrimary label      beside a primary, or an action that leaves for iOS Settings
 danger      expense fill, textInverse label        destructive
+ink         textPrimary fill, textInverse label     the paywall's button, over its photo
 ghost       no fill, primary label                 the quietest option under another button
 ```
 
 ### PlanCard (top of Settings)
 
-The subscription sits at the top of Settings as a card, not behind a row: the plan with a countdown under it ("Ending in 3 days"), connections as two figures (with a segment bar for a trial's limits), and a plain gear on the plan name's line that opens Apple's subscription screen. It wears the aurora gradient a few shades deeper than the tour's (`AuroraBackdrop tone="card"`), with a white icon well and unused bar segments. The badge is custom art (`PlanBadge`): a gift for the free trial, a cut gem for a paid plan. What unlinking costs is said in the unlink alert, not here. With no plan, or one that ended, the same card (`PlanCardFrame`) says so, shows what a plan gives as three icons, and leads to the paywall. Hidden for anyone on their own Plaid keys.
+The subscription sits at the top of Settings as a card, not behind a row: the plan with a countdown under it ("Ending in 3 days"), connections as two figures (with a segment bar for a trial's limits), and a plain gear on the plan name's line that opens Apple's subscription screen. It wears the tour's gradient a few shades deeper (`AuroraBackdrop tone="card"`), with a white icon well and unused bar segments. The badge is custom art (`PlanBadge`): a gift for the free trial, a cut gem for a paid plan. What unlinking costs is said in the unlink alert, not here. With no plan, or one that ended, the same card (`PlanCardFrame`) says so, shows what a plan gives as three icons, and leads to the paywall. Hidden for anyone on their own Plaid keys.
 
 ### Paywall
 
-Three layers of glass over a full-colour aurora (`AuroraBackdrop tone="glass"`, coloured to the foot because glass over white shows nothing):
+A photo with one glass card on it. The photo is the only atmosphere: no gradients, colour pools or tinted panes, which made it look generated.
 
-1. **Emblem** (`GlassBadge`): the plan's badge on a pane, two tinted panes fanned behind it. Dropped where it would push the points under the dock (iPhone SE and mini).
-2. **Content pane** (`GlassPane`): the trial's timeline, or what a plan gives, on a frosted system material.
-3. **Dock** (`GlassPane layer="floating"`): the tour link, both plans side by side, the button and the legal links. Content scrolls beneath it. Liquid Glass from iOS 26, the frosted material before.
+- **Photo** (`assets/paywall/coast.jpg`): a coast by Ma. Alejandra on [Unsplash](https://unsplash.com/photos/TDahcrcPhhA). To swap it, keep the top 40% light and plain for the headline, and the horizon just above the card.
+- **On the photo:** the app's icon and the headline. The icon goes where there's no room for it (iPhone SE).
+- **On the card** (`GlassPane`, Liquid Glass from iOS 26): the trial's steps or what a plan gives, the tour link, both plans side by side, the button and the legal links. Controls on it take plain fills, never glass on glass.
+
+**Colour.** Black and white. The button is `variant="ink"`, the chosen plan has a black edge and the other a grey fill. Teal appears once, on the savings tag.
 
 **Type.** One typeface, Bricolage Grotesque, used only here, in four steps (`paywallType`): display 40/48, price 24/32, title 16/24, caption 12/16. Never Inter or DM Sans beside it.
 
-**Grid.** Sizes, gaps and line heights are multiples of 8: 16 at the screen's edges and inside every pane, 24 between groups, 32pt icons, a 56pt capsule button. Pane corners are 32 and the plans' 16, so the curves are concentric.
+**Grid.** Sizes, gaps and line heights are multiples of 8: 16 at the screen's edges, inside the card and between its groups, a 64pt app icon, a 56pt capsule button. The card's corners are 32 and the plans' 16, so the curves are concentric.
 
-**Copy.** One line a point and no descriptions under them; a trial's steps carry only their dates.
-
-Only the floating layer is Liquid Glass, and controls on it take plain translucent fills, never glass on glass. The price Apple charges is the largest text on each plan, and the trial's terms sit right under its button. No countdowns, invented reviews or guilt copy, and the way out is never hidden: during onboarding, a glass close button at the top right, there from the first frame, which asks once in a plain iOS alert (Go Back, Continue).
+**Copy.** One line a point and no descriptions under them; a trial's steps carry only their dates. The price Apple charges is the largest text on each plan, and the trial's terms sit right under its button. No countdowns, invented reviews or guilt copy. The way out is never hidden: during onboarding, a glass close button at the top right, there from the first frame, which asks once in a plain iOS alert (Go Back, Continue).
 
 ### SecretInput
 
