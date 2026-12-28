@@ -7,6 +7,8 @@ import { dayHeights, ridgePath } from '@/lib/home/hills'
 
 /** As high as any one day stands where the hills are kept low, as a share of their rise: about a dear day that isn't the rent. */
 const LOW = 0.42
+/** How much further up low hills stand, so the nearest are whole over the sheet and not just their tops. */
+const LOW_LIFT = 30
 
 interface HillsBackdropProps extends MonthHills {
   /** How much of the bottom is hidden, by Home's sheet or a page's first card. */
@@ -32,7 +34,7 @@ export function HillsBackdrop({ month, previous, earlier, covered, isIncome = fa
 
   const ridges = useMemo(() => {
     const biggest = Math.max(0, ...month, ...previous, ...earlier)
-    const ground = height - covered
+    const ground = height - covered - (isLow ? LOW_LIFT : 0)
     const draw = (days: number[], baseY: number, rise: number, seed: number) =>
       ridgePath({ heights: dayHeights(days, biggest).map((h) => (isLow ? Math.min(h, LOW) : h)), width, baseY, rise, floorY: height, seed })
     return [

@@ -450,7 +450,8 @@ export type PageTintName = keyof typeof newTabs.tints
 
 /** The redesigned tabs' figures and titles, in the paywall's typeface, on 4pt line heights. */
 export const newTabsType = {
-  numeral: { fontFamily: fontFamily.brand, fontSize: 128, lineHeight: 128, letterSpacing: -7 },
+  // The face's own line height, 1.2: with less, iOS sets the figures higher in the line than Android or the web.
+  numeral: { fontFamily: fontFamily.brand, fontSize: 84, lineHeight: 101, letterSpacing: -4 },
   hero: { fontFamily: fontFamily.brand, fontSize: 52, lineHeight: 60, letterSpacing: -1.6 },
   balance: { fontFamily: fontFamily.brand, fontSize: 44, lineHeight: 52, letterSpacing: -1.3 },
   title: { fontFamily: fontFamily.brand, fontSize: 34, lineHeight: 40, letterSpacing: -1 },
