@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Pressable, ScrollView, Text, View, type ViewStyle } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { runOnJS, useAnimatedReaction, type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { colors } from '@/constants/theme'
@@ -196,6 +196,7 @@ const StripDay = memo(function StripDay({
   shadeMode: CalendarShade
   onPress: (dateKey: string) => void
 }) {
+  const isTinted = usePageTint() != null
   return (
     <View style={{ width: DAY_WIDTH, padding: 2 }}>
       <Pressable
@@ -213,6 +214,8 @@ const StripDay = memo(function StripDay({
           opacity: hasRows ? 1 : 0.35,
         }}
       >
+        {/* White under the shade on the redesigned page's blue, or it turns muddy, as in CalendarCell. */}
+        {isTinted && heat.intensity > 0 ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { right: -1, backgroundColor: colors.surface }]} /> : null}
         <DayShade id={`strip-${dateKey}`} squares={squares} heat={heat} mode={shadeMode} />
         <Text className="font-sansMed text-xs text-textPrimary">{weekday}</Text>
         <Text

@@ -1,37 +1,40 @@
 import { useMemo, useState } from 'react'
-import { View } from 'react-native'
+import { StyleSheet, useWindowDimensions, View } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { GrowingRidge } from '@/components/widgets/GrowingRidge'
 import { newTabs } from '@/constants/theme'
 import { dayHeights, ridgeLine } from '@/lib/home/hills'
 import type { MonthHills } from '@/hooks/useMonthHills'
 
-/** How far the nearest ridge takes to settle into the flat ground under it. */
-const SETTLE = 240
-/** Above the page too, so pulling down to refresh stays on the sky. */
-const OVERHEAD = 1000
+/** Where the hills stand down the screen: behind the month's lower weeks while the page is at its top. */
+const STAND = 0.55
 
 /**
- * Behind Calendar: Home's hills from further along, at midday. They stand behind the lower weeks of the month's
- * card, seen through its glass, and run out into the page under it. The nearest is the month in view, day by day, the one behind
- * it the month before. It scrolls with the page, whose own colour carries on from the ground.
+ * Behind Calendar: Home's hills from further along, at midday. They fill what holds them and stay put while the page
+ * scrolls over them, seen through its glass. The nearest is the month in view, day by day, the one behind it the month
+ * before; under them the land pales to the page's colour at the bottom.
  */
-export function RidgeBackdrop({ month, previous, groundY }: Pick<MonthHills, 'month' | 'previous'> & { groundY: number }) {
-  const [width, setWidth] = useState(0)
+export function RidgeBackdrop({ month, previous }: Pick<MonthHills, 'month' | 'previous'>) {
+  const [{ width, height }, setSize] = useState({ width: 0, height: 0 })
+  const { height: screen } = useWindowDimensions()
   const { sky, far, haze, near, ground } = newTabs.ridge
-  const height = groundY + SETTLE
+  const groundY = Math.round(height * STAND)
 
   const ridges = useMemo(() => {
     const biggest = Math.max(0, ...month, ...previous)
     const draw = (days: number[], baseY: number, rise: number, seed: number) =>
       ridgeLine({ heights: dayHeights(days, biggest), width, baseY, rise, seed })
     return { far: draw(previous, groundY - 142, 64, 9), near: draw(month, groundY - 88, 90, 4) }
-  }, [month, previous, width, height, groundY])
+  }, [month, previous, width, groundY])
 
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      <View style={{ position: 'absolute', top: -OVERHEAD, left: 0, right: 0, height: OVERHEAD, backgroundColor: sky[0] }} />
-      {width > 0 && groundY > 0 ? (
+    <View
+      pointerEvents="none"
+      style={StyleSheet.absoluteFill}
+      // Never more than a screen: the web lets what holds this grow with the page.
+      onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: Math.min(e.nativeEvent.layout.height, screen) })}
+    >
+      {width > 0 && height > 0 ? (
         // Keyed on its size: react-native-svg doesn't always redraw when the parent resizes.
         <Svg key={`${width}x${height}`} width={width} height={height}>
           <Defs>
