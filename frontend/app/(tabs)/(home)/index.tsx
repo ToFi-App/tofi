@@ -23,10 +23,11 @@ import { filterByMonth, shiftMonth } from '@/lib/transactions/filterByMonth'
 import { useSelectedMonth } from '@/hooks/useSelectedMonth'
 import { useHomeTabReselect } from '@/hooks/useHomeTabReselect'
 import { useSelectedAccountFilter } from '@/hooks/useSelectedAccountFilter'
+import { useMonthHills } from '@/hooks/useMonthHills'
 import { useMonthCategories } from '@/hooks/useMonthCategories'
 import { aggregateMonth } from '@/lib/transactions/aggregateMonth'
 import { budgetStatus } from '@/lib/budgets/budgetMath'
-import { compareWithPreviousMonth, dailySpend } from '@/lib/budgets/monthComparison'
+import { compareWithPreviousMonth } from '@/lib/budgets/monthComparison'
 import { useNewTabs } from '@/lib/featureFlags/newTabs'
 import { MonthHeadline } from '@/components/home/MonthHeadline'
 import { BudgetLine } from '@/components/home/BudgetLine'
@@ -122,17 +123,8 @@ export default function DashboardScreen() {
   const comparison = useMemo(() => compareWithPreviousMonth(accountFilteredFeed, month), [accountFilteredFeed, month])
 
   // The hills behind the month: its spending day by day, and the two months' before it. Only with new-tabs on.
-  const hills = useMemo(() => {
-    if (!isNew) return null
-    const today = new Date()
-    const daysOf = (target: YearMonth) => {
-      const spent = dailySpend(filterByMonth(accountFilteredFeed, target), target, today).map((d) => d.amount)
-      // The rest of a month still running is level ground, so every range spans a whole month.
-      return Array.from({ length: new Date(target.year, target.month, 0).getDate() }, (_, i) => spent[i] ?? 0)
-    }
-    const previous = shiftMonth(month, -1)
-    return { month: daysOf(month), previous: daysOf(previous), earlier: daysOf(shiftMonth(previous, -1)) }
-  }, [isNew, accountFilteredFeed, month])
+  const hills = useMonthHills(accountFilteredFeed, month, 'spending', isNew)
+
   // The top section scrolls away over the sheet. Once it has, the sheet comes to rest just under a
   // slim bar that keeps the month in view; the scroll snaps to fully open or fully collapsed, so the
   // page never sits half-way. Measured from the top section's own height, which changes with it.

@@ -704,7 +704,8 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
     against the biggest. The fill is never narrower than the icon, so the smallest rows are filled further than their
     share.
   - **Cash flow**, a card that only opens its page, after the two it connects.
-- **Expenses and Income**, opened from Home, carry its sheet on (`components/home/categories`). `MonthTotal` is the total
+- **Expenses and Income**, opened from Home, carry its hills on (`components/home/categories`), drawn from
+  the month's spending, or in green from its income. Over them `MonthTotal` is the total
   with last month's difference and what's left in the budget in pills under it. Every category is then a block of its colour (`categoryBlocks`), biggest first and roughly bigger by share, with
   its budget as a ring round its icon. Budgets, a category's own sheet and Cash flow keep the current look.
 - **Charts are flat colour**, one per thing; no gradients across a donut or a gauge.

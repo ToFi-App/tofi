@@ -12,6 +12,7 @@ import { filterByMonth, shiftMonth, type YearMonth } from '@/lib/transactions/fi
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { useSelectedMonth } from '@/hooks/useSelectedMonth'
 import { useTransactionFeed } from '@/hooks/useTransactionFeed'
+import { useMonthHills } from '@/hooks/useMonthHills'
 import { useMonthCategories } from '@/hooks/useMonthCategories'
 import { CategoriesPage } from '@/components/home/categories/CategoriesPage'
 import { HeroBackground } from '@/components/home/HeroBackground'
@@ -78,6 +79,8 @@ export default function CategoriesScreen() {
     return left
   }, [isIncome, resolvedBudgets, spendByCategory])
 
+  const hills = useMonthHills(accountFilteredFeed, month, isIncome ? 'income' : 'spending', isNew)
+
   // Largest first for the split; zero-amount categories have nothing to draw.
   const ranked = [...tiles].filter((t) => t.spent > 0).sort((a, b) => b.spent - a.spent)
 
@@ -104,7 +107,7 @@ export default function CategoriesScreen() {
     </View>
   )
 
-  if (isNew) {
+  if (hills) {
     return (
       <>
         <CategoriesPage
@@ -115,6 +118,7 @@ export default function CategoriesScreen() {
           previousName={monthName(previousMonth, 'short')}
           budgetLeft={budgetLeft}
           tiles={tiles}
+          hills={hills}
         />
         <CategoryDetailSheet {...detail} feed={feed} />
       </>

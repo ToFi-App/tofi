@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { TABULAR, Widget } from '@/components/widgets/Widget'
+import { TABULAR } from '@/components/widgets/Widget'
 import { colors, hexToRgba, newTabsType } from '@/constants/theme'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { formatMaskableAmount } from '@/lib/format/money'
@@ -19,7 +19,7 @@ interface MonthTotalProps {
   budgetLeft: number | null
 }
 
-/** The month's total, with how it compares with last month and what's left of the budget in pills under it. */
+/** The month's total, with how it compares with last month and what's left of the budget in pills under it, over the page's hills. */
 export function MonthTotal({ title, total, previousTotal, previousName, budgetLeft }: MonthTotalProps) {
   const { isMasked } = useAmountsMasked()
   const change = total - previousTotal
@@ -28,13 +28,13 @@ export function MonthTotal({ title, total, previousTotal, previousName, budgetLe
   const changeColor = isLevel ? null : change > 0 === (title === 'Income') ? colors.income : colors.expense
 
   return (
-    <Widget>
+    <View>
       <View className="justify-center" style={{ minHeight: 32 }}>
         <Text style={[newTabsType.small, { color: colors.textPrimary }]} accessibilityRole="header">
           {title}
         </Text>
       </View>
-      <Text style={[newTabsType.balance, TABULAR, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
+      <Text style={[newTabsType.hero, TABULAR, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
         {formatMaskableAmount(total, isMasked)}
       </Text>
       {previousTotal > 0 || budgetLeft != null ? (
@@ -51,14 +51,14 @@ export function MonthTotal({ title, total, previousTotal, previousName, budgetLe
           ) : null}
         </View>
       ) : null}
-    </Widget>
+    </View>
   )
 }
 
-/** Tinted in its own colour, or grey when it's neither good news nor bad. */
+/** White over the sky and hills, its words in the colour of good news or bad, or in black for neither. */
 function Pill({ color, icon, children }: { color: string | null; icon?: ReactNode; children: string }) {
   return (
-    <View className="flex-row items-center gap-1 rounded-full px-3 py-1.5" style={{ backgroundColor: color ? hexToRgba(color, 0.1) : colors.surfaceRaised }}>
+    <View className="flex-row items-center gap-1 rounded-full px-3 py-1.5" style={{ backgroundColor: hexToRgba(colors.surface, 0.8) }}>
       {icon}
       <Text className="font-sansSemi text-sm" style={[TABULAR, { color: color ?? colors.textPrimary }]}>
         {children}

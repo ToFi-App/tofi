@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compareDailySpend, compareWithPreviousMonth, comparisonStats, cumulativeSpend, totalThrough } from './monthComparison'
+import { compareDailySpend, compareWithPreviousMonth, comparisonStats, cumulativeSpend, dailyIncome, dailySpend, totalThrough } from './monthComparison'
 import type { FeedItem } from '@/lib/transactions/resolveFeed'
 
 function spend(id: string, date: string, amount: number): FeedItem {
@@ -121,5 +121,14 @@ describe('totalThrough', () => {
     expect(totalThrough(points, 1)).toBe(0)
     expect(totalThrough(points, 4)).toBe(10)
     expect(totalThrough(points, 9)).toBe(30)
+  })
+})
+
+describe('dailyIncome', () => {
+  const june = { year: 2026, month: 6 }
+  const feed = [spend('pay', '2026-06-02', -900), spend('gift', '2026-06-02', -50), spend('food', '2026-06-03', 40)]
+  it('adds up what came in each day, and leaves spending to dailySpend', () => {
+    expect(dailyIncome(feed, june, new Date(2026, 5, 4)).map((d) => d.amount)).toEqual([0, 950, 0, 0])
+    expect(dailySpend(feed, june, new Date(2026, 5, 4)).map((d) => d.amount)).toEqual([0, 0, 40, 0])
   })
 })

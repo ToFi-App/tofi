@@ -411,6 +411,8 @@ export const newTabs = {
   /** Home's sheet, a shade off white so its cards stand out on it. */
   sheet: '#F1F6F4',
   hills: { sky: [heroGradient.stops[0], '#F4F8F1', '#FDF3E4'], far: '#D5E8E3', middle: '#B5D8D1', near: '#7DBBB1', mist: '#FDF3E4' },
+  /** The same land in green, behind Income. */
+  incomeHills: { far: '#D3EFDC', middle: '#AFE0C2', near: '#6CC797' },
   /** Each page's tint, top to bottom. Net Worth's follows its chart. */
   tints: {
     calendar: ['#DDECF6', '#EDF5FA', '#F6FAFC'],

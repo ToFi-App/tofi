@@ -5,11 +5,17 @@ import { CategoryBlock } from '@/components/home/categories/CategoryBlock'
 import { MonthTotal } from '@/components/home/categories/MonthTotal'
 import type { GridTile } from '@/components/home/TileRows'
 import { TabBarSpacer } from '@/components/navigation/FloatingTabs'
+import { HillsBackdrop } from '@/components/widgets/HillsBackdrop'
 import { Widget } from '@/components/widgets/Widget'
-import { colors, newTabs, newTabsType } from '@/constants/theme'
+import { colors, heroGradient, newTabs, newTabsType } from '@/constants/theme'
+import type { MonthHills } from '@/hooks/useMonthHills'
 import { categoryBlocks } from '@/lib/home/categoryBlocks'
 
 const GAP = 6
+const PADDING = 20
+/** The open hills between the total and the first card, and how far they run on behind it. */
+const HILLS = 88
+const BEHIND_CARD = 100
 
 interface CategoriesPageProps {
   isIncome: boolean
@@ -20,36 +26,47 @@ interface CategoriesPageProps {
   previousName: string
   budgetLeft: number | null
   tiles: GridTile[]
+  hills: MonthHills
 }
 
-/** The Expenses and Income pages with new-tabs on: Home's sheet, carried on. The total, then every category as a block. */
-export function CategoriesPage({ isIncome, header, total, previousTotal, previousName, budgetLeft, tiles }: CategoriesPageProps) {
+/**
+ * The Expenses and Income pages with new-tabs on: Home's sky and hills carried on, green for
+ * income, with the month's total over them, then every category as a block.
+ */
+export function CategoriesPage({ isIncome, header, total, previousTotal, previousName, budgetLeft, tiles, hills }: CategoriesPageProps) {
   const rows = categoryBlocks(tiles.map((tile) => ({ id: tile.id, amount: tile.spent, tile })), total)
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: newTabs.sheet }} edges={['top']}>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, gap: 12 }}>
-        <View className="mb-1">{header}</View>
-        <MonthTotal title={isIncome ? 'Income' : 'Expenses'} total={total} previousTotal={previousTotal} previousName={previousName} budgetLeft={budgetLeft} />
-        <Widget>
-          <View className="justify-center" style={{ minHeight: 32 }}>
-            <Text style={[newTabsType.small, { color: colors.textPrimary }]} accessibilityRole="header">
-              {isIncome ? 'Where it came from' : 'Where it went'}
-            </Text>
-          </View>
-          {rows.length > 0 ? (
-            <View className="mt-2" style={{ gap: GAP }}>
-              {rows.map(({ blocks, height, isLarge }) => (
-                <View key={blocks[0].id} className="flex-row" style={{ gap: GAP }}>
-                  {blocks.map(({ id, tile, amount }) => (
-                    <CategoryBlock key={id} tile={tile} share={total > 0 ? amount / total : 0} height={height} isLarge={isLarge} />
-                  ))}
-                </View>
-              ))}
+    <SafeAreaView style={{ flex: 1, backgroundColor: heroGradient.stops[0] }} edges={['top']}>
+      <ScrollView style={{ backgroundColor: newTabs.sheet }}>
+        {/* The sky's top colour above the page too, so pulling down stays on it. */}
+        <View style={{ position: 'absolute', top: -1000, left: 0, right: 0, height: 1000, backgroundColor: heroGradient.stops[0] }} />
+        <View style={{ paddingHorizontal: PADDING, paddingTop: 8, paddingBottom: HILLS + BEHIND_CARD, gap: 20 }}>
+          <HillsBackdrop {...hills} covered={BEHIND_CARD} isIncome={isIncome} isSettling />
+          {header}
+          <MonthTotal title={isIncome ? 'Income' : 'Expenses'} total={total} previousTotal={previousTotal} previousName={previousName} budgetLeft={budgetLeft} />
+        </View>
+        <View style={{ paddingHorizontal: PADDING, marginTop: -BEHIND_CARD }}>
+          <Widget>
+            <View className="justify-center" style={{ minHeight: 32 }}>
+              <Text style={[newTabsType.small, { color: colors.textPrimary }]} accessibilityRole="header">
+                {isIncome ? 'Where it came from' : 'Where it went'}
+              </Text>
             </View>
-          ) : (
-            <Text className="mt-1 font-sansMed text-base text-textSecondary">{isIncome ? 'No income this month' : 'No spending this month'}</Text>
-          )}
-        </Widget>
+            {rows.length > 0 ? (
+              <View className="mt-2" style={{ gap: GAP }}>
+                {rows.map(({ blocks, height, isLarge }) => (
+                  <View key={blocks[0].id} className="flex-row" style={{ gap: GAP }}>
+                    {blocks.map(({ id, tile, amount }) => (
+                      <CategoryBlock key={id} tile={tile} share={total > 0 ? amount / total : 0} height={height} isLarge={isLarge} />
+                    ))}
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <Text className="mt-1 font-sansMed text-base text-textSecondary">{isIncome ? 'No income this month' : 'No spending this month'}</Text>
+            )}
+          </Widget>
+        </View>
         <TabBarSpacer />
       </ScrollView>
     </SafeAreaView>
