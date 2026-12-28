@@ -447,6 +447,13 @@ export const newTabs = {
    * can be thirty of them, sliding.
    */
   frost: { backgroundColor: 'rgba(255,255,255,0.9)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.85)', boxShadow: '0px 6px 18px rgba(20,60,54,0.08)' },
+  /** A coloured day on Calendar (DayGlass): white under its shade, light over it, and what it casts. */
+  dayGlass: {
+    base: 'rgba(255,255,255,0.8)',
+    sheen: ['rgba(255,255,255,0.5)', 'rgba(255,255,255,0)', 'rgba(255,255,255,0.08)'],
+    rim: 'rgba(255,255,255,0.9)',
+    boxShadow: '0px 2px 5px rgba(20,60,54,0.13)',
+  },
   /** The way into the year in review: the year in a lighter shade of its flat card. */
   year: { card: '#0F5F58', numeral: '#1B7A71' },
 } as const

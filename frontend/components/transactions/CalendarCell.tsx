@@ -1,6 +1,8 @@
 import { memo } from 'react'
 import { Pressable, Text } from 'react-native'
-import { colors } from '@/constants/theme'
+import { DayGlass } from '@/components/transactions/DayGlass'
+import { usePageTint } from '@/components/widgets/PageTint'
+import { colors, newTabs } from '@/constants/theme'
 import { MASKED_AMOUNT, shortDollars } from '@/lib/format/money'
 import { figureWidth } from '@/lib/home/fitScale'
 import type { CalendarShade, DayHeat, DaySquare } from '@/lib/transactions/daySquares'
@@ -43,6 +45,7 @@ function CalendarCellComponent({
   amountRoom,
   isMasked,
 }: CalendarCellProps) {
+  const isGlass = usePageTint() != null
   const amountColor = netAmount == null ? colors.textMuted : netAmount < 0 ? colors.income : colors.expense
   const amount = netAmount == null ? '' : `$${Math.abs(netAmount).toFixed(netAmount > 999 ? 0 : 2)}`
   const dateColor = isToday ? colors.textInverse : colors.textPrimary
@@ -65,9 +68,14 @@ function CalendarCellComponent({
         borderColor: isSelected ? colors.textSecondary : 'transparent',
         marginHorizontal: 1,
         marginVertical: 1,
+        boxShadow: isGlass && heat.intensity > 0 ? newTabs.dayGlass.boxShadow : undefined,
       }}
     >
-      <DayShade id={`day-${dateKey}`} squares={squares} heat={heat} mode={shadeMode} />
+      {isGlass ? (
+        <DayGlass id={`day-${dateKey}`} squares={squares} heat={heat} mode={shadeMode} radius={6.5} />
+      ) : (
+        <DayShade id={`day-${dateKey}`} squares={squares} heat={heat} mode={shadeMode} />
+      )}
       <Text
         className="font-sansMed text-sm"
         style={{
