@@ -415,7 +415,8 @@ export const newTabs = {
   incomeHills: { far: '#D3EFDC', middle: '#AFE0C2', near: '#6CC797' },
   /** Each page's tint, top to bottom. Net Worth's follows its chart. */
   tints: {
-    calendar: ['#DDECF6', '#EDF5FA', '#F6FAFC'],
+    // Only its top is seen, by the status bar and the collapsed bar: Home's hills are behind the rest.
+    calendar: [heroGradient.stops[0], '#F1F6F4', '#F1F6F4'],
     up: ['#DCF2E2', '#ECF7EF', '#F5F9F6'],
     down: ['#FFE7D6', '#FFF1E6', '#F8F4F0'],
     settings: ['#DDEDE9', '#EDF5F2', '#F4F7F5'],

@@ -59,13 +59,8 @@ export function MonthCard({
     <View className="mx-5 mb-4 rounded-xl bg-surface p-3" style={shadow.sm} onLayout={onLayout}>
       <View className="mb-1 flex-row">
         {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
-          <Text
-            key={day}
-            className={`text-center font-sansMed text-xs ${isNew ? 'text-textSecondary' : 'text-textMuted'}`}
-            style={{ width: '14.28%' }}
-            accessibilityLabel={day}
-          >
-            {isNew ? day[0] : day}
+          <Text key={day} className="text-center font-sansMed text-xs text-textMuted" style={{ width: '14.28%' }}>
+            {day}
           </Text>
         ))}
       </View>
@@ -103,16 +98,16 @@ export function MonthCard({
   )
 }
 
-/** The redesign's totals under the month: each named beside a dot of its colour, dollars large and cents small. */
+/** The redesign's totals under the month: side by side, dollars large and cents small. */
 function MonthTotals({ income, expenses, isMasked }: { income: number; expenses: number; isMasked: boolean }) {
   const totals = [
-    { label: 'Income', amount: income, dot: colors.income, color: colors.income },
-    { label: 'Expenses', amount: expenses, dot: colors.expense, color: colors.textPrimary },
-    { label: 'Balance', amount: income - expenses, dot: colors.textPrimary, color: colors.textPrimary },
+    { label: 'Income', amount: income, color: colors.income },
+    { label: 'Expenses', amount: expenses, color: colors.textPrimary },
+    { label: 'Balance', amount: income - expenses, color: colors.textPrimary },
   ]
   return (
     <View className="flex-row">
-      {totals.map(({ label, amount, dot, color }, i) => {
+      {totals.map(({ label, amount, color }, i) => {
         const text = formatMaskableAmount(amount, isMasked)
         const cents = isMasked ? '' : text.slice(-3)
         return (
@@ -123,10 +118,7 @@ function MonthTotals({ income, expenses, isMasked }: { income: number; expenses:
             accessible
             accessibilityLabel={`${label} ${text}`}
           >
-            <View className="flex-row items-center gap-1.5">
-              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot }} />
-              <Text className="font-sansMed text-sm text-textSecondary">{label}</Text>
-            </View>
+            <Text className="font-sansMed text-sm text-textSecondary">{label}</Text>
             <Text style={[newTabsType.small, { color, fontVariant: ['tabular-nums'] }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
               {cents ? text.slice(0, -3) : text}
               {cents ? <Text style={{ fontSize: 13, letterSpacing: 0 }}>{cents}</Text> : null}

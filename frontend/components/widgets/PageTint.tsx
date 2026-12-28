@@ -5,7 +5,7 @@ import { newTabs, pageBackdrop, type PageTintName } from '@/constants/theme'
 
 /**
  * The tint of the redesigned page this is on, or null anywhere else. Pieces shared with the current screens
- * (calendar days, transaction rows, the Net Worth header) read it to know which way to look.
+ * (transaction rows, the Net Worth header) read it to know which way to look.
  */
 export const PageTintContext = createContext<PageTintName | null>(null)
 
