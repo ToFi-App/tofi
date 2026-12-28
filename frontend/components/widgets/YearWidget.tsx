@@ -6,21 +6,23 @@ const HEIGHT = 76
 const PLAY = 40
 /** The middle of the year's figures, down from the top of its line. */
 const NUMERAL_MIDDLE = newTabsType.numeral.fontSize * 0.61
+/** Enough of a slant that the card's edges cutting the year off read as meant. */
+const TILT = '-10deg'
+/** More than the year takes, and centred on the card, so a narrow one crops it at both ends. */
+const NUMERAL_WIDTH = 440
 
 /**
- * The way into the year in review, at the top of Home's sheet: over the year itself, its figures spread from the card's
- * edge to the button.
+ * The way into the year in review, at the top of Home's sheet: over the year itself, too big for the card and
+ * tilted across it.
  */
 export function YearWidget({ year }: { year: number }) {
   return (
     <View style={[shadow.lift, { height: HEIGHT, borderRadius: newTabs.widgetRadius, backgroundColor: newTabs.year.card }]}>
       <View className="absolute inset-0 overflow-hidden" style={{ borderRadius: newTabs.widgetRadius }}>
-        <View className="absolute flex-row justify-between" style={{ left: 16, right: PLAY + 28, top: HEIGHT / 2 - NUMERAL_MIDDLE }}>
-          {[...String(year)].map((digit, i) => (
-            <Text key={i} allowFontScaling={false} style={[newTabsType.numeral, { color: newTabs.year.numeral }]}>
-              {digit}
-            </Text>
-          ))}
+        <View style={{ position: 'absolute', left: '50%', top: HEIGHT / 2 - NUMERAL_MIDDLE, width: NUMERAL_WIDTH, marginLeft: -NUMERAL_WIDTH / 2, transform: [{ rotate: TILT }] }}>
+          <Text allowFontScaling={false} numberOfLines={1} style={[newTabsType.numeral, { textAlign: 'center', color: newTabs.year.numeral }]}>
+            {year}
+          </Text>
         </View>
       </View>
       <View className="flex-1 flex-row items-center justify-between px-4">
