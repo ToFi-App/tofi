@@ -3,7 +3,8 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import { borderRadius, colors, flowColors, newTabs, pageBackdrop, shadow } from '@/constants/theme'
-import { PageTint, PageTintContext } from '@/components/widgets/PageTint'
+import { CloudsBackdrop } from '@/components/widgets/CloudsBackdrop'
+import { PageTintContext } from '@/components/widgets/PageTint'
 import { useNewTabs } from '@/lib/featureFlags/newTabs'
 import { useTransactionFeed } from '@/hooks/useTransactionFeed'
 import { usePullToRefresh } from '@/hooks/usePullToRefresh'
@@ -312,11 +313,12 @@ export function InvestmentsScreen() {
   return (
     <PageTintContext.Provider value={tint}>
     <SafeAreaView style={{ flex: 1, backgroundColor: tint ? newTabs.tints[tint][0] : pageBackdrop.stops[0] }} edges={['top']}>
-      {tint ? <PageTint tint={tint} /> : <PageBackdrop />}
+      {tint ? null : <PageBackdrop />}
       <LazyImageScope scope={lazyImages}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="pb-10 pt-3"
+        style={tint ? { backgroundColor: newTabs.clouds[tint].page } : undefined}
         refreshControl={refreshControl}
         // The view tabs stay at the top as the page scrolls.
         stickyHeaderIndices={[0]}
@@ -328,6 +330,7 @@ export function InvestmentsScreen() {
         scrollEventThrottle={16}
       >
         {header}
+        {tint ? <CloudsBackdrop tint={tint} /> : null}
 
         {/* 8pt under the tabs, as on the Overview. */}
         <View className="mt-2">

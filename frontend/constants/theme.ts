@@ -424,6 +424,14 @@ export const newTabs = {
     near: '#6FBCAF',
     ground: '#F1F6F4',
   },
+  /**
+   * Net Worth's: a faint ridge over banks of cloud, back to front, and the page they settle into. They keep some
+   * colour, so the white cards on them still stand out. By which way the chart went, as its tint is.
+   */
+  clouds: {
+    up: { ridge: '#DBEDE7', clouds: ['#E9F4F0', '#F3F9F6', '#EAF3F0'], page: '#F1F6F4' },
+    down: { ridge: '#F7E0D1', clouds: ['#FBEDE2', '#FDF6F0', '#F8EFE8'], page: '#F7F3EF' },
+  },
   /** The same land in green, behind Income. */
   incomeHills: { far: '#D3EFDC', middle: '#AFE0C2', near: '#6CC797' },
   /** Each page's tint, top to bottom. Net Worth's follows its chart. */

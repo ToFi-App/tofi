@@ -3,7 +3,7 @@ import { router } from 'expo-router'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { colors, newTabs, pageBackdrop } from '@/constants/theme'
+import { colors, newTabs, newTabsType, pageBackdrop } from '@/constants/theme'
 import { useAccountOrder } from '@/hooks/useAccountOrder'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { useTransactionFeed } from '@/hooks/useTransactionFeed'
@@ -34,19 +34,23 @@ import { CASH_ON_HAND_KEY } from '@/lib/accounts/composition'
 import type { Account } from '@/types/domain'
 import { TabBarSpacer } from '@/components/navigation/FloatingTabs'
 import { PageBackdrop } from '@/components/ui/PageBackdrop'
-import { OwnOweWidgets } from '@/components/widgets/NetWorthWidgets'
-import { PageTint, PageTintContext } from '@/components/widgets/PageTint'
+import { CLOUDS_Y, CloudsBackdrop } from '@/components/widgets/CloudsBackdrop'
+import { PageTintContext } from '@/components/widgets/PageTint'
 import { Widget } from '@/components/widgets/Widget'
 import { useNetWorthHistory } from '@/hooks/useNetWorthHistory'
 import { useNewTabs } from '@/lib/featureFlags/newTabs'
 
 const EMPTY_ACCOUNTS: Account[] = []
+/** Where the balance and chart start with nothing above them but the tabs: 12 over the 44pt row, 12 under it. */
+const PANEL_Y = 68
+const CLOUDS_BELOW_PANEL_TOP = CLOUDS_Y - PANEL_Y
 
 export function NetWorthScreen() {
   const isNew = useNewTabs()
   // Which way the chart's window went: with new-tabs on, the page is tinted to match.
   const [isUp, setIsUp] = useState(true)
   const tint = isNew ? (isUp ? 'up' : 'down') : null
+  const [panelY, setPanelY] = useState(PANEL_Y)
   const [cashOpen, setCashOpen] = useState(true)
   const [investOpen, setInvestOpen] = useState(true)
   const [creditOpen, setCreditOpen] = useState(true)
@@ -270,12 +274,14 @@ export function NetWorthScreen() {
   return (
     <PageTintContext.Provider value={tint}>
     <SafeAreaView style={{ flex: 1, backgroundColor: tint ? newTabs.tints[tint][0] : pageBackdrop.stops[0] }} edges={['top']}>
-      {tint ? <PageTint tint={tint} /> : <PageBackdrop />}
+      {tint ? null : <PageBackdrop />}
       <LazyImageScope scope={lazyImages}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName={isNew ? 'gap-3 px-5 pb-4 pt-3' : 'gap-6 px-5 pb-4 pt-3'}
         refreshControl={refreshControl}
+        // The colour the clouds settle into, for the rest of the page and past its end.
+        style={tint ? { backgroundColor: newTabs.clouds[tint].page } : undefined}
         scrollEnabled={!isDragging}
         // The view tabs stay at the top as the page scrolls.
         stickyHeaderIndices={[0]}
@@ -299,6 +305,9 @@ export function NetWorthScreen() {
             }
           />
         </View>
+
+        {/* After the pinned row, which has to come first, and lower with the chart when a notice pushes it down. */}
+        {tint ? <CloudsBackdrop tint={tint} y={panelY + CLOUDS_BELOW_PANEL_TOP} /> : null}
 
         {error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
         <LoadErrorBanner />
@@ -346,21 +355,27 @@ export function NetWorthScreen() {
           </View>
         ))}
 
-        <NetWorthPanel
-          history={history}
-          onDirection={setIsUp}
-          netWorth={netWorth}
-          isLoading={accounts.isLoading}
-          isHistoryLoading={accounts.isLoading || feedIsLoading}
-          isMasked={isMasked}
-        />
-
-        {isNew ? <OwnOweWidgets owned={totalAssets} invested={investmentsValue} owed={totalLiabilities} isMasked={isMasked} /> : null}
+        <View onLayout={(e) => setPanelY(e.nativeEvent.layout.y)}>
+          <NetWorthPanel
+            history={history}
+            onDirection={setIsUp}
+            netWorth={netWorth}
+            isLoading={accounts.isLoading}
+            isHistoryLoading={accounts.isLoading || feedIsLoading}
+            isMasked={isMasked}
+          />
+        </View>
 
         {/* Every account, grouped by the kind of money it holds. Cash is always rendered: its
             built-in Cash row is present even with nothing linked. */}
         {isNew ? (
-          <Widget icon="layers" title="Accounts" color={newTabs.gradients.orange[1]} isFlush style={{ paddingBottom: 14 }}>
+          // Deep enough at the foot that the last row's square corners clear the card's round ones.
+          <Widget isFlush style={{ paddingBottom: 22 }}>
+            <View className="justify-center px-4" style={{ minHeight: 32 }}>
+              <Text style={[newTabsType.small, { color: colors.textPrimary }]} accessibilityRole="header">
+                Accounts
+              </Text>
+            </View>
             {accountGroups}
           </Widget>
         ) : (
