@@ -17,7 +17,7 @@ const NO_HEAT: DayHeat = { tone: 'expense', intensity: 0 }
 /** A day's margins and border, either side of its amount. */
 const DAY_EDGES = 5
 const CENTS_SIZE = 13
-/** Between a total and the line before it. */
+/** Between a total and the one before it. */
 const TOTAL_INSET = 12
 
 /** A month's days, first to last. */
@@ -150,7 +150,7 @@ function MonthTotals({ income, expenses, width, isMasked }: { income: number; ex
           <View
             key={label}
             className="gap-1"
-            style={{ flex: 1, paddingLeft: i > 0 ? TOTAL_INSET : 4, borderLeftWidth: i > 0 ? 1 : 0, borderColor: newTabs.rule }}
+            style={{ flex: 1, paddingLeft: i > 0 ? TOTAL_INSET : 4 }}
             accessible
             accessibilityLabel={`${label} ${text}`}
           >

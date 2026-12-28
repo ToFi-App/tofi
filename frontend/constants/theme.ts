@@ -425,11 +425,11 @@ export const newTabs = {
   /**
    * Net Worth's ridges, farthest to nearest, and the page they run out into, by which way the chart went. Up is day, in
    * Home's and Calendar's teals; down is golden hour, every one of them in its light.
-   * All of them are under the chart, so even the farthest has enough colour to show against its white.
+   * All pale, as if seen through the air: the chart above them is what the page is about.
    */
   lookout: {
-    up: { ridges: ['#D9EEE9', '#BCE0D8', '#A6D6CB', '#92CCC0', '#80C4B7', '#6FBCAF'], page: '#F1F6F4' },
-    down: { ridges: ['#FCE3D2', '#F7CDB2', '#F2BA9A', '#EBA784', '#E39471', '#D98261'], page: '#FAF3ED' },
+    up: { ridges: ['#E7F4F1', '#D8EDE8', '#CFE9E3', '#C6E4DE', '#C0E2DB', '#B7DED7'], page: '#F1F6F4' },
+    down: { ridges: ['#FDEEE3', '#FAE2D2', '#F8DAC8', '#F5D1BF', '#F1CAB8', '#ECC0B0'], page: '#FAF3ED' },
   },
   /** The same land in green, behind Income. */
   incomeHills: { far: '#D3EFDC', middle: '#AFE0C2', near: '#6CC797' },
