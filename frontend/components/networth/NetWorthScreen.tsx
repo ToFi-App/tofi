@@ -34,19 +34,24 @@ import { CASH_ON_HAND_KEY } from '@/lib/accounts/composition'
 import type { Account } from '@/types/domain'
 import { TabBarSpacer } from '@/components/navigation/FloatingTabs'
 import { PageBackdrop } from '@/components/ui/PageBackdrop'
-import { ALPINE_ROOM, AlpineBackdrop } from '@/components/widgets/AlpineBackdrop'
-import { PageTint, PageTintContext } from '@/components/widgets/PageTint'
+import { LOOKOUT_Y, LookoutBackdrop } from '@/components/widgets/LookoutBackdrop'
+import { PageTintContext } from '@/components/widgets/PageTint'
 import { Widget } from '@/components/widgets/Widget'
+import { MONTHS_BEHIND, useMonthsBehind } from '@/hooks/useMonthHills'
 import { useNetWorthHistory } from '@/hooks/useNetWorthHistory'
 import { useNewTabs } from '@/lib/featureFlags/newTabs'
 
 const EMPTY_ACCOUNTS: Account[] = []
+/** Where the balance and chart start with nothing above them but the tabs: 12 over the 44pt row, 12 under it. */
+const PANEL_Y = 68
+const LOOKOUT_BELOW_PANEL_TOP = LOOKOUT_Y - PANEL_Y
 
 export function NetWorthScreen() {
   const isNew = useNewTabs()
   // Which way the chart's window went: with new-tabs on, the page is tinted to match.
   const [isUp, setIsUp] = useState(true)
   const tint = isNew ? (isUp ? 'up' : 'down') : null
+  const [panelY, setPanelY] = useState(PANEL_Y)
   const [cashOpen, setCashOpen] = useState(true)
   const [investOpen, setInvestOpen] = useState(true)
   const [creditOpen, setCreditOpen] = useState(true)
@@ -66,6 +71,7 @@ export function NetWorthScreen() {
   const { feed, categoryById, isLoading: feedIsLoading, refresh } = useTransactionFeed()
   // Also refetches accounts.list inside, which is where every balance on this screen lives.
   const refreshControl = usePullToRefresh(refresh)
+  const months = useMonthsBehind(feed, MONTHS_BEHIND, isNew)
   const credentials = usePlaidCredentials()
   const addAccount = useAddAccountFlow()
   const { access, overview } = useSubscription()
@@ -270,13 +276,14 @@ export function NetWorthScreen() {
   return (
     <PageTintContext.Provider value={tint}>
     <SafeAreaView style={{ flex: 1, backgroundColor: tint ? newTabs.tints[tint][0] : pageBackdrop.stops[0] }} edges={['top']}>
-      {tint ? <PageTint tint={tint} /> : <PageBackdrop />}
-      {tint ? <AlpineBackdrop tint={tint} /> : null}
+      {tint ? null : <PageBackdrop />}
       <LazyImageScope scope={lazyImages}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName={isNew ? 'gap-3 px-5 pb-4 pt-3' : 'gap-6 px-5 pb-4 pt-3'}
         refreshControl={refreshControl}
+        // The colour the hills run out into, for the rest of the page and past its end.
+        style={tint ? { backgroundColor: newTabs.lookout[tint].page } : undefined}
         scrollEnabled={!isDragging}
         // The view tabs stay at the top as the page scrolls.
         stickyHeaderIndices={[0]}
@@ -300,6 +307,9 @@ export function NetWorthScreen() {
             }
           />
         </View>
+
+        {/* After the pinned row, which has to come first, and lower with the chart when a notice pushes it down. */}
+        {tint ? <LookoutBackdrop months={months} tint={tint} y={panelY + LOOKOUT_BELOW_PANEL_TOP} /> : null}
 
         {error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
         <LoadErrorBanner />
@@ -347,14 +357,16 @@ export function NetWorthScreen() {
           </View>
         ))}
 
-        <NetWorthPanel
-          history={history}
-          onDirection={setIsUp}
-          netWorth={netWorth}
-          isLoading={accounts.isLoading}
-          isHistoryLoading={accounts.isLoading || feedIsLoading}
-          isMasked={isMasked}
-        />
+        <View onLayout={(e) => setPanelY(e.nativeEvent.layout.y)}>
+          <NetWorthPanel
+            history={history}
+            onDirection={setIsUp}
+            netWorth={netWorth}
+            isLoading={accounts.isLoading}
+            isHistoryLoading={accounts.isLoading || feedIsLoading}
+            isMasked={isMasked}
+          />
+        </View>
 
         {/* Every account, grouped by the kind of money it holds. Cash is always rendered: its
             built-in Cash row is present even with nothing linked. */}
@@ -374,7 +386,6 @@ export function NetWorthScreen() {
             {accountGroups}
           </View>
         )}
-        {tint ? <View style={{ height: ALPINE_ROOM }} /> : null}
         <TabBarSpacer />
       </ScrollView>
       </LazyImageScope>

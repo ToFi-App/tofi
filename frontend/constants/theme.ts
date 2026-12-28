@@ -425,26 +425,12 @@ export const newTabs = {
     ground: '#F1F6F4',
   },
   /**
-   * Net Worth's peaks and pines, by which way the chart went. Up is midday, in Calendar's teals; down is golden hour, the
-   * same range in lower light under the page's peach. The shades are laid over each range's own colour.
+   * Net Worth's ridges, farthest to nearest, and the page they run out into, by which way the chart went. Up is day, in
+   * Home's and Calendar's teals; down is golden hour, the far ones catching the light and the near ones already in shade.
    */
-  alpine: {
-    up: {
-      far: '#BCDFD8',
-      farShade: 'rgba(111,188,175,0.28)',
-      haze: '#DDF0EB',
-      near: '#83C4B8',
-      nearShade: 'rgba(46,131,121,0.22)',
-      pines: { back: '#6FB3A6', front: '#3E8F82' },
-    },
-    down: {
-      far: '#E9BFA3',
-      farShade: 'rgba(147,108,96,0.22)',
-      haze: '#FBE3D0',
-      near: '#8FA899',
-      nearShade: 'rgba(46,98,90,0.32)',
-      pines: { back: '#4F8A7E', front: '#1F5F57' },
-    },
+  lookout: {
+    up: { ridges: ['#CDE8E2', '#B2DCD3', '#9DD2C7', '#8ACABD', '#7CC2B5', '#6FBCAF'], page: '#F1F6F4' },
+    down: { ridges: ['#F9D9C2', '#EDC2A5', '#CDBCA5', '#9DB6A6', '#6CA397', '#3F8D82'], page: '#FAF3ED' },
   },
   /** The same land in green, behind Income. */
   incomeHills: { far: '#D3EFDC', middle: '#AFE0C2', near: '#6CC797' },
@@ -452,8 +438,9 @@ export const newTabs = {
   tints: {
     // The top of its sky, for the status bar and the collapsed bar: RidgeBackdrop draws the page.
     calendar: ['#CBE8EA', '#E2F3F1', '#F6FBF8'],
-    up: ['#DCF2E2', '#ECF7EF', '#F5F9F6'],
-    down: ['#FFE7D6', '#FFF1E6', '#F8F4F0'],
+    // Plain, so the chart is all the colour there is on its half of the page: LookoutBackdrop draws the rest.
+    up: ['#FFFFFF', '#FFFFFF', '#FFFFFF'],
+    down: ['#FFFFFF', '#FFFFFF', '#FFFFFF'],
     settings: ['#DDEDE9', '#EDF5F2', '#F4F7F5'],
   },
   /** A control's track on a tinted page. */
