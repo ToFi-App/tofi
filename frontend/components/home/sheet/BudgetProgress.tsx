@@ -18,7 +18,7 @@ interface BudgetProgressProps {
 
 /**
  * The month's budgets, the largest thing on Home's sheet: what's left, over a bar of what's spent, with how that
- * stands against an even pace in words. Teal on track, amber ahead of pace, rose over. The way in to setting a
+ * stands against an even pace in words. Green on track, amber ahead of pace, rose over. The way in to setting a
  * budget before there is one.
  */
 export function BudgetProgress({ budget, onPress }: BudgetProgressProps) {
@@ -27,7 +27,9 @@ export function BudgetProgress({ budget, onPress }: BudgetProgressProps) {
   const total = budget?.budget ?? 0
   const isOver = spent > total
   const elapsed = budget && budget.elapsed > 0 && budget.elapsed < 1 ? budget.elapsed : null
-  const color = budget ? statusColor(budget.status) : colors.primary
+  // The green of the savings and spending under it; amber and rose as the app has them everywhere.
+  const status = budget ? statusColor(budget.status) : colors.primary
+  const color = status === colors.primary ? colors.income : status
   const pace = elapsed != null && !isOver ? total * elapsed - spent : null
   const paceLabel = pace == null ? null : `${wholeDollars(Math.abs(pace), isMasked)} ${pace < 0 ? 'over' : 'under'} today's pace`
   const figure = wholeDollars(Math.abs(total - spent), isMasked)

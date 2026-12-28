@@ -699,7 +699,7 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
   - **Savings and spending** (`MonthGlance`): two half-width cards on one layout, so they weigh the same: title, figure
     with a word beside it, and a picture in solid colour, all from the title's edge. Savings is a block of dots, 2% of income each, green
     for what was kept, or rose for how far spending went past it. Spending is two bars, this month over last month to the
-    same day, teal while it's the shorter and amber once it's the longer. They open nothing, so they have no arrow; every
+    same day, green while it's the shorter and amber once it's the longer. They open nothing, so they have no arrow; every
     card that does has one.
   - **Expenses, then Income** (`CategorySection`), one design for both: a row a category, filled across in its colour
     against the biggest. The fill is never narrower than the icon, so the smallest rows are filled further than their
@@ -721,7 +721,8 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
   separate card for what's owned and owed.
 - **Settings** sits on Home's sheet colour. Every row's icon is teal on a wash of it (`IconTile`), red for signing out
   and deleting the account; only the banks' logos and the categories' icons bring colours of their own.
-- **Colour still means health.** The budget bar is teal, amber or rose as everywhere else. Ordinary spending is written
+- **Colour still means health.** The budget bar is amber or rose as everywhere else; on track it's
+  the savings' green on Home's sheet, and teal elsewhere. Ordinary spending is written
   in the text colour, not red, on Calendar's rows; its days and the month's total keep red, and money in stays green.
 - **Figures** are in Bricolage Grotesque, everything else in Inter.
 - **Shared pieces** (transaction rows, the Net Worth header) ask `usePageTint` which way to look, so the

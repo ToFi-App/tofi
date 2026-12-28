@@ -78,7 +78,7 @@ function SavedTile({ income, expense }: { income: number; expense: number }) {
   )
 }
 
-/** This month over last month to the same day, as two bars. This one is teal while it's the shorter, amber once it isn't. */
+/** This month over last month to the same day, as two bars. This one is green while it's the shorter, amber once it isn't. */
 function SpendingTile({ month, comparison }: { month: YearMonth; comparison: MonthComparison }) {
   const { isMasked } = useAmountsMasked()
   const previousName = monthName(shiftMonth(month, -1))
@@ -100,7 +100,7 @@ function SpendingTile({ month, comparison }: { month: YearMonth; comparison: Mon
       accessibilityLabel={`Spending. ${hasBefore && isLevel ? 'Level' : wholeDollars(amount, isMasked)} ${!hasBefore ? 'spent' : `${isLevel ? 'with' : `${direction} than`} ${previousName} by this day`}`}
     >
       <View style={{ gap: BAR_GAP }}>
-        <Bar name={monthName(month)} share={spent / highest} color={isAhead ? colors.warning : colors.primary} ink={colors.textInverse} />
+        <Bar name={monthName(month)} share={spent / highest} color={isAhead ? colors.warning : colors.income} ink={colors.textInverse} />
         {hasBefore ? <Bar name={previousName} share={before / highest} color={colors.borderStrong} ink={colors.textPrimary} /> : null}
       </View>
     </Tile>
