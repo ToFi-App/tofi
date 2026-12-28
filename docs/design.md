@@ -716,8 +716,8 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
   Calendar is further along at midday. The ridges are always real: a month's spending, day by day.
 - **Net Worth** has no hills: its chart is the picture. The page is white behind it and eases into a pale tint under it
   (`ChartPageFade`), cool while the line's up and warm while it's down. Below is a card for each kind of money
-  (`GroupCard`, as in the current look but rounder), its icon, name and total in white on a band of solid colour
-  (`newTabs.accountGroups`): a tint thinned with white looks milky; there's no
+  (`GroupCard`, as in the current look but rounder), its icon, name and total on a band of its colour
+  (`newTabs.accountGroups`), lighter than solid but not so pale that it looks milky; there's no
   separate card for what's owned and owed.
 - **Settings** sits on a page tinted at the top and nearly white below (`PageTint`).
 - **Colour still means health.** The budget bar is teal, amber or rose as everywhere else. Ordinary spending is written
