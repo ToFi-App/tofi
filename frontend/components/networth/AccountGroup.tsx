@@ -11,7 +11,7 @@ import { formatMaskableAmount } from '@/lib/format/money'
  * Each kind of money's mark and header colours. Cash and investments wear the colours their header
  * bands always had (GROUP_COLORS, the holdings map's scale): warm grey and blue, the band in the
  * lighter shade and the words in the deeper. A grey band takes twice the tint, or it barely shows.
- * What's owed stays rose. The redesigned page has colour of its own behind the cards, so its bands are deeper.
+ * What's owed stays rose. The redesigned page has a tint of its own, so its bands are deeper.
  */
 export const GROUP_MARKS = {
   cash: { icon: 'wallet-outline', color: GROUP_COLORS.cash.fill, bandOpacity: 0.2, newBandOpacity: 0.34, textColor: GROUP_COLORS.cash.text },

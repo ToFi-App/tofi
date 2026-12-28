@@ -34,16 +34,15 @@ import { CASH_ON_HAND_KEY } from '@/lib/accounts/composition'
 import type { Account } from '@/types/domain'
 import { TabBarSpacer } from '@/components/navigation/FloatingTabs'
 import { PageBackdrop } from '@/components/ui/PageBackdrop'
-import { LOOKOUT_Y, LookoutBackdrop } from '@/components/widgets/LookoutBackdrop'
+import { CHART_FOOT_Y, ChartPageFade } from '@/components/widgets/ChartPageFade'
 import { PageTintContext } from '@/components/widgets/PageTint'
-import { MONTHS_BEHIND, useMonthsBehind } from '@/hooks/useMonthHills'
 import { useNetWorthHistory } from '@/hooks/useNetWorthHistory'
 import { useNewTabs } from '@/lib/featureFlags/newTabs'
 
 const EMPTY_ACCOUNTS: Account[] = []
 /** Where the balance and chart start with nothing above them but the tabs: 12 over the 44pt row, 12 under it. */
 const PANEL_Y = 68
-const LOOKOUT_BELOW_PANEL_TOP = LOOKOUT_Y - PANEL_Y
+const FADE_BELOW_PANEL_TOP = CHART_FOOT_Y - PANEL_Y
 
 export function NetWorthScreen() {
   const isNew = useNewTabs()
@@ -70,7 +69,6 @@ export function NetWorthScreen() {
   const { feed, categoryById, isLoading: feedIsLoading, refresh } = useTransactionFeed()
   // Also refetches accounts.list inside, which is where every balance on this screen lives.
   const refreshControl = usePullToRefresh(refresh)
-  const months = useMonthsBehind(feed, MONTHS_BEHIND, isNew)
   const credentials = usePlaidCredentials()
   const addAccount = useAddAccountFlow()
   const { access, overview } = useSubscription()
@@ -282,7 +280,7 @@ export function NetWorthScreen() {
         contentContainerClassName={isNew ? 'gap-3 px-5 pb-4 pt-3' : 'gap-6 px-5 pb-4 pt-3'}
         refreshControl={refreshControl}
         // The colour the hills run out into, for the rest of the page and past its end.
-        style={tint ? { backgroundColor: newTabs.lookout[tint].page } : undefined}
+        style={tint ? { backgroundColor: newTabs.chartPage[tint].page } : undefined}
         scrollEnabled={!isDragging}
         // The view tabs stay at the top as the page scrolls.
         stickyHeaderIndices={[0]}
@@ -308,7 +306,7 @@ export function NetWorthScreen() {
         </View>
 
         {/* After the pinned row, which has to come first, and lower with the chart when a notice pushes it down. */}
-        {tint ? <LookoutBackdrop months={months} tint={tint} y={panelY + LOOKOUT_BELOW_PANEL_TOP} /> : null}
+        {tint ? <ChartPageFade tint={tint} y={panelY + FADE_BELOW_PANEL_TOP} /> : null}
 
         {error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
         <LoadErrorBanner />
@@ -370,7 +368,7 @@ export function NetWorthScreen() {
         {/* Every account, grouped by the kind of money it holds. Cash is always rendered: its
             built-in Cash row is present even with nothing linked. */}
         {isNew ? (
-          // Its title over the hills, as Investments' are, so they have room to stand in above the cards.
+          // Its title over the cards, as Investments' are.
           <View className="gap-3 pt-3">
             <SectionTitle title="Accounts" />
             {accountGroups}

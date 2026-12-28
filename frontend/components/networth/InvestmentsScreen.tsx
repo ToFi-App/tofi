@@ -3,10 +3,9 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import { borderRadius, colors, flowColors, newTabs, pageBackdrop, shadow } from '@/constants/theme'
-import { LookoutBackdrop } from '@/components/widgets/LookoutBackdrop'
+import { ChartPageFade } from '@/components/widgets/ChartPageFade'
 import { PageTintContext, usePageTint } from '@/components/widgets/PageTint'
 import { useNewTabs } from '@/lib/featureFlags/newTabs'
-import { MONTHS_BEHIND, useMonthsBehind } from '@/hooks/useMonthHills'
 import { useTransactionFeed } from '@/hooks/useTransactionFeed'
 import { usePullToRefresh } from '@/hooks/usePullToRefresh'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
@@ -252,7 +251,6 @@ export function InvestmentsScreen() {
   }, [positionChange, holdings])
   // With new-tabs on, the page is tinted the way its chart went, as the Overview's is.
   const isNew = useNewTabs()
-  const months = useMonthsBehind(feed, MONTHS_BEHIND, isNew)
   const windowUp = ((visible.length >= 2 ? rangeGain(visible, visible[0].date)?.gain : 0) ?? 0) >= 0
   const tint = isNew ? (windowUp ? 'up' : 'down') : null
   // Trend reads the chart's window, like Net Worth; breakdown reads the whole history, what trend
@@ -320,7 +318,7 @@ export function InvestmentsScreen() {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="pb-10 pt-3"
-        style={tint ? { backgroundColor: newTabs.lookout[tint].page } : undefined}
+        style={tint ? { backgroundColor: newTabs.chartPage[tint].page } : undefined}
         refreshControl={refreshControl}
         // The view tabs stay at the top as the page scrolls.
         stickyHeaderIndices={[0]}
@@ -332,7 +330,7 @@ export function InvestmentsScreen() {
         scrollEventThrottle={16}
       >
         {header}
-        {tint ? <LookoutBackdrop months={months} tint={tint} /> : null}
+        {tint ? <ChartPageFade tint={tint} /> : null}
 
         {/* 8pt under the tabs, as on the Overview. */}
         <View className="mt-2">

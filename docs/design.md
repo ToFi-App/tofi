@@ -712,15 +712,10 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
 - **Calendar**'s month is a white card, its days drawn as in the current look, over Home's hills at midday
   where Home is early morning (`RidgeBackdrop`): they stand behind the card's foot, drawn from this month's days and last
   month's, and run out into the page under the groups and transactions.
-- **The tabs are one walk through the same land in a day.** Home sets out among the hills in the early morning; Calendar is
-  further along at midday; Net Worth is the lookout, with every ridge crossed so far in view behind it. The ridges are
-  always real: a month's spending, day by day.
-- **Net Worth** stands over the last six months as ridges, oldest farthest off (`LookoutBackdrop`). Each is turned
-  and set on land of its own (`ridgeInView`), or they'd stack up as one line: every month opens with the rent. They start
-  behind the chart's range buttons, the farthest fading in where the chart's fill fades out, and deepen a little on their
-  way down behind the cards. Their light follows the line: day while it's up, golden hour while it's
-  down. The first three ridges stand in the room
-  over the cards, which is why the section titles are on the hills and not in a card. Under the chart is a card for each kind of money
+- **Home and Calendar are one walk through the same land in a day.** Home sets out among the hills in the early morning;
+  Calendar is further along at midday. The ridges are always real: a month's spending, day by day.
+- **Net Worth** has no hills: its chart is the picture. The page is white behind it and eases into a pale tint under it
+  (`ChartPageFade`), cool while the line's up and warm while it's down. Below is a card for each kind of money
   (`GroupCard`, as in the current look but rounder), its icon, name and total on a band of its colour; there's no
   separate card for what's owned and owed.
 - **Settings** sits on a page tinted at the top and nearly white below (`PageTint`).

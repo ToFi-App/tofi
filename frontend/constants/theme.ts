@@ -424,14 +424,10 @@ export const newTabs = {
     near: '#6FBCAF',
     ground: '#F1F6F4',
   },
-  /**
-   * Net Worth's ridges, farthest to nearest, and the page they run out into, by which way the chart went. Up is day, in
-   * Home's and Calendar's teals; down is golden hour, every one of them in its light.
-   * All pale, as if seen through the air: the chart above them is what the page is about.
-   */
-  lookout: {
-    up: { ridges: ['#F0F8F6', '#E8F5F2', '#E4F3EF', '#E0F0ED', '#DEF0EC', '#DBEEEB'], page: '#F1F6F4' },
-    down: { ridges: ['#FEF4EE', '#FCEEE5', '#FBEAE0', '#FAE6DC', '#F8E3DA', '#F6E0D8'], page: '#FAF3ED' },
+  /** Net Worth, by which way its chart went: white behind the chart, easing into the page under it (ChartPageFade). */
+  chartPage: {
+    up: { top: '#FFFFFF', page: '#F1F6F4' },
+    down: { top: '#FFFFFF', page: '#FAF3ED' },
   },
   /** The same land in green, behind Income. */
   incomeHills: { far: '#D3EFDC', middle: '#AFE0C2', near: '#6CC797' },
@@ -439,7 +435,7 @@ export const newTabs = {
   tints: {
     // The top of its sky, for the status bar and the collapsed bar: RidgeBackdrop draws the page.
     calendar: ['#CBE8EA', '#E2F3F1', '#F6FBF8'],
-    // Plain, so the chart is all the colour there is on its half of the page: LookoutBackdrop draws the rest.
+    // Plain, so the chart is all the colour there is on its half of the page: ChartPageFade draws the rest.
     up: ['#FFFFFF', '#FFFFFF', '#FFFFFF'],
     down: ['#FFFFFF', '#FFFFFF', '#FFFFFF'],
     settings: ['#DDEDE9', '#EDF5F2', '#F4F7F5'],
