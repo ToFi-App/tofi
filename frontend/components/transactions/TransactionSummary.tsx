@@ -29,16 +29,14 @@ export function TransactionSummary({ item, group, onOpenGroup }: TransactionSumm
       <Text className="font-display text-2xl" style={{ color: amountColor }}>
         {amountSign(item)}{formatAmount(Math.abs(item.amount))}
       </Text>
-      {/* Pending is a state, not something to tap, so it's said beside the date in the same type, as a row says it, not in a pill. */}
-      <View className="flex-row items-center gap-2">
-        <Text className="font-sansMed text-sm text-textPrimary">{formatFullDate(item.date)}</Text>
-        {item.pending ? (
-          <View className="flex-row items-center gap-1">
-            <Ionicons name="time-outline" size={16} color={colors.textPrimary} />
-            <Text className="font-sansMed text-sm text-textPrimary">Pending</Text>
-          </View>
-        ) : null}
-      </View>
+      {/* Pending is a state, not something to tap, so it's said in the date's own type, as a row says it, not in a pill. */}
+      {item.pending ? (
+        <View className="flex-row items-center gap-1">
+          <Ionicons name="time-outline" size={16} color={colors.textPrimary} />
+          <Text className="font-sansMed text-sm text-textPrimary">Pending</Text>
+        </View>
+      ) : null}
+      <Text className="font-sansMed text-sm text-textPrimary">{formatFullDate(item.date)}</Text>
 
       {group ? (
         <Pressable
