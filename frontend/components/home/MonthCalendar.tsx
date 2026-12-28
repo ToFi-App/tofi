@@ -130,7 +130,7 @@ function MonthCalendarContent({
     [feed, selectedAccountId],
   )
   const monthFeed = useMemo(() => filterByMonth(accountFilteredFeed, month), [accountFilteredFeed, month])
-  // Behind the redesigned page: Home's hills at midday, behind the month's glass card.
+  // Behind the redesigned page: Home's hills at midday, behind the month's card.
   const hills = useMonthHills(accountFilteredFeed, month, 'spending', usePageTint() != null)
 
   // After the month, before aggregation: a filter narrows what the days and totals add up, but

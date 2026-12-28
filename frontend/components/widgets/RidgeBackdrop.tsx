@@ -11,7 +11,7 @@ const SETTLE = 240
 const OVERHEAD = 1000
 
 /**
- * Behind Calendar: Home's hills from further along, at midday. They stand behind the foot of the month's glass card,
+ * Behind Calendar: Home's hills from further along, at midday. They stand behind the foot of the month's card,
  * which blurs them, and run out into the page under it. The nearest is the month in view, day by day, the one behind
  * it the month before. It scrolls with the page, whose own colour carries on from the ground.
  */

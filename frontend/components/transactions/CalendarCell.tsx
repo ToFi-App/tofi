@@ -1,11 +1,10 @@
 import { memo } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, Text } from 'react-native'
 import { colors } from '@/constants/theme'
 import { MASKED_AMOUNT, shortDollars } from '@/lib/format/money'
 import { figureWidth } from '@/lib/home/fitScale'
 import type { CalendarShade, DayHeat, DaySquare } from '@/lib/transactions/daySquares'
 import { DayShade } from './DayShade'
-import { usePageTint } from '@/components/widgets/PageTint'
 import { haptics } from '@/lib/ui/haptics'
 
 const AMOUNT_SIZE = 9
@@ -44,7 +43,6 @@ function CalendarCellComponent({
   amountRoom,
   isMasked,
 }: CalendarCellProps) {
-  const isOnGlass = usePageTint() != null
   const amountColor = netAmount == null ? colors.textMuted : netAmount < 0 ? colors.income : colors.expense
   const amount = netAmount == null ? '' : `$${Math.abs(netAmount).toFixed(netAmount > 999 ? 0 : 2)}`
   const dateColor = isToday ? colors.textInverse : colors.textPrimary
@@ -69,15 +67,7 @@ function CalendarCellComponent({
         marginVertical: 1,
       }}
     >
-      {isOnGlass ? (
-        // White under the shade, since a tint over glass takes on what's behind it. A point wider than the day, which clips
-        // it: the shade's drawing can round down and leave a line of the white showing at the right.
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { right: -1, backgroundColor: netAmount != null ? colors.surface : undefined }]}>
-          <DayShade id={`day-${dateKey}`} squares={squares} heat={heat} mode={shadeMode} />
-        </View>
-      ) : (
-        <DayShade id={`day-${dateKey}`} squares={squares} heat={heat} mode={shadeMode} />
-      )}
+      <DayShade id={`day-${dateKey}`} squares={squares} heat={heat} mode={shadeMode} />
       <Text
         className="font-sansMed text-sm"
         style={{

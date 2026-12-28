@@ -9,14 +9,15 @@ import { dayHeights, ridgeInView, ridgePath } from '@/lib/home/hills'
  * charts sit at one height.
  */
 export const LOOKOUT_Y = 484
-/** Where each ridge's foot is against that, farthest first. */
-const FEET = [15, 50, 100, 160, 236, 328]
 /**
- * How high the farthest rises over its foot, and how much more each nearer one does. The farthest is low enough to keep
- * its whole outline in the gap between the range buttons and the cards, and none reaches up to the chart.
+ * Where each ridge's summit is against that, farthest first. The first two are both in the room over the cards, one
+ * hill in front of another, and none reaches up to the chart.
  */
-const RISE = 20
-const NEARER = 10
+const SUMMITS = [0, 9, 50, 112, 190, 284]
+/** How far each falls from its summit. Deeper than that room, so its valleys drop behind the cards and it stands as hills. */
+const RISE = 74
+/** Little enough that they're soft, rounded hills. */
+const ROUGHNESS = 9
 /** How far under the nearest ridge it takes to become the page. */
 const SETTLE = 220
 /** Over the page too, so pulling down to refresh shows no edge. */
@@ -34,15 +35,15 @@ export function LookoutBackdrop({ months, tint, y = LOOKOUT_Y }: { months: numbe
   const { width } = useWindowDimensions()
   const { ridges: colors, page } = newTabs.lookout[tint]
   // However few months there are, the first ridge is right under the buttons and the last has the nearest colour.
-  const skipped = Math.max(0, FEET.length - months.length)
+  const skipped = Math.max(0, SUMMITS.length - months.length)
   const last = months.length - 1
-  const lastFoot = y + FEET[Math.max(0, last)]
+  const lastFoot = y + SUMMITS[Math.max(0, last)] + RISE
   const height = lastFoot + SETTLE
 
   const ridges = useMemo(() => {
     const biggest = Math.max(0, ...months.flat())
     return months.map((days, i) =>
-      ridgePath({ heights: ridgeInView(dayHeights(days, biggest), i), width, baseY: y + FEET[i], rise: RISE + NEARER * i, floorY: height, seed: 3 + i * 2 }),
+      ridgePath({ heights: ridgeInView(dayHeights(days, biggest), i), width, baseY: y + SUMMITS[i] + RISE, rise: RISE, floorY: height, seed: 3 + i * 2, roughness: ROUGHNESS, isSpread: true }),
     )
   }, [months, width, y, height])
   const colorOf = (i: number) => colors[skipped + i]
@@ -58,7 +59,7 @@ export function LookoutBackdrop({ months, tint, y = LOOKOUT_Y }: { months: numbe
             <Stop offset="1" stopColor={page} />
           </LinearGradient>
         </Defs>
-        <Rect x="0" y="0" width={width} height={y + FEET[0] + 24} fill={newTabs.tints[tint][0]} />
+        <Rect x="0" y="0" width={width} height={y + SUMMITS[0] + RISE + ROUGHNESS} fill={newTabs.tints[tint][0]} />
         {ridges.map((path, i) => (
           <Path key={i} d={path} fill={i === last ? `url(#lookout-near-${tint})` : colorOf(i)} />
         ))}

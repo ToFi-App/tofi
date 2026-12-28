@@ -709,7 +709,7 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
   with last month's difference and what's left in the budget in pills under it. Every category is then a block of its colour (`categoryBlocks`), biggest first and roughly bigger by share, with
   its budget as a ring round its icon. Budgets, a category's own sheet and Cash flow keep the current look.
 - **Charts are flat colour**, one per thing; no gradients across a donut or a gauge.
-- **Calendar**'s month is a glass card (`GlassPane`), its days drawn as in the current look, over Home's hills at midday
+- **Calendar**'s month is a white card, its days drawn as in the current look, over Home's hills at midday
   where Home is early morning (`RidgeBackdrop`): they stand behind the card's foot, drawn from this month's days and last
   month's, and run out into the page under the groups and transactions.
 - **The tabs are one walk through the same land in a day.** Home sets out among the hills in the early morning; Calendar is
@@ -719,7 +719,8 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
   and set on land of its own (`ridgeInView`), or they'd stack up as one line: every month opens with the rent. They start
   under the chart's range buttons, so its line and fill are the only colour on that half, and deepen on their way down
   behind the cards. Their light follows the line: day while it's up, golden hour while it's
-  down. Under the chart is the Accounts card, whose groups carry the totals; there's no separate card for what's owned
+  down. The first two ridges stand in the room
+  over the cards, which is why the section titles are on the hills and not in a card. Under the chart is the Accounts card, whose groups carry the totals; there's no separate card for what's owned
   and owed.
 - **Settings** sits on a page tinted at the top and nearly white below (`PageTint`).
 - **Colour still means health.** The budget bar is teal, amber or rose as everywhere else. Ordinary spending is written

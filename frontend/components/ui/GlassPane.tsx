@@ -11,17 +11,15 @@ const HAS_LIQUID_GLASS = isLiquidGlassAvailable() && isGlassEffectAPIAvailable()
 interface GlassPaneProps {
   children: ReactNode
   radius?: number
-  /** Lets more of what's behind through. Only over something pale and plain. */
-  isClear?: boolean
   style?: StyleProp<ViewStyle>
 }
 
 /**
- * A pane of glass over a photo or a drawn page (the paywall, Calendar's month): Liquid Glass from iOS 26, a system material under a white sheen before. Nothing on it
+ * A pane of glass over a photo (the paywall): Liquid Glass from iOS 26, a system material under a white sheen before. Nothing on it
  * should be glass too: glass can't sample other glass, so controls on it take plain fills.
  */
-export function GlassPane({ children, radius = borderRadius.xl, isClear = false, style }: GlassPaneProps) {
-  const { sheen, liquidTint } = isClear ? glassPane.clear : glassPane
+export function GlassPane({ children, radius = borderRadius.xl, style }: GlassPaneProps) {
+  const { sheen, liquidTint } = glassPane
   if (HAS_LIQUID_GLASS) {
     return (
       <View style={style}>

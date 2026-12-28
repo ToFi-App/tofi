@@ -3,7 +3,7 @@ import { router } from 'expo-router'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { colors, newTabs, newTabsType, pageBackdrop } from '@/constants/theme'
+import { colors, newTabs, pageBackdrop } from '@/constants/theme'
 import { useAccountOrder } from '@/hooks/useAccountOrder'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { useTransactionFeed } from '@/hooks/useTransactionFeed'
@@ -371,15 +371,14 @@ export function NetWorthScreen() {
         {/* Every account, grouped by the kind of money it holds. Cash is always rendered: its
             built-in Cash row is present even with nothing linked. */}
         {isNew ? (
-          // Deep enough at the foot that the last row's square corners clear the card's round ones.
-          <Widget isFlush style={{ paddingBottom: 22 }}>
-            <View className="justify-center px-4" style={{ minHeight: 32 }}>
-              <Text style={[newTabsType.small, { color: colors.textPrimary }]} accessibilityRole="header">
-                Accounts
-              </Text>
-            </View>
-            {accountGroups}
-          </Widget>
+          // Its title over the hills, as Investments' are, so they have room to stand in above the card.
+          <View className="gap-3 pt-3">
+            <SectionTitle title="Accounts" />
+            {/* Deep enough at the foot that the last row's square corners clear the card's round ones. */}
+            <Widget isFlush style={{ paddingTop: 4, paddingBottom: 22 }}>
+              {accountGroups}
+            </Widget>
+          </View>
         ) : (
           <View className="gap-4">
             <SectionTitle title="Your accounts" />

@@ -44,16 +44,24 @@ interface Ridge {
   /** Bottom of the drawing. */
   floorY: number
   seed: number
+  /** How uneven its outline is, in points. Left out, it goes with the rise. */
+  roughness?: number
+  /** For heights already spread over their days: joined up as they are, where spreading them again puts a bump on each. */
+  isSpread?: boolean
 }
 
 /** A month of spending as the outline of a hill, closed along the floor. */
-export function ridgePath({ heights, width, baseY, rise, floorY, seed }: Ridge): string {
+export function ridgePath({ heights, width, baseY, rise, floorY, seed, roughness = 6 + rise * 0.22, isSpread = false }: Ridge): string {
   if (width <= 0) return ''
   const wobble = terrain(seed)
-  const roughness = 6 + rise * 0.22
   const lastDay = Math.max(1, heights.length - 1)
   const heightAt = (x: number) => {
     const day = (x / width) * lastDay
+    if (isSpread) {
+      const before = Math.min(heights.length - 1, Math.floor(day))
+      const after = Math.min(heights.length - 1, before + 1)
+      return heights[before] + (heights[after] - heights[before]) * (day - before)
+    }
     // The tallest slope over this point rather than an average, so a peak reaches its day's own height.
     let height = 0
     for (let i = 0; i < heights.length; i++) {
@@ -79,7 +87,8 @@ const HAZE = 3
 /**
  * One month's heights for a view of several behind each other. Left as they are, months stack up as one line drawn over
  * and over: they all open with the rent. So each is turned to start on a different day, every other one is seen from
- * its far side, and each lies on broad land of its own. Its peaks are still its biggest days.
+ * its far side, and each lies on broad land of its own. Its peaks are still its biggest days. Each then takes the whole
+ * range from 0 to 1, so every one has a summit and a valley and none is a level strip.
  */
 export function ridgeInView(heights: number[], index: number): number[] {
   const count = heights.length
@@ -100,10 +109,13 @@ export function ridgeInView(heights: number[], index: number): number[] {
   const smooth = seen.map((_, day) => soft(day))
   // Spreading lowers it; put back to the height of its biggest day.
   const lift = Math.max(...seen) / Math.max(0.001, ...smooth)
-  return seen.map((_, i) => {
+  const heightsOnLand = seen.map((_, i) => {
     const across = i / Math.max(1, count - 1)
     // One or two wide hills across the page, set differently for each ridge.
     const land = 0.5 + 0.36 * Math.sin(across * Math.PI * (2.1 + (index % 3) * 0.55) + index * 2.3) + 0.14 * Math.sin(across * Math.PI * 5.2 + index * 4.1)
-    return Math.min(1, OWN * smooth[(i + turn) % count] * lift + (1 - OWN) * land)
+    return OWN * smooth[(i + turn) % count] * lift + (1 - OWN) * land
   })
+  const lowest = Math.min(...heightsOnLand)
+  const range = Math.max(0.001, Math.max(...heightsOnLand) - lowest)
+  return heightsOnLand.map((height) => (height - lowest) / range)
 }

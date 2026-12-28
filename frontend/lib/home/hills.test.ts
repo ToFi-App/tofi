@@ -30,6 +30,13 @@ describe('ridgePath', () => {
   })
 })
 
+describe('ridgePath of heights already spread', () => {
+  it('runs straight from one day to the next, with no bump on each', () => {
+    const points = outline(ridgePath({ heights: Array<number>(30).fill(1), width: 300, baseY: 100, rise: 80, floorY: 160, seed: 5, roughness: 0, isSpread: true }))
+    points.forEach(({ y }) => expect(y).toBeCloseTo(20))
+  })
+})
+
 describe('ridgeInView', () => {
   // Every month opens with the rent.
   const month = Array.from({ length: 30 }, (_, i) => (i === 0 ? 1 : 0.1))
@@ -46,5 +53,12 @@ describe('ridgeInView', () => {
       expect(Math.max(...heights)).toBeLessThanOrEqual(1)
     }
     expect(ridgeInView([], 0)).toEqual([])
+  })
+  it('gives every ridge a summit and a valley, even after a month of nothing', () => {
+    for (const days of [month, Array<number>(30).fill(0)]) {
+      const heights = ridgeInView(days, 0)
+      expect(Math.min(...heights)).toBeCloseTo(0)
+      expect(Math.max(...heights)).toBeCloseTo(1)
+    }
   })
 })

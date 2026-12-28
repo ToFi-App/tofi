@@ -121,8 +121,6 @@ export const glassPane = {
   rim: 'rgba(255,255,255,0.9)',
   /** The same white cast in Liquid Glass. */
   liquidTint: 'rgba(255,255,255,0.6)',
-  /** Clearer, over a drawn page plain enough that text keeps its contrast without so much white. */
-  clear: { sheen: ['rgba(255,255,255,0.62)', 'rgba(255,255,255,0.28)'], liquidTint: 'rgba(255,255,255,0.3)' },
 } as const
 
 /** The artwork of the plan badges (PlanBadge): the gift of a free trial, the gem of a paid plan. */
@@ -426,12 +424,12 @@ export const newTabs = {
   },
   /**
    * Net Worth's ridges, farthest to nearest, and the page they run out into, by which way the chart went. Up is day, in
-   * Home's and Calendar's teals; down is golden hour, the far ones catching the light and the near ones already in shade.
+   * Home's and Calendar's teals; down is golden hour, every one of them in its light.
    * All of them are under the chart, so even the farthest has enough colour to show against its white.
    */
   lookout: {
-    up: { ridges: ['#E3F2EE', '#D0E9E3', '#B9DFD6', '#A0D3C8', '#87C7BB', '#6FBCAF'], page: '#F1F6F4' },
-    down: { ridges: ['#FCEADD', '#F8DAC5', '#F0C8AC', '#CDBFA6', '#8FAE9E', '#3F8D82'], page: '#FAF3ED' },
+    up: { ridges: ['#D9EEE9', '#BCE0D8', '#A6D6CB', '#92CCC0', '#80C4B7', '#6FBCAF'], page: '#F1F6F4' },
+    down: { ridges: ['#FCE3D2', '#F7CDB2', '#F2BA9A', '#EBA784', '#E39471', '#D98261'], page: '#FAF3ED' },
   },
   /** The same land in green, behind Income. */
   incomeHills: { far: '#D3EFDC', middle: '#AFE0C2', near: '#6CC797' },
@@ -447,8 +445,6 @@ export const newTabs = {
   /** A control's track on a tinted page. */
   track: 'rgba(60,60,50,0.08)',
   rule: '#ECEEEA',
-  /** The same on glass, where a fixed grey would sink into what's behind it. */
-  glassRule: 'rgba(28,70,64,0.14)',
   /** Light to deep, for rings, bars and icon tiles. */
   gradients: {
     teal: ['#5CCDB9', '#0F766E'],

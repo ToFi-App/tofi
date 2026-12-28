@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native'
 import { CalendarCell } from '@/components/transactions/CalendarCell'
-import { GlassPane } from '@/components/ui/GlassPane'
+import { Widget } from '@/components/widgets/Widget'
 import { usePageTint } from '@/components/widgets/PageTint'
 import { colors, newTabs, newTabsType, shadow } from '@/constants/theme'
 import { formatMaskableAmount, shortDollars } from '@/lib/format/money'
@@ -45,7 +45,7 @@ interface MonthCardProps {
 /**
  * The Calendar's month: a card like the day cards below it, lifted by the same shadow so it holds its
  * own on a white page, with each day shaded by what it spent and the month's totals at its foot. With
- * new-tabs on the card is glass, over the page's hills.
+ * new-tabs on it's the redesign's white card, over the page's hills.
  */
 export function MonthCard({
   month,
@@ -99,7 +99,7 @@ export function MonthCard({
         ))}
       </View>
 
-      <View className={isNew ? 'mx-1 mb-1 mt-3 border-t pt-4' : 'mt-3 border-t px-2 pt-3'} style={{ borderColor: isNew ? newTabs.glassRule : colors.border }}>
+      <View className={isNew ? 'mx-1 mb-1 mt-3 border-t pt-4' : 'mt-3 border-t px-2 pt-3'} style={{ borderColor: isNew ? newTabs.rule : colors.border }}>
         {isNew ? (
           <MonthTotals income={totalIncome} expenses={totalExpense} width={inside - 8} isMasked={isMasked} />
         ) : (
@@ -112,9 +112,9 @@ export function MonthCard({
   if (isNew) {
     return (
       <View className="mx-5 mb-4" onLayout={onLayout}>
-        <GlassPane isClear radius={newTabs.widgetRadius} style={{ padding: 12 }}>
+        <Widget isFlush style={{ paddingVertical: 12, paddingHorizontal: 12 }}>
           {contents}
-        </GlassPane>
+        </Widget>
       </View>
     )
   }
@@ -150,7 +150,7 @@ function MonthTotals({ income, expenses, width, isMasked }: { income: number; ex
           <View
             key={label}
             className="gap-1"
-            style={{ flex: 1, paddingLeft: i > 0 ? TOTAL_INSET : 4, borderLeftWidth: i > 0 ? 1 : 0, borderColor: newTabs.glassRule }}
+            style={{ flex: 1, paddingLeft: i > 0 ? TOTAL_INSET : 4, borderLeftWidth: i > 0 ? 1 : 0, borderColor: newTabs.rule }}
             accessible
             accessibilityLabel={`${label} ${text}`}
           >
