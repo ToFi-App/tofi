@@ -143,7 +143,7 @@ export function MonthTotals({ income, expenses, width, isMasked }: { income: num
     return figureWidth(text.slice(0, -3), newTabsType.small.fontSize) + figureWidth(text.slice(-3), CENTS_SIZE) > room
   })
   return (
-    <View className="flex-row">
+    <View className="flex-row px-1">
       {totals.map(({ label, amount, color }, i) => {
         const text = formatMaskableAmount(amount, isMasked)
         const cents = isMasked || isShort ? '' : text.slice(-3)
@@ -154,7 +154,8 @@ export function MonthTotals({ income, expenses, width, isMasked }: { income: num
           <View
             key={label}
             className="gap-1"
-            style={{ flex: 1, paddingLeft: i > 0 ? TOTAL_INSET : 4 }}
+            // Out to both edges of the card, with the middle one centred, so no side is left empty.
+            style={{ flex: 1, alignItems: (['flex-start', 'center', 'flex-end'] as const)[i] }}
             accessible
             accessibilityLabel={`${label} ${text}`}
           >

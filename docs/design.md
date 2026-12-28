@@ -725,8 +725,8 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
   own. The plan's card is as above with this look's titles, the trial's ring the size of the badge, and no rows on a
   paid plan: the Banks card under it has the count.
 - **Colour still means health.** The budget bar is amber or rose as everywhere else; on track it's
-  the savings' green on Home's sheet, and teal elsewhere. Ordinary spending is written
-  in the text colour, not red, on Calendar's rows; its days and the month's total keep red, and money in stays green.
+  the savings' green on Home's sheet, and teal elsewhere. Spending is red and money in
+  green wherever an amount shows.
 - **Figures** are in Bricolage Grotesque, everything else in Inter.
 - **Shared pieces** (transaction rows, the Net Worth header) ask `usePageTint` which way to look, so the
   sheets keep the current look. The tour's phone sets it for each of its pages (`TourPhone`), with that page's backdrop.

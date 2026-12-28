@@ -66,10 +66,7 @@ function TransactionRowComponent({
   // glance. Shared with the detail sheet, which has to reach the same verdict.
   const isExcluded = !countsTowardTotals(item)
   const amountColor = transactionAmountColor(item)
-  // On a redesigned page ordinary spending is written plainly, with no minus: only money in, paybacks and
-  // rows left out of the totals stand apart.
   const isNew = usePageTint() != null
-  const isPlain = isNew && amountColor === colors.expense
   // One badge slot, three sources. A transfer leg names its kind. A reimbursement leg has no
   // transferKind to name — applyTransfers stamps only the other kinds — so it names what came
   // back, which the row's gross amount alone can't convey. A brokerage-cash sweep has no
@@ -155,13 +152,13 @@ function TransactionRowComponent({
               carries what came back and the net. */}
           <Text
             className={isNew ? 'font-sansSemi text-base' : 'font-mono text-base'}
-            style={{ color: isPlain ? colors.textPrimary : amountColor, fontVariant: isNew ? ['tabular-nums'] : undefined }}
+            style={{ color: amountColor, fontVariant: isNew ? ['tabular-nums'] : undefined }}
           >
-            {isMasked ? MASKED_AMOUNT : `${isPlain ? '' : amountSign(item)}${formatAmount(Math.abs(item.amount))}`}
+            {isMasked ? MASKED_AMOUNT : `${amountSign(item)}${formatAmount(Math.abs(item.amount))}`}
           </Text>
           {/* Which card/bank this hit, at a glance — mirrors the amount-side bank chip in apps
               like the reference tracker. */}
-          <AccountMarkChip mark={accountMark} ringColor={isPlain ? colors.borderStrong : amountColor} size={17} />
+          <AccountMarkChip mark={accountMark} ringColor={amountColor} size={17} />
         </View>
         {item.unsaved ? (
           // Ahead of any other badge: until this is dealt with, no other device has the change.

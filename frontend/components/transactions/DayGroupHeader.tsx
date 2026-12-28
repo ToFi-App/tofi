@@ -53,10 +53,9 @@ function DayGroupHeaderComponent({ date, items, className, totalsFor = dayTotals
   // Read here, not passed in, so every list with day headers honours the hide toggle.
   const { isMasked } = useAmountsMasked()
   const money = (amount: number) => formatMaskableAmount(amount, isMasked)
-  // The redesign writes the day's figures plainly: money in green with a plus, money out in the text colour.
+  // The redesign tells money in from money out by a plus and their colours, without the words.
   const isNew = usePageTint() != null
   const mono = isNew ? 'font-sansSemi' : 'font-mono'
-  const outColor = isNew ? 'text-textPrimary' : 'text-expense'
 
   return (
     <View className={className ?? 'flex-row items-center justify-between py-3'}>
@@ -83,7 +82,7 @@ function DayGroupHeaderComponent({ date, items, className, totalsFor = dayTotals
           {expense > 0 ? (
             <>
               {isNew ? null : <Text className="text-expense">OUT </Text>}
-              <Text className={`${mono} ${outColor}`}>{money(expense)}</Text>
+              <Text className={`${mono} text-expense`}>{money(expense)}</Text>
             </>
           ) : null}
           {(income > 0 || expense > 0) && pendingNet !== 0 ? '   ' : null}
