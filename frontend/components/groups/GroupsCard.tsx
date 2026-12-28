@@ -2,7 +2,7 @@ import { memo } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { usePageTint } from '@/components/widgets/PageTint'
-import { colors, shadow } from '@/constants/theme'
+import { colors, newTabsType, shadow } from '@/constants/theme'
 import { MASKED_AMOUNT, formatAmount, formatMaskableAmount } from '@/lib/format/money'
 import { useAmountsMasked } from '@/hooks/useAmountsMasked'
 import { transactionCountLabel, type GroupSummary } from '@/lib/groups/groups'
@@ -21,8 +21,13 @@ function GroupsCardComponent({ summaries, onOpen }: { summaries: GroupSummary[];
   if (summaries.length === 0) return null
   return (
     <View className="mx-5 mb-3 rounded-xl bg-surface px-4" style={shadow.sm}>
-      <View className="pb-1 pt-3">
-        <Text className="font-sansSemi text-base text-textPrimary">Groups</Text>
+      <View className={isNew ? 'pb-3 pt-4' : 'pb-1 pt-3'}>
+        <Text
+          className={isNew ? undefined : 'font-sansSemi text-base text-textPrimary'}
+          style={isNew ? [newTabsType.small, { color: colors.textPrimary }] : undefined}
+        >
+          Groups
+        </Text>
       </View>
       {summaries.map((summary) => (
         <Pressable
