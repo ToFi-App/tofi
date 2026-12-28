@@ -1,6 +1,5 @@
 import { memo } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { usePageTint } from '@/components/widgets/PageTint'
+import { Pressable, Text } from 'react-native'
 import { colors } from '@/constants/theme'
 import { MASKED_AMOUNT, shortDollars } from '@/lib/format/money'
 import { figureWidth } from '@/lib/home/fitScale'
@@ -44,8 +43,6 @@ function CalendarCellComponent({
   amountRoom,
   isMasked,
 }: CalendarCellProps) {
-  // The redesigned month lets a little of the hills through (MonthCard).
-  const isSeeThrough = usePageTint() != null
   const amountColor = netAmount == null ? colors.textMuted : netAmount < 0 ? colors.income : colors.expense
   const amount = netAmount == null ? '' : `$${Math.abs(netAmount).toFixed(netAmount > 999 ? 0 : 2)}`
   const dateColor = isToday ? colors.textInverse : colors.textPrimary
@@ -70,15 +67,7 @@ function CalendarCellComponent({
         marginVertical: 1,
       }}
     >
-      {isSeeThrough ? (
-        // White under the shade, or it takes on the hills behind. A point wider than the day, which clips it:
-        // the shade's drawing can round down and leave a line of the white showing at the right.
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { right: -1, backgroundColor: netAmount != null ? colors.surface : undefined }]}>
-          <DayShade id={`day-${dateKey}`} squares={squares} heat={heat} mode={shadeMode} />
-        </View>
-      ) : (
-        <DayShade id={`day-${dateKey}`} squares={squares} heat={heat} mode={shadeMode} />
-      )}
+      <DayShade id={`day-${dateKey}`} squares={squares} heat={heat} mode={shadeMode} />
       <Text
         className="font-sansMed text-sm"
         style={{
