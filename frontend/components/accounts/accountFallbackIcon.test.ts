@@ -26,6 +26,7 @@ vi.mock('react-native-svg', () => ({
   Stop: () => null,
 }))
 vi.mock('@expo/vector-icons', () => ({ Ionicons: () => null }))
+vi.mock('@/hooks/useWinterUi', () => ({ useWinterUi: () => false }))
 
 const { accountFallbackIcon, variantIcons } = await import('./AccountRow')
 

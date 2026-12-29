@@ -720,6 +720,8 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
   them. The month's days are drawn as in the current look, their shades on the card itself.
 - **Home and Calendar are one walk through the same land in a day.** Home sets out among the hills in the early morning;
   Calendar is further along at midday. The ridges are always real: a month's spending, day by day.
+- **In winter that land is under snow** (`newTabs.winter`) while snow falls over the app (`useWinterUi`): the nearest hills are white along
+  the crest and blue in the shade below, and the skies are colder. Income's keep a little green in the shade.
 - **Net Worth** has no hills: its chart is the picture. The page is white behind it and eases into a pale tint under it
   (`ChartPageFade`), cool while the line's up and warm while it's down. Below is a card for each kind of money
   (`GroupCard`, as in the current look but rounder), its icon, name and total on a soft band of its colour; there's no

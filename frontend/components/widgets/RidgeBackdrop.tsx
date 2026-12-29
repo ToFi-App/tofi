@@ -6,6 +6,7 @@ import { GrowingRidge } from '@/components/widgets/GrowingRidge'
 import { blendOver, newTabs } from '@/constants/theme'
 import { dayHeights, ridgeLine } from '@/lib/home/hills'
 import type { MonthHills } from '@/hooks/useMonthHills'
+import { useWinterUi } from '@/hooks/useWinterUi'
 
 /** Where the hills stand down the screen: behind the month's lower weeks while the page is at its top. */
 const STAND = 0.55
@@ -27,7 +28,7 @@ const BAND_FOOT = 60
 export const RidgeBackdrop = memo(function RidgeBackdrop({ month, previous }: Pick<MonthHills, 'month' | 'previous'>) {
   const [{ width, height }, setSize] = useState({ width: 0, height: 0 })
   const { height: screen } = useWindowDimensions()
-  const { sky, far, haze, near, ground } = newTabs.ridge
+  const { sky, far, haze, near, ground } = (useWinterUi() ? newTabs.winter : newTabs).ridge
   const groundY = Math.round(height * STAND)
   const bandY = groundY - BAND_TOP
   const bandHeight = BAND_TOP - BAND_FOOT

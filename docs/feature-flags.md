@@ -81,6 +81,11 @@ they're all as they were. The other pages and sheets they open are the same eith
 
 To see it without PostHog, run demo mode with `EXPO_PUBLIC_DEMO_FLAGS=new-tabs` ([demo-mode.md](demo-mode.md)).
 
+## `winter-ui`
+
+App only. Snow falling over every screen from December to February, once signed in, and snow on the hills where `new-tabs`
+is on too. Without `new-tabs` there are no hills, so only the snow falls. Left on, it does nothing the rest of the year.
+
 ## How it's wired
 
 - `lib/featureFlags/client.ts` creates the one PostHog client, configured for flags only: no

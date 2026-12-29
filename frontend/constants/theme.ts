@@ -415,7 +415,7 @@ export const newTabs = {
   widgetRadius: 26,
   /** Home's sheet, a shade off white so its cards stand out on it. */
   sheet: '#F1F6F4',
-  hills: { sky: [heroGradient.stops[0], '#F4F8F1', '#FDF3E4'], far: '#D5E8E3', middle: '#B5D8D1', near: '#7DBBB1', mist: '#FDF3E4' },
+  hills: { sky: [heroGradient.stops[0], '#F4F8F1', '#FDF3E4'], far: '#D5E8E3', middle: '#B5D8D1', near: '#7DBBB1', foot: '#7DBBB1', mist: '#FDF3E4' },
   /**
    * Calendar's: Home's land at midday, where Home is early morning. A clearer, bluer mint overhead with no warmth at
    * the horizon, and the same teal hills in full light, running out into Home's sheet colour.
@@ -433,7 +433,18 @@ export const newTabs = {
     down: { top: '#FFFFFF', page: '#FAF3ED' },
   },
   /** The same land in green, behind Income. */
-  incomeHills: { far: '#D3EFDC', middle: '#AFE0C2', near: '#6CC797' },
+  incomeHills: { far: '#D3EFDC', middle: '#AFE0C2', near: '#6CC797', foot: '#6CC797' },
+  /**
+   * All of that land under snow, while snow falls over the app (useWinterUi): white along the nearest crest and blue in
+   * the shade below it, with what's behind bluer than the crest so its edge shows. Each sky starts and each page ends on
+   * the colour it does the rest of the year, except Calendar's sky, which has its own tint.
+   */
+  winter: {
+    hills: { sky: [heroGradient.stops[0], '#E9F1F9', '#F5EFF6'], far: '#D3E2F0', middle: '#B3CCE3', near: '#FAFDFF', foot: '#8FB6D6', mist: '#BCD2E6' },
+    incomeHills: { far: '#D6E8E4', middle: '#B7D8D0', near: '#FAFFFD', foot: '#84C5AA', mist: '#BFDDD3' },
+    ridge: { sky: ['#CBDFF0', '#E0ECF6', '#F4F8FC'], far: '#AFCAE2', haze: '#C6DAEA', near: '#F4F9FD', ground: '#F1F6F4' },
+    calendar: '#CBDFF0',
+  },
   /** The colour at the top of each page, for the status bar and what's pinned under it. Net Worth's follows its chart. */
   tints: {
     // The top of its sky: RidgeBackdrop draws the page.

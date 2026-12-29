@@ -4,12 +4,15 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { GrowingRidge } from '@/components/widgets/GrowingRidge'
 import { newTabs } from '@/constants/theme'
 import type { MonthHills } from '@/hooks/useMonthHills'
+import { useWinterUi } from '@/hooks/useWinterUi'
 import { dayHeights, ridgeLine } from '@/lib/home/hills'
 
 /** As high as any one day stands where the hills are kept low, as a share of their rise: about a dear day that isn't the rent. */
 const LOW = 0.42
 /** How much further up low hills stand, so the nearest are whole over the sheet and not just their tops. */
 const LOW_LIFT = 18
+/** How far down the nearest hills' gradient their crest is, about: snow lies unshaded to there. */
+const CREST = 0.6
 /** How high flat hills are against Home's. */
 const FLAT_SCALE = 0.7
 
@@ -27,12 +30,13 @@ interface HillsBackdropProps extends MonthHills {
 /**
  * Behind Home's month, and the Expenses and Income pages': a sky over three ranges of hills, each a month of
  * spending (or income) from the 1st to its last day. The month in view stands in front, the two before it fade into the mist, all to one scale.
- * They grow from the 1st across, and from one month's shape to the next.
+ * They grow from the 1st across, and from one month's shape to the next. In winter they're under snow.
  */
 export function HillsBackdrop({ month, previous, earlier, covered, isIncome = false, isFlat = false, isLow = false }: HillsBackdropProps) {
   const [{ width, height }, setSize] = useState({ width: 0, height: 0 })
-  const { sky, mist } = newTabs.hills
-  const { far, middle, near } = isIncome ? newTabs.incomeHills : newTabs.hills
+  const land = useWinterUi() ? newTabs.winter : newTabs
+  const { sky } = land.hills
+  const { far, middle, near, foot, mist } = isIncome ? { ...land.hills, ...land.incomeHills } : land.hills
   // On the web a gradient's id is the whole document's, and Home is still there under these pages.
   const name = `hills-${isIncome ? 'income' : 'spending'}${isFlat ? '-page' : ''}`
 
@@ -67,8 +71,9 @@ export function HillsBackdrop({ month, previous, earlier, covered, isIncome = fa
             {ridges.map(({ id, color, top }) => (
               <LinearGradient key={id} id={`${name}-${id}`} x1="0" y1={top} x2="0" y2={height} gradientUnits="userSpaceOnUse">
                 <Stop offset="0" stopColor={color} />
-                {/* The hills behind sink into mist at their feet; the ones in front are solid. */}
-                <Stop offset="1" stopColor={id === 'near' ? color : mist} stopOpacity={id === 'near' ? 1 : 0.7} />
+                <Stop offset={id === 'near' ? CREST : 0} stopColor={color} />
+                {/* The hills behind sink into mist at their feet; the ones in front are solid, shaded there under snow. */}
+                <Stop offset="1" stopColor={id === 'near' ? foot : mist} stopOpacity={id === 'near' ? 1 : 0.7} />
               </LinearGradient>
             ))}
           </Defs>
