@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { newTabs, pageBackdrop } from '@/constants/theme'
 import { useAccounts } from '@/hooks/useAccounts'
 import { MonthCalendar } from '@/components/home/MonthCalendar'
 import { HomeHeader } from '@/components/home/HomeHeader'
@@ -10,7 +9,7 @@ import { HeroSurfaceContext } from '@/components/ui/HeroGlass'
 import { useSelectedMonth } from '@/hooks/useSelectedMonth'
 import { useSelectedAccountFilter } from '@/hooks/useSelectedAccountFilter'
 import { PageBackdrop } from '@/components/ui/PageBackdrop'
-import { PageTintContext } from '@/components/widgets/PageTint'
+import { PageTintContext, useTopColor } from '@/components/widgets/PageTint'
 import { CalendarFilterButton } from '@/components/transactions/CalendarFilterButton'
 import { MaskGlassButton } from '@/components/ui/MaskGlassButton'
 import { useCalendarFilter } from '@/hooks/useCalendarFilter'
@@ -31,6 +30,7 @@ import { useNewTabs } from '@/lib/featureFlags/newTabs'
  */
 export default function CalendarTab() {
   const isNew = useNewTabs()
+  const topColor = useTopColor(isNew ? 'calendar' : null)
   const [month, setMonth] = useSelectedMonth()
   const [selectedAccountId, setSelectedAccountId] = useSelectedAccountFilter()
   const accounts = useAccounts()
@@ -62,7 +62,7 @@ export default function CalendarTab() {
 
   return (
     <PageTintContext.Provider value={isNew ? 'calendar' : null}>
-    <SafeAreaView style={{ flex: 1, backgroundColor: isNew ? newTabs.tints.calendar : pageBackdrop.stops[0] }} edges={['top']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: topColor }} edges={['top']}>
       {isNew ? null : <PageBackdrop />}
       <MonthCalendar
         month={month}

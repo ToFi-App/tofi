@@ -3,12 +3,7 @@ import { StyleSheet, View, useWindowDimensions } from 'react-native'
 import Animated, { interpolate, useAnimatedStyle, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated'
 import { Backdrop, spread } from '@/components/yearWrap/motion'
 import { snowfall } from '@/constants/theme'
-import { useFeatureFlag } from '@/lib/featureFlags/useFeatureFlag'
-import { isWinter } from '@/lib/seasonal/winter'
-import { useSession } from '@/lib/supabase/auth'
-
-/** PostHog flag that turns the snow on (docs/feature-flags.md). */
-export const WINTER_UI_FLAG = 'winter-ui'
+import { useWinterUi } from '@/hooks/useWinterUi'
 
 const FLAKE_COUNT = 18
 /** Room above and below the screen, so a flake is fully out of sight when its fall starts over. */
@@ -20,13 +15,9 @@ const MAX_STEP = 50
  * Snow falling slowly over the app through the winter months, once signed in: the login page has none. It sits above the screens, whose
  * backgrounds are opaque, so it is few, small and faint enough to read figures through, and it never
  * takes a touch or a VoiceOver stop. With Reduce Motion on there is none (Backdrop).
- *
- * The flag turns it on, and only in season: left on, it still stops at the end of February.
  */
 export function Snowfall() {
-  const enabled = useFeatureFlag(WINTER_UI_FLAG)
-  const { session } = useSession()
-  if (!enabled || !session || !isWinter(new Date())) return null
+  if (!useWinterUi()) return null
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Backdrop>
