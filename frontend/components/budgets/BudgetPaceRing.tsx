@@ -81,7 +81,7 @@ export function BudgetPaceRing({ totalBudget, totalSpent, elapsed, daysLeft, dai
         </Svg>
 
         <View className="items-center gap-1" style={{ maxWidth: RING_SIZE - RING_STROKE * 2 - 24 }}>
-          {/* Labels in Inter (design.md: mono is for amounts in lists); context in textSecondary —
+          {/* Labels in Inter (design.md: the display face is for titles and headline figures); context in textSecondary —
               textMuted is reserved for placeholder and disabled text. */}
           <Text className="font-sansMed text-sm text-textSecondary">
             {isOver ? 'Over budget' : isPastMonth ? 'Left over' : 'Left to spend'}

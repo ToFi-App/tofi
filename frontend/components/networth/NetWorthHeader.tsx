@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { usePageTint, usePageTopColor } from '@/components/widgets/PageTint'
-import { colors, shadow } from '@/constants/theme'
+import { colors, newTabsType, shadow } from '@/constants/theme'
 import { BarEdgeFade } from '@/components/ui/BarEdgeFade'
 import { setNetWorthScope, useNetWorthScope, type NetWorthScope } from '@/hooks/useNetWorthScope'
 import { setInvestmentAccountFilter } from '@/hooks/useInvestmentAccountFilter'
@@ -61,7 +61,10 @@ export function NetWorthHeader({ actions, position }: { actions?: ReactNode; pos
               accessibilityState={{ selected: isCurrent }}
               hitSlop={{ top: 8, bottom: 8, left: 10, right: 10 }}
             >
-              <Text className="font-display text-md" style={{ color: isCurrent ? colors.textPrimary : isNew ? colors.textSecondary : colors.textMuted }}>
+              <Text
+                className={isNew ? undefined : 'font-display text-md'}
+                style={[isNew && newTabsType.small, { color: isCurrent ? colors.textPrimary : isNew ? colors.textSecondary : colors.textMuted }]}
+              >
                 {view.title}
               </Text>
             </Pressable>

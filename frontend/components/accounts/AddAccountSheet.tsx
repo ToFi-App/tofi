@@ -60,7 +60,7 @@ export function AddAccountSheet({
   return (
     <BottomSheet visible={visible} onClose={onClose} contentScroll={sheetScroll}>
       <View className="px-5 pb-2 pt-1">
-        <Text className="font-sansSemi text-lg text-textPrimary">Add an account</Text>
+        <Text className="font-display text-lg text-textPrimary">Add an account</Text>
       </View>
 
       <ScrollView {...sheetScroll.scrollProps} contentContainerClassName="gap-2.5 px-5 pb-6">

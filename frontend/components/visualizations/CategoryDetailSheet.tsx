@@ -80,7 +80,7 @@ function CategoryDetailSheetBody({
           >
             <CategoryIcon icon={segment.icon} size={14} color={segment.color} />
           </View>
-          <Text className="font-sansSemi text-md text-textPrimary">{segment.name}</Text>
+          <Text className="font-display text-md text-textPrimary">{segment.name}</Text>
           {onlyPending ? (
             // Nothing settled yet: the pending sum leads, in textPrimary rather than the category
             // colour, which means a counted total. Its word is a Text of its own (design.md: no

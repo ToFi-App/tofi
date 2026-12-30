@@ -61,8 +61,9 @@ export function AlertLine({ alertDollars, budget, color }: { alertDollars: numbe
     <View className="gap-1.5">
       <View style={{ height: 18 }}>
         <Text
-          className="text-center font-mono text-sm text-textPrimary"
+          className="text-center font-sansSemi text-sm text-textPrimary"
           style={{
+            fontVariant: ['tabular-nums'],
             position: 'absolute',
             width: MARKER_LABEL_WIDTH,
             // Centred over the tick, but kept inside the track at either end.
@@ -92,8 +93,8 @@ export function AlertLine({ alertDollars, budget, color }: { alertDollars: numbe
         />
       </View>
       <View className="flex-row justify-between">
-        <Text className="font-mono text-sm text-textSecondary">$0</Text>
-        <Text className="font-mono text-sm text-textSecondary">{budgetDollars(budget)}</Text>
+        <Text className="font-sansSemi text-sm text-textSecondary" style={{ fontVariant: ['tabular-nums'] }}>$0</Text>
+        <Text className="font-sansSemi text-sm text-textSecondary" style={{ fontVariant: ['tabular-nums'] }}>{budgetDollars(budget)}</Text>
       </View>
     </View>
   )

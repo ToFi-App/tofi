@@ -153,7 +153,7 @@ export function CategoryDonut({ segments, highlightedCategoryId, onSegmentPress,
           >
             {l.isRight ? (
               <>
-                <Text style={{ fontFamily: fontFamily.mono, fontSize: 11, color: colors.textSecondary }}>
+                <Text style={{ fontFamily: fontFamily.sansMed, fontSize: 11, fontVariant: ['tabular-nums'], color: colors.textSecondary }}>
                   {Math.round(l.percentage)}%
                 </Text>
                 <CategoryIcon icon={l.icon} size={13} color={l.color} />
@@ -161,7 +161,7 @@ export function CategoryDonut({ segments, highlightedCategoryId, onSegmentPress,
             ) : (
               <>
                 <CategoryIcon icon={l.icon} size={13} color={l.color} />
-                <Text style={{ fontFamily: fontFamily.mono, fontSize: 11, color: colors.textSecondary }}>
+                <Text style={{ fontFamily: fontFamily.sansMed, fontSize: 11, fontVariant: ['tabular-nums'], color: colors.textSecondary }}>
                   {Math.round(l.percentage)}%
                 </Text>
               </>

@@ -317,7 +317,7 @@ export default function DashboardScreen() {
                   how much was kept — with the way into where the money went, between accounts too, above. */}
               <View className="gap-3">
                 <View className="flex-row items-center justify-between">
-                  <Text className="font-sansSemi text-md text-textPrimary" accessibilityRole="header">
+                  <Text className="font-display text-md text-textPrimary" accessibilityRole="header">
                     Overview
                   </Text>
                   <PillButton label="Cash flow" onPress={() => changeView('chart', 1)} />

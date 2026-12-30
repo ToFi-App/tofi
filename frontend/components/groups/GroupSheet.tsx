@@ -11,7 +11,7 @@ import { DayGroupedTransactions } from '@/components/transactions/DayGroupedTran
 import { useOpenGroup, useTransactionEditorActions } from '@/components/transactions/TransactionEditorProvider'
 import { useTransactionFeed } from '@/hooks/useTransactionFeed'
 import { useTransactionGroups } from '@/hooks/useTransactionGroups'
-import { colors, fontSize, hexToRgba, shadow } from '@/constants/theme'
+import { colors, fontFamily, fontSize, hexToRgba, shadow } from '@/constants/theme'
 import { formatAmount } from '@/lib/format/money'
 import { formatDayLabel } from '@/lib/format/date'
 import { groupByDay } from '@/lib/transactions/groupByDay'
@@ -359,7 +359,7 @@ function GroupPicker({ groupId, onClose, onBack }: { groupId: string; onClose: (
             placeholderTextColor={colors.textMuted}
             accessibilityLabel="Search transactions"
             autoCorrect={false}
-            style={{ flex: 1, fontSize: fontSize.base, color: colors.textPrimary }}
+            style={{ flex: 1, fontFamily: fontFamily.sans, fontSize: fontSize.base, color: colors.textPrimary }}
           />
         </View>
       </View>
@@ -461,7 +461,7 @@ function PickerRow({
           {otherGroupName ? `In ${otherGroupName}` : categoryName}
         </Text>
       </View>
-      <Text className="font-mono text-base" style={{ color: transactionAmountColor(item) }}>
+      <Text className="font-sansSemi text-base" style={{ fontVariant: ['tabular-nums'], color: transactionAmountColor(item) }}>
         {amountSign(item)}
         {formatAmount(Math.abs(item.amount))}
       </Text>

@@ -1007,10 +1007,10 @@ function ShareContent({ wrap, masked, onRestart }: { wrap: YearWrap; masked: boo
         </View>
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
           <Pressable onPress={share} disabled={sharing} accessibilityRole="button" accessibilityState={{ busy: sharing }} style={{ flex: 1, backgroundColor: colors.primary, borderRadius: 16, paddingVertical: 15, alignItems: 'center', opacity: sharing ? 0.6 : 1 }}>
-            <Text className="font-display" style={{ color: colors.textInverse, fontSize: 15 }}>Share</Text>
+            <Text className="font-sansSemi" style={{ color: colors.textInverse, fontSize: 15 }}>Share</Text>
           </Pressable>
           <Pressable onPress={onRestart} accessibilityRole="button" style={{ flex: 1, backgroundColor: c.button, borderRadius: 16, paddingVertical: 15, alignItems: 'center' }}>
-            <Text className="font-display" style={{ color: c.ink, fontSize: 15 }}>Watch again</Text>
+            <Text className="font-sansSemi" style={{ color: c.ink, fontSize: 15 }}>Watch again</Text>
           </Pressable>
         </View>
       </Rise>

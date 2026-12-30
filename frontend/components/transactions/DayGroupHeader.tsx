@@ -55,7 +55,6 @@ function DayGroupHeaderComponent({ date, items, className, totalsFor = dayTotals
   const money = (amount: number) => formatMaskableAmount(amount, isMasked)
   // The redesign tells money in from money out by a plus and their colours, without the words.
   const isNew = usePageTint() != null
-  const mono = isNew ? 'font-sansSemi' : 'font-mono'
 
   return (
     <View className={className ?? 'flex-row items-center justify-between py-3'}>
@@ -75,21 +74,21 @@ function DayGroupHeaderComponent({ date, items, className, totalsFor = dayTotals
           {income > 0 ? (
             <>
               <Text className="text-income">{isNew ? '+' : 'IN '}</Text>
-              <Text className={`${mono} text-income`}>{money(income)}</Text>
+              <Text className="font-sansSemi text-income">{money(income)}</Text>
             </>
           ) : null}
           {income > 0 && expense > 0 ? '   ' : null}
           {expense > 0 ? (
             <>
               {isNew ? null : <Text className="text-expense">OUT </Text>}
-              <Text className={`${mono} text-expense`}>{money(expense)}</Text>
+              <Text className="font-sansSemi text-expense">{money(expense)}</Text>
             </>
           ) : null}
           {(income > 0 || expense > 0) && pendingNet !== 0 ? '   ' : null}
           {pendingNet !== 0 ? (
             <>
               <Ionicons name="time-outline" size={11} color={colors.textSecondary} />{' '}
-              <Text className={`${mono} text-textSecondary`}>
+              <Text className="font-sansSemi text-textSecondary">
                 {isMasked ? '' : pendingNet < 0 ? '+' : '-'}
                 {money(Math.abs(pendingNet))}
               </Text>
@@ -97,7 +96,7 @@ function DayGroupHeaderComponent({ date, items, className, totalsFor = dayTotals
           ) : null}
         </Text>
       ) : (
-        <Text className={`${mono} text-xs text-textMuted`}>{money(0)}</Text>
+        <Text className="font-sansSemi text-xs text-textMuted">{money(0)}</Text>
       )}
     </View>
   )

@@ -55,7 +55,7 @@ export function DeleteAccountDialog({ visible, onClose }: DeleteAccountDialogPro
           style={[shadow.md, { maxWidth: 400, borderRadius: borderRadius.xl, backgroundColor: colors.surface }]}
         >
           <View className="flex-row items-center justify-between">
-            <Text className="font-sansSemi text-md text-textPrimary" accessibilityRole="header">
+            <Text className="font-display text-md text-textPrimary" accessibilityRole="header">
               Delete your account?
             </Text>
             <Pressable

@@ -143,7 +143,7 @@ export function PlaidCredentialsForm({ onSaved }: PlaidCredentialsFormProps) {
     return (
       <View className="gap-6">
         <View className="gap-2">
-          <Text className="font-sansSemi text-lg text-textPrimary">Plaid Developer Account</Text>
+          <Text className="font-display text-lg text-textPrimary">Plaid Developer Account</Text>
           <Text className="font-sans text-sm leading-5 text-textPrimary">
             ToFi uses your own free Plaid developer account so your linked banks stay under your own
             usage.
@@ -234,7 +234,7 @@ export function PlaidCredentialsForm({ onSaved }: PlaidCredentialsFormProps) {
   return (
     <View className="gap-6">
       <View className="gap-2">
-        <Text className="font-sansSemi text-lg text-textPrimary">Plaid Developer Account</Text>
+        <Text className="font-display text-lg text-textPrimary">Plaid Developer Account</Text>
         <Text className="font-sans text-sm leading-5 text-textPrimary">
           Your Plaid developer account is connected.
         </Text>

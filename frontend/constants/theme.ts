@@ -242,21 +242,24 @@ export function blendOver(hex: string, alpha: number, baseHex: string): string {
     .join('')}`
 }
 
+/**
+ * Two typefaces: `display` for titles and headline figures, Inter for everything else, amounts in lists included
+ * (tabular figures keep their digits in line). `mono` is only for strings checked a character at a time (credentials)
+ * and the recap's drawn receipt and bank card. typography.test.ts holds the app to this.
+ */
 export const fontFamily = {
-  display: 'DMSans_700Bold',
+  display: 'BricolageGrotesque_600SemiBold',
   sans: 'Inter_400Regular',
   sansMed: 'Inter_500Medium',
   sansSemi: 'Inter_600SemiBold',
   mono: 'JetBrainsMono_400Regular',
-  // The paywall's and the tour's headlines, and the paywall's prices, in place of `display` (paywallType).
-  brand: 'BricolageGrotesque_600SemiBold',
 } as const
 
 /** The paywall's and the tour's large type, on 8pt line heights. Set tight, as type reads looser the bigger it gets. */
 export const paywallType = {
-  display: { fontFamily: fontFamily.brand, fontSize: 40, lineHeight: 48, letterSpacing: -1 },
-  tourTitle: { fontFamily: fontFamily.brand, fontSize: 32, lineHeight: 40, letterSpacing: -0.8 },
-  price: { fontFamily: fontFamily.brand, fontSize: 24, lineHeight: 32, letterSpacing: -0.5 },
+  display: { fontFamily: fontFamily.display, fontSize: 40, lineHeight: 48, letterSpacing: -1 },
+  tourTitle: { fontFamily: fontFamily.display, fontSize: 32, lineHeight: 40, letterSpacing: -0.8 },
+  price: { fontFamily: fontFamily.display, fontSize: 24, lineHeight: 32, letterSpacing: -0.5 },
 } as const
 
 export const fontSize = {
@@ -469,13 +472,13 @@ export const newTabs = {
 
 export type PageTintName = keyof typeof newTabs.tints
 
-/** The redesigned tabs' figures and titles, in the paywall's typeface, on 4pt line heights. */
+/** The redesigned tabs' figures and titles, in the display face, on 4pt line heights. */
 export const newTabsType = {
   // The face's own line height, 1.2: with less, iOS sets the figures higher in the line than Android or the web.
-  numeral: { fontFamily: fontFamily.brand, fontSize: 132, lineHeight: 158, letterSpacing: -5 },
-  hero: { fontFamily: fontFamily.brand, fontSize: 52, lineHeight: 60, letterSpacing: -1.6 },
-  balance: { fontFamily: fontFamily.brand, fontSize: 44, lineHeight: 52, letterSpacing: -1.3 },
-  title: { fontFamily: fontFamily.brand, fontSize: 34, lineHeight: 40, letterSpacing: -1 },
-  figure: { fontFamily: fontFamily.brand, fontSize: 28, lineHeight: 36, letterSpacing: -0.8 },
-  small: { fontFamily: fontFamily.brand, fontSize: 20, lineHeight: 24, letterSpacing: -0.5 },
+  numeral: { fontFamily: fontFamily.display, fontSize: 132, lineHeight: 158, letterSpacing: -5 },
+  hero: { fontFamily: fontFamily.display, fontSize: 52, lineHeight: 60, letterSpacing: -1.6 },
+  balance: { fontFamily: fontFamily.display, fontSize: 44, lineHeight: 52, letterSpacing: -1.3 },
+  title: { fontFamily: fontFamily.display, fontSize: 34, lineHeight: 40, letterSpacing: -1 },
+  figure: { fontFamily: fontFamily.display, fontSize: 28, lineHeight: 36, letterSpacing: -0.8 },
+  small: { fontFamily: fontFamily.display, fontSize: 20, lineHeight: 24, letterSpacing: -0.5 },
 } as const

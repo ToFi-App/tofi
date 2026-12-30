@@ -67,7 +67,7 @@ export default function SeedingScreen() {
       />
       <View className="flex-1 justify-center gap-8 px-5">
         <View className="gap-2">
-          <Text className="font-sansSemi text-xl text-textPrimary">Almost there</Text>
+          <Text className="font-display text-xl text-textPrimary">Almost there</Text>
           <Text className="font-sans text-base text-textSecondary">
             Getting everything ready — this only takes a moment.
           </Text>

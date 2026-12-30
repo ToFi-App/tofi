@@ -279,7 +279,7 @@ export default function BudgetsScreen() {
 
         {suggestedCategories.length + otherCategories.length > 0 ? (
           <View className="gap-3">
-            <Text className="font-sansSemi text-md text-textPrimary">Add a budget</Text>
+            <Text className="font-display text-md text-textPrimary">Add a budget</Text>
             <RowGroup>
               {suggestedCategories.map(({ category, typical }, index) => (
                 <BudgetRow
@@ -332,7 +332,7 @@ export default function BudgetsScreen() {
               exists — the way to stop it. */}
           <View className="mb-5 flex-row items-center gap-3">
             {editingCategory ? <CategoryWell category={editingCategory} size={44} /> : null}
-            <Text className="flex-1 font-sansSemi text-md text-textPrimary" numberOfLines={1}>
+            <Text className="flex-1 font-display text-md text-textPrimary" numberOfLines={1}>
               {editingCategory?.name ?? 'Set budget'}
             </Text>
             {editingBudget ? (
@@ -355,7 +355,7 @@ export default function BudgetsScreen() {
               <StepButton icon="add" label="Raise the budget" onPress={() => stepAmount(1)} />
             </View>
             {budgetAmount != null ? (
-              <Text className="font-mono text-sm text-textSecondary">{formatAmount(budgetAmount / daysInViewedMonth)}/day</Text>
+              <Text className="font-sansSemi text-sm text-textSecondary" style={{ fontVariant: ['tabular-nums'] }}>{formatAmount(budgetAmount / daysInViewedMonth)}/day</Text>
             ) : null}
             {/* Where the starting amount came from, while it's still the one shown. */}
             {suggestion != null && !editingBudget && amountText === String(suggestion.amount) ? (
@@ -375,7 +375,6 @@ export default function BudgetsScreen() {
                 onChangeText={setAlertAmountText}
                 keyboardType="decimal-pad"
                 placeholder={budgetAmount != null ? toDollarText(budgetAmount * 0.9) : '450.00'}
-                mono
               />
             ) : null}
             {alertOn && budgetAmount != null ? (
