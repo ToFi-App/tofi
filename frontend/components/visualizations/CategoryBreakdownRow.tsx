@@ -32,13 +32,13 @@ export function CategoryBreakdownRow({ icon, name, color, percentage, amount, tr
         </Text>
 
         <View className="rounded-full bg-surfaceRaised" style={{ marginLeft: 8, paddingHorizontal: 8, paddingVertical: 2 }}>
-          <Text className="font-mono text-xs text-textSecondary">{percentage.toFixed(1)}%</Text>
+          <Text className="font-sansSemi text-xs text-textSecondary" style={{ fontVariant: ['tabular-nums'] }}>{percentage.toFixed(1)}%</Text>
         </View>
 
         <View style={{ flex: 1 }} />
 
         <View className="items-end">
-          <Text className="font-display text-base text-textPrimary">{formatMaskableAmount(amount, isMasked)}</Text>
+          <Text className="font-sansSemi text-base text-textPrimary" style={{ fontVariant: ['tabular-nums'] }}>{formatMaskableAmount(amount, isMasked)}</Text>
           <Text className="font-sans text-xs text-textMuted">
             {transactionCount} {transactionCount === 1 ? 'txn' : 'txns'}
           </Text>

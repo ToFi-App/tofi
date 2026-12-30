@@ -30,7 +30,7 @@ export function CategoryDetails({ category, mappings }: CategoryDetailsProps) {
         >
           <CategoryIcon icon={category.icon} size={32} color={category.color} />
         </View>
-        <Text className="font-sansSemi text-lg text-textPrimary">{category.name}</Text>
+        <Text className="font-display text-lg text-textPrimary">{category.name}</Text>
         <Text className="text-center font-sans text-sm text-textPrimary">
           This is a built-in category, so it can&apos;t be edited or deleted. Create your own category to
           organise spending differently.

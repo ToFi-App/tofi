@@ -36,7 +36,7 @@ export function EmptyPreview({ preview, title, message, action }: EmptyPreviewPr
         <View className="px-5 pb-4">
           <Card radius={borderRadius.xl} style={{ padding: 16, gap: 16 }}>
             <View className="gap-1">
-              <Text className="font-sansSemi text-md text-textPrimary" accessibilityRole="header">
+              <Text className="font-display text-md text-textPrimary" accessibilityRole="header">
                 {title}
               </Text>
               <Text className="font-sans text-sm leading-5 text-textPrimary">{message}</Text>

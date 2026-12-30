@@ -16,7 +16,7 @@ interface AmountInputProps {
  *
  * What's drawn is a plain Text, with the real input invisible behind it taking the keystrokes. A
  * visible TextInput sized itself to what was typed, so a value set from outside — the budget
- * sheet's stepper — kept the old width and clipped a digit; and DM Sans' digits differ in width,
+ * sheet's stepper — kept the old width and clipped a digit; and the display face's digits differ in width,
  * so no width worked out from the digit count fit every number. Text always measures exactly.
  * Typing still only ever appends: the hidden field can't be tapped mid-number.
  */

@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router'
-import { colors, pageBackdrop } from '@/constants/theme'
+import { colors, fontFamily, newTabsType, pageBackdrop } from '@/constants/theme'
 
 /**
  * Settings and its pages, on the app's page colour (pageBackdrop's top), header and screens alike so
@@ -16,7 +16,7 @@ export default function SettingsLayout() {
         headerStyle: { backgroundColor: pageBackdrop.stops[0] },
         headerTintColor: colors.textPrimary,
         headerShadowVisible: false,
-        headerTitleStyle: { fontFamily: 'Inter_600SemiBold' },
+        headerTitleStyle: { fontFamily: fontFamily.display, fontSize: newTabsType.small.fontSize },
         headerBackButtonDisplayMode: 'minimal',
       }}
     >

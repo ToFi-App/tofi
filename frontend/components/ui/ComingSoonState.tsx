@@ -16,7 +16,7 @@ export function ComingSoonState({ icon, title, description }: ComingSoonStatePro
         <Ionicons name={icon} size={28} color={colors.primary} />
       </View>
       <View className="items-center gap-1">
-        <Text className="font-sansSemi text-lg text-textPrimary">{title}</Text>
+        <Text className="font-display text-lg text-textPrimary">{title}</Text>
         <Text className="text-center font-sans text-base leading-6 text-textSecondary">
           {description}
         </Text>

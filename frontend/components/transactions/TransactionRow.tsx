@@ -151,8 +151,8 @@ function TransactionRowComponent({
           {/* A reimbursed expense shows what was charged, matching the statement; the pill below
               carries what came back and the net. */}
           <Text
-            className={isNew ? 'font-sansSemi text-base' : 'font-mono text-base'}
-            style={{ color: amountColor, fontVariant: isNew ? ['tabular-nums'] : undefined }}
+            className="font-sansSemi text-base"
+            style={{ color: amountColor, fontVariant: ['tabular-nums'] }}
           >
             {isMasked ? MASKED_AMOUNT : `${amountSign(item)}${formatAmount(Math.abs(item.amount))}`}
           </Text>

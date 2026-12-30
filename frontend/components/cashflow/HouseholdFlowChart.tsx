@@ -295,7 +295,7 @@ export function HouseholdFlowChart({
           return (
             <G key={`pill:${placed.id}`} onPress={() => onLanePress(lane)}>
               <Rect x={placed.labelX - width / 2} y={placed.labelY - 8} width={width} height={16} rx={8} fill={colors.surface} stroke={color} strokeWidth={1} />
-              <SvgText x={placed.labelX} y={placed.labelY + 3.5} fontSize={10} fontFamily={fontFamily.mono} fill={color} textAnchor="middle">
+              <SvgText x={placed.labelX} y={placed.labelY + 3.5} fontSize={10} fontFamily={fontFamily.sansMed} fill={color} textAnchor="middle">
                 {text}
               </SvgText>
             </G>
@@ -321,7 +321,7 @@ export function HouseholdFlowChart({
               <SvgText x={placed.x + CARD_TEXT_X} y={placed.y + 23} fontSize={12} fontFamily={fontFamily.sansSemi} fill={colors.textPrimary}>
                 {cardName(card)}
               </SvgText>
-              <SvgText x={placed.x + 10} y={placed.y + 44} fontSize={11} fontFamily={fontFamily.mono} fill={balanceColor(card)}>
+              <SvgText x={placed.x + 10} y={placed.y + 44} fontSize={11} fontFamily={fontFamily.sansMed} fill={balanceColor(card)}>
                 {balanceLine(card, isMasked)}
               </SvgText>
             </G>
@@ -348,7 +348,7 @@ export function HouseholdFlowChart({
               <SvgText x={labelX} y={midY - 2} fontSize={11} fontFamily={fontFamily.sansSemi} fill={colors.textPrimary} textAnchor={anchor}>
                 {truncate(meta.label, LABEL_MAX_CHARS)}
               </SvgText>
-              <SvgText x={labelX} y={midY + 11} fontSize={10} fontFamily={fontFamily.mono} fill={colors.textSecondary} textAnchor={anchor}>
+              <SvgText x={labelX} y={midY + 11} fontSize={10} fontFamily={fontFamily.sansMed} fill={colors.textSecondary} textAnchor={anchor}>
                 {formatCompactMaskableAmount(placed.value, isMasked)}
               </SvgText>
             </G>

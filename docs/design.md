@@ -109,11 +109,11 @@ Other            #71717A    Zinc
 
 ```ts
 fontFamily = {
-  display:  'DMSans_700Bold',      // large numbers, hero amounts
+  display:  'BricolageGrotesque_600SemiBold', // titles, headline figures
   sans:     'Inter_400Regular',    // body text, labels
   sansMed:  'Inter_500Medium',     // slightly emphasized labels
-  sansSemi: 'Inter_600SemiBold',   // section headers, card titles
-  mono:     'JetBrainsMono_400Regular', // transaction amounts in lists
+  sansSemi: 'Inter_600SemiBold',   // row names, amounts in lists, buttons
+  mono:     'JetBrainsMono_400Regular', // credentials only
 }
 
 fontSize = {
@@ -129,11 +129,14 @@ fontSize = {
 ```
 
 **Usage rules:**
-- All monetary amounts in lists → `fontFamily.mono`, so digits align vertically when amounts differ in length
+**Two typefaces.** Bricolage Grotesque (`display`) for titles and headline figures, Inter for everything else. `typography.test.ts` holds the app to it.
+
+- Page, section, card and sheet titles, `md` and up → `fontFamily.display`, the native Settings headers included
 - Hero/summary amounts → `fontFamily.display`
+- Monetary amounts in lists and controls → `fontFamily.sansSemi` with `fontVariant: ['tabular-nums']`, so digits align vertically when amounts differ in length
 - UI labels, descriptions → `fontFamily.sans` / `fontFamily.sansMed`
-- Section headers → `fontFamily.sansSemi`
-- Credential inputs (Client ID, Secret) → `fontFamily.mono`, so long alphanumeric strings are easy to visually verify character-by-character
+- Small labels over a group of controls or rows (`sm`), row names, buttons → `fontFamily.sansSemi`
+- Credential inputs (Client ID, Secret) → `fontFamily.mono`, so long alphanumeric strings are easy to visually verify character-by-character. Nothing else is in mono but the recap's drawn receipt and bank card
 
 **No dot separators.** Never join two pieces of text with ` · ` (or `•`, `|`, `—` used the same way) — "Use $2,260 · 3-month average" reads as two captions glued together. Separate them with layout instead: put them in their own `Text` elements with a gap between, and let weight and colour say which is primary (`sansSemi`/`textPrimary` for the action or figure, `sansMed`/`textSecondary` for its context). If two facts don't fit side by side, stack them, or drop the less important one.
 
@@ -216,7 +219,7 @@ The signature UI element. Used on Dashboard and Budget screens.
 ```
 ┌──────────────────────────────────────────────────────┐
 │  ╭───╮  Food & Drink          -$35.50   [Chase logo] │
-│  │ 🍽 │  Lunch · Mr Q         mono, rose             │
+│  │ 🍽 │  Lunch · Mr Q         semi, rose             │
 │  ╰───╯  textSecondary, sm                            │
 └──────────────────────────────────────────────────────┘
 ```
@@ -224,7 +227,7 @@ The signature UI element. Used on Dashboard and Budget screens.
 - Icon circle: 40px, `hexToRgba(category.color, 0.18)` bg, colored icon
 - Category name: `sansSemi`, `textPrimary`, base
 - Subcategory · Merchant: `sans`, `textSecondary`, sm — on second line
-- Amount: `mono`, right-aligned — `expense` color for debits, `income` for credits
+- Amount: `sansSemi`, tabular, right-aligned — `expense` color for debits, `income` for credits
 - Account logo: 18px icon, far right, `textMuted` tint
 - Reimbursement row variant: violet icon, `+$XX` in `income` color, label "Reimbursement · [linked category]"
 - Partial reimbursement: show net amount with `reimbursed` badge: `[$35.50 → $5.50]`
@@ -274,7 +277,7 @@ Credit variant:
 ```
 ┌──────┐
 │  21  │  ← date, sansMed
-│$66.24│  ← daily spend, mono, expense — only shown if spend > 0
+│$66.24│  ← daily spend, sans, expense — only shown if spend > 0
 └──────┘
 ```
 
@@ -342,7 +345,7 @@ A photo for the feeling, the app's own controls for everything you touch. No col
 - **Photo** (`SkyBackdrop`, `assets/paywall/clouds.jpg`; the tour has it too): clouds at dusk by Dominik Schröder on [Unsplash](https://unsplash.com/photos/FIKD9t5_5zQ), cropped to the left half's lower part and exported at 1320×2860, a Pro Max's own pixels. To swap it, choose something pale all over, keep the top 40% plain for the headline, and put the horizon just above the card.
 - **On the photo:** the app's icon and the headline. The icon goes where there's no room for it (iPhone SE).
 - **On the card** (`GlassPane`, Liquid Glass from iOS 26): the trial's steps or what a plan gives, with teal `TintedIcon`s; the tour link; both plans side by side, the chosen one edged in teal; the primary button; the legal links. Controls on it take plain fills, never glass on glass.
-- **Type:** Bricolage Grotesque for the headline (40/48) and prices (24/32), used only here and for the tour's titles (`paywallType`). Inter for the rest, `base` or `sm` on 24 and 16 line heights, and `xs` for the trial's terms so they stay on one line.
+- **Type:** Bricolage Grotesque for the headline (40/48) and prices (24/32), in its own sizes here and for the tour's titles (`paywallType`). Inter for the rest, `base` or `sm` on 24 and 16 line heights, and `xs` for the trial's terms so they stay on one line.
 - **Text that has to fit:** display type with a line height is sized by `FitText`, never `adjustsFontSizeToFit`. On iOS that prop shrinks the letters but not the line, and can take a title down to 4pt.
 - **Grid:** sizes and gaps are multiples of 8, with 16 at the screen's edges, inside the card and between its groups, and a 56pt button (`size="large"`).
 - **Copy:** one line a point and no descriptions under them; a trial's steps carry only their dates. The price Apple charges is the largest text on each plan, and the trial's terms sit right under its button. No countdowns, invented reviews or guilt copy.
@@ -733,7 +736,7 @@ in `constants/theme.ts`; the pieces are in `components/widgets`.
 - **Colour still means health.** The budget bar is amber or rose as everywhere else; on track it's
   the savings' green on Home's sheet, and teal elsewhere. Spending is red and money in
   green wherever an amount shows.
-- **Figures** are in Bricolage Grotesque, everything else in Inter, and so are Calendar's totals, to match the rows under them.
+- **Figures and titles** are in Bricolage Grotesque, everything else in Inter, and so are Calendar's totals, to match the rows under them.
 - **Figures run to a new value** (`CountUp`) in 0.9s, rather than jump: Home's, Calendar's totals, a page's total and Net
   Worth's balances. One that changed while its screen was away waits and runs when it's back, and Net Worth's also counts
   from what was last seen before the app closed. Nothing runs while a chart is being read. Swiped to,

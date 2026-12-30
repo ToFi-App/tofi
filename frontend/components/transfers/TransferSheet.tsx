@@ -277,12 +277,11 @@ export function TransferSheet({ sheetScroll, item, candidateItems, accounts, for
 
       <ScrollView {...sheetScroll.scrollProps} className="px-5" contentContainerClassName="gap-4 pb-10" keyboardShouldPersistTaps="handled">
         {/* The transaction being paired, all in its direction's colour and read left to right: name,
-            signed amount, bank chip. The name is in Inter and the amount in mono, so it doesn't read
-            as code; one Text, so a long name wraps with the amount after it rather than cutting off. */}
+            signed amount, bank chip. One Text, so a long name wraps with the amount after it rather than cutting off. */}
         <View className="flex-row items-center gap-1.5">
           <Text className={`shrink text-base ${isStartingFromExpense ? 'text-expense' : 'text-income'}`}>
             <Text className="font-sansSemi">{item.merchantName}</Text>{' '}
-            <Text className="font-mono">
+            <Text className="font-sansSemi" style={{ fontVariant: ['tabular-nums'] }}>
               {amountSign(item)}
               {formatAmount(Math.abs(item.amount))}
             </Text>
@@ -448,7 +447,7 @@ export function TransferSheet({ sheetScroll, item, candidateItems, accounts, for
                     ) : null}
                   </View>
                   <View className="flex-row items-center gap-1.5">
-                    <Text className={`font-mono text-base ${candidate.amount > 0 ? 'text-expense' : 'text-income'}`}>
+                    <Text className={`font-sansSemi text-base ${candidate.amount > 0 ? 'text-expense' : 'text-income'}`} style={{ fontVariant: ['tabular-nums'] }}>
                       {formatAmount(shownAmount)}
                     </Text>
                     <AccountMarkChip mark={markFor(candidate)} ringColor={candidate.amount > 0 ? colors.expense : colors.income} size={17} />
@@ -470,7 +469,7 @@ export function TransferSheet({ sheetScroll, item, candidateItems, accounts, for
                         className="flex-row items-center rounded-sm border px-2.5 py-1.5"
                         style={{ borderColor: shareError ? colors.expense : hexToRgba(accent, 0.45), backgroundColor: colors.surface }}
                       >
-                        <Text className="font-mono text-base text-textPrimary">$</Text>
+                        <Text className="font-sansSemi text-base text-textPrimary">$</Text>
                         <TextInput
                           value={shares[candidate.id] ?? ''}
                           onChangeText={(text) => setShares((prev) => ({ ...prev, [candidate.id]: text }))}
@@ -479,7 +478,8 @@ export function TransferSheet({ sheetScroll, item, candidateItems, accounts, for
                           placeholder="0.00"
                           placeholderTextColor={colors.textMuted}
                           accessibilityLabel={`Amount toward ${candidate.merchantName}`}
-                          className="min-w-[64px] py-0 text-right font-mono text-base text-textPrimary"
+                          className="min-w-[64px] py-0 text-right font-sansSemi text-base text-textPrimary"
+                          style={{ fontVariant: ['tabular-nums'] }}
                         />
                       </View>
                     </View>
@@ -527,7 +527,7 @@ export function TransferSheet({ sheetScroll, item, candidateItems, accounts, for
             <View className="gap-1">
               <Text className="font-sans text-base text-textPrimary">
                 Net expense: {formatAmount(reimbursement.expense)} − {formatAmount(reimbursement.income)} ={' '}
-                <Text className="font-mono text-expense">
+                <Text className="font-sansSemi text-expense" style={{ fontVariant: ['tabular-nums'] }}>
                   {formatAmount(Math.max(0, reimbursement.expense - reimbursement.income))}
                 </Text>
               </Text>
@@ -539,7 +539,7 @@ export function TransferSheet({ sheetScroll, item, candidateItems, accounts, for
                 <View className="flex-row flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <Text className="shrink font-sans text-sm text-textPrimary">
                     The other{' '}
-                    <Text className="font-mono text-income">{formatAmount(reimbursement.income - reimbursement.expense)}</Text>{' '}
+                    <Text className="font-sansSemi text-income" style={{ fontVariant: ['tabular-nums'] }}>{formatAmount(reimbursement.income - reimbursement.expense)}</Text>{' '}
                     still counts as income.
                   </Text>
                   {canSplit ? (
@@ -579,7 +579,7 @@ function SplitSummary({ allocated, available, left, over, accent }: { allocated:
     <View className="gap-2">
       <View className="flex-row items-baseline justify-between gap-3">
         <Text className="font-sansMed text-base text-textPrimary">Allocated</Text>
-        <Text className="font-mono text-base text-textPrimary">
+        <Text className="font-sansSemi text-base text-textPrimary" style={{ fontVariant: ['tabular-nums'] }}>
           {formatAmount(allocated)} <Text className="font-sans text-sm text-textPrimary">of {formatAmount(available)}</Text>
         </Text>
       </View>
@@ -592,7 +592,7 @@ function SplitSummary({ allocated, available, left, over, accent }: { allocated:
         </Text>
       ) : left > 0 ? (
         <Text className="font-sans text-sm text-textPrimary">
-          The other <Text className="font-mono text-income">{formatAmount(left)}</Text> still counts as income.
+          The other <Text className="font-sansSemi text-income" style={{ fontVariant: ['tabular-nums'] }}>{formatAmount(left)}</Text> still counts as income.
         </Text>
       ) : null}
     </View>

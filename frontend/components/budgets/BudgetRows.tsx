@@ -71,7 +71,7 @@ export function BudgetRow({ category, isFirst, onPress, trailing, accessibilityL
 export function AmountChip({ amount, color }: { amount: number; color: string }) {
   return (
     <View className="rounded-full px-3 py-1.5" style={{ backgroundColor: hexToRgba(color, 0.16) }}>
-      <Text className="font-mono text-base text-textPrimary">{budgetDollars(amount)}</Text>
+      <Text className="font-sansSemi text-base text-textPrimary" style={{ fontVariant: ['tabular-nums'] }}>{budgetDollars(amount)}</Text>
     </View>
   )
 }
@@ -87,7 +87,7 @@ export function SuggestionChip({ amount, color }: { amount: number | null; color
       style={{ borderWidth: 1.5, borderStyle: 'dashed', borderColor: hexToRgba(color, 0.6) }}
     >
       <Ionicons name="add" size={14} color={colors.textPrimary} />
-      {amount != null ? <Text className="font-mono text-base text-textPrimary">{budgetDollars(amount)}</Text> : null}
+      {amount != null ? <Text className="font-sansSemi text-base text-textPrimary" style={{ fontVariant: ['tabular-nums'] }}>{budgetDollars(amount)}</Text> : null}
     </View>
   )
 }

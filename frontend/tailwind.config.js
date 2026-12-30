@@ -58,7 +58,7 @@ module.exports = {
         },
       },
       fontFamily: {
-        display: ['DMSans_700Bold'],
+        display: ['BricolageGrotesque_600SemiBold'],
         sans: ['Inter_400Regular'],
         sansMed: ['Inter_500Medium'],
         sansSemi: ['Inter_600SemiBold'],

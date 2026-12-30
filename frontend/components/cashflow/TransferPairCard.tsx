@@ -26,7 +26,7 @@ function Leg({ item, direction, isMasked, onPress }: { item: FeedItem; direction
       <Text className="flex-1 font-sans text-xs text-textSecondary" numberOfLines={1}>
         {item.merchantName}
       </Text>
-      <Text className="font-mono text-xs" style={{ color: direction === 'out' ? colors.expense : colors.income }}>
+      <Text className="font-sansSemi text-xs" style={{ fontVariant: ['tabular-nums'], color: direction === 'out' ? colors.expense : colors.income }}>
         {direction === 'out' ? '−' : '+'}
         {formatMaskableAmount(Math.abs(item.amount), isMasked)}
       </Text>

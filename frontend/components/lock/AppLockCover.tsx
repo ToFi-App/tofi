@@ -19,7 +19,7 @@ export function AppLockCover() {
       <Image source={require('../../assets/icon.png')} style={{ width: 80, height: 80, borderRadius: 18 }} accessibilityIgnoresInvertColors />
       {isLocked ? (
         <View className="w-full items-center gap-6">
-          <Text className="font-sansSemi text-lg" style={{ color: colors.textPrimary }}>
+          <Text className="font-display text-lg" style={{ color: colors.textPrimary }}>
             ToFi is locked
           </Text>
           <View className="w-full max-w-[280px]">

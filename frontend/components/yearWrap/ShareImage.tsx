@@ -1,11 +1,11 @@
 import { forwardRef, useMemo } from 'react'
 import Svg, { Defs, Line, LinearGradient, Rect, Stop, Text } from 'react-native-svg'
-import { yearWrapColors as C } from '@/constants/theme'
+import { fontFamily, yearWrapColors as C } from '@/constants/theme'
 import type { YearWrap } from '@/hooks/useYearWrap'
 import { SHARE_IMAGE_HEIGHT, SHARE_IMAGE_WIDTH, layoutShareImage, type ShareFont, type ShareRow } from '@/lib/yearWrap/shareImageLayout'
 import { ToFiMarkShapes } from './ToFiMark'
 
-const FONT_FAMILY: Record<ShareFont, string> = { display: 'DMSans_700Bold', sans: 'Inter_400Regular', sansSemi: 'Inter_600SemiBold' }
+const FONT_FAMILY: Record<ShareFont, string> = { display: fontFamily.display, sans: fontFamily.sans, sansSemi: fontFamily.sansSemi }
 
 /**
  * The share card redrawn as a 9:16 SVG, for the share sheet. It's mounted off-screen and turned

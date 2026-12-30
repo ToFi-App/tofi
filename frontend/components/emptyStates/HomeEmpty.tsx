@@ -58,7 +58,7 @@ export function HomeEmpty() {
 function HomeOutline({ topInset }: { topInset: number }) {
   return (
     <View className="gap-3 px-5" style={{ paddingTop: topInset + 16 }}>
-      <Text className="font-sansSemi text-md text-textPrimary">Overview</Text>
+      <Text className="font-display text-md text-textPrimary">Overview</Text>
 
       <Card style={{ padding: 16, gap: 14 }}>
         <CardHead icon={<TileIcon name="wallet" color={colors.primary} />} title="Budget" />

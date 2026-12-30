@@ -30,7 +30,7 @@ export default function LinkAccountScreen() {
       />
       <ScrollView contentContainerStyle={{ flexGrow: 1 }} contentContainerClassName="justify-center gap-6 px-5 py-8">
         <View className="gap-2">
-          <Text className="font-sansSemi text-xl text-textPrimary">Link your first account</Text>
+          <Text className="font-display text-xl text-textPrimary">Link your first account</Text>
           <Text className="font-sans text-base leading-6 text-textSecondary">
             Connect a checking, savings, credit card, or investment account through Plaid. Your
             credentials go straight to your bank — ToFi never sees them.

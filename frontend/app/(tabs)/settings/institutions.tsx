@@ -277,12 +277,12 @@ export default function InstitutionsScreen() {
                 style={{ borderColor: colors.border }}
               >
                 <View className="flex-1">
-                  <Text className="font-sansMed text-sm text-textPrimary" numberOfLines={1}>
+                  <Text className="font-sansMed text-base text-textPrimary" numberOfLines={1}>
                     {account.name}
                   </Text>
-                  {account.mask ? <Text className="font-sans text-xs text-textPrimary">Ending {account.mask}</Text> : null}
+                  {account.mask ? <Text className="font-sans text-xs text-textSecondary">Ending {account.mask}</Text> : null}
                 </View>
-                <Text className="font-sansSemi text-sm text-textPrimary" style={{ fontVariant: ['tabular-nums'] }}>
+                <Text className="font-sansSemi text-base text-textPrimary" style={{ fontVariant: ['tabular-nums'] }}>
                   {formatAmount(account.balances?.current ?? 0)}
                 </Text>
               </View>

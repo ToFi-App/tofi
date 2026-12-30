@@ -26,7 +26,7 @@ function GroupsCardComponent({ summaries, onOpen }: { summaries: GroupSummary[];
       <FrostShadow />
       <View className={isNew ? 'pb-3 pt-4' : 'pb-1 pt-3'}>
         <Text
-          className={isNew ? undefined : 'font-sansSemi text-base text-textPrimary'}
+          className={isNew ? undefined : 'font-display text-md text-textPrimary'}
           style={isNew ? [newTabsType.small, { color: colors.textPrimary }] : undefined}
         >
           Groups
@@ -51,8 +51,8 @@ function GroupsCardComponent({ summaries, onOpen }: { summaries: GroupSummary[];
             </Text>
           </View>
           <Text
-            className={isNew ? 'font-sansSemi text-base' : 'font-mono text-base'}
-            style={{ color: summary.net < 0 ? colors.expense : summary.net > 0 ? colors.income : colors.textPrimary }}
+            className="font-sansSemi text-base"
+            style={{ color: summary.net < 0 ? colors.expense : summary.net > 0 ? colors.income : colors.textPrimary, fontVariant: ['tabular-nums'] }}
           >
             {isMasked ? MASKED_AMOUNT : `${summary.net > 0 ? '+' : ''}${formatAmount(summary.net)}`}
           </Text>

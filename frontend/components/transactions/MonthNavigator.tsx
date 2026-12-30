@@ -159,7 +159,7 @@ export function MonthNavigator({
             <Text
               // A step larger leading a header row, where it is the screen's heading rather than a
               // control under one.
-              className={variant === 'header' ? 'font-sansSemi text-md' : 'font-sansSemi text-base'}
+              className={variant === 'header' ? 'font-display text-md' : 'font-sansSemi text-base'}
               style={{ color: isInverse ? colors.textInverse : colors.textPrimary }}
             >
               {monthLabel(month)}
